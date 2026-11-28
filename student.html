@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
+  <link rel="preconnect" href="https://drive.google.com" crossorigin>
+  <link rel="dns-prefetch" href="https://drive.google.com">
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
@@ -38,7 +41,7 @@
   <script src="https://cdn.jsdelivr.net/npm/intro.js/minified/intro.min.js"></script>
 
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
   
   <style>
     /* ================= Reset & Global Styles ================= */
@@ -242,7 +245,7 @@
     .bottom-nav-item.active i { background: #dbeafe; color: #2563eb; }
     [data-theme="dark"] .bottom-nav-item { color: #94a3b8; }
     [data-theme="dark"] .bottom-nav-item.active { color: #60a5fa; }
-    [data-theme="dark"] .bottom-nav-item.active i { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+    [data-theme="dark"] .bottom-nav-item.active i { background: rgba(37, 99, 235, 0.2); color: #60a5fa; }
     
     .welcome-section { background: var(--white); border-radius: 16px; padding: 2rem; margin-bottom: 2rem; box-shadow: var(--shadow-sm); display: none; border: 1px solid #e2e8f0; }
     .welcome-section.active { display: block; }
@@ -366,9 +369,10 @@
     .yt-controls { position: absolute; bottom: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: linear-gradient(0deg, rgba(0,0,0,0.75), transparent); direction: ltr; }
     .yt-controls button { background: none; border: none; color: #fff; font-size: 1rem; cursor: pointer; padding: 4px 6px; white-space: nowrap; }
     .yt-controls .yt-skip-btn { font-size: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .yt-progress-wrap { flex: 1; cursor: pointer; padding: 10px 0; direction: ltr; touch-action: none; }
-    .yt-progress-bg { position: relative; height: 5px; background: rgba(255,255,255,0.3); border-radius: 5px; overflow: hidden; }
-    .yt-progress-fill { position: absolute; top: 0; right: 0; height: 100%; width: 0%; background: var(--primary); border-radius: 5px; }
+    .yt-progress-wrap { flex: 1; cursor: pointer; padding: 14px 4px; direction: ltr; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    .yt-progress-bg { position: relative; height: 6px; background: rgba(255,255,255,0.32); border-radius: 999px; overflow: visible; }
+    .yt-progress-fill { position: absolute; top: 0; left: 0; right: auto; height: 100%; width: 0%; background: #3b82f6; border-radius: 999px; pointer-events: none; }
+    .yt-progress-fill::after { content: ''; position: absolute; right: -7px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.65); }
     .yt-time { color: #fff; font-size: 0.8rem; direction: ltr; min-width: 80px; text-align: center; }
     /* العلامة المائية الديناميكية لحماية الفيديوهات من تصوير الشاشة والتسريب */
     .yt-watermark {
@@ -391,17 +395,35 @@
       white-space: nowrap;
     }
 
-    /* استقرار وضع ملء الشاشة: بيغطي الشاشة كلها فعلياً بدل ما ياخد حجم غلط */
-    .yt-guard:fullscreen, .yt-guard:-webkit-full-screen, .yt-guard:-moz-full-screen {
-        width: 100vw !important; height: 100vh !important; padding-bottom: 0 !important;
+    /* استقرار وضع ملء الشاشة (أصلي أو بديل للموبايل و iOS) */
+    .yt-guard:fullscreen, .yt-guard:-webkit-full-screen, .yt-guard:-moz-full-screen,
+    .yt-guard.yt-pseudo-fullscreen {
+        position: fixed !important; inset: 0 !important;
+        width: 100vw !important; height: 100dvh !important; height: 100vh !important;
+        padding-bottom: 0 !important; margin: 0 !important; border-radius: 0 !important;
+        z-index: 99999 !important;
         display: flex; align-items: center; justify-content: center; background: #000;
     }
-    /* على الموبايل لو مقدرناش نلف الشاشة تلقائي (لندسكيب)، بنلف الفيديو نفسه بديلاً */
-    .yt-guard.yt-force-landscape:fullscreen, .yt-guard.yt-force-landscape:-webkit-full-screen {
+    /* تدوير الفيديو بالعرض تلقائياً على الموبايل عندما يكون الجهاز رأسياً */
+    .yt-guard.yt-force-landscape,
+    .yt-guard.yt-force-landscape:fullscreen,
+    .yt-guard.yt-force-landscape:-webkit-full-screen,
+    .yt-guard.yt-pseudo-fullscreen.yt-force-landscape {
         position: fixed !important; top: 50% !important; left: 50% !important;
-        width: 100vh !important; height: 100vw !important;
+        right: auto !important; bottom: auto !important;
+        width: 100vh !important; width: 100dvh !important;
+        height: 100vw !important;
+        padding-bottom: 0 !important; margin: 0 !important; border-radius: 0 !important;
+        z-index: 99999 !important;
         transform: translate(-50%, -50%) rotate(90deg) !important;
-        transform-origin: center center;
+        transform-origin: center center !important;
+        background: #000 !important;
+    }
+    .yt-guard.yt-pseudo-fullscreen .yt-controls,
+    .yt-guard:fullscreen .yt-controls {
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+        padding-left: max(14px, env(safe-area-inset-left));
+        padding-right: max(14px, env(safe-area-inset-right));
     }
 
     /* Modals */
@@ -702,7 +724,7 @@
     .introjs-tooltiptitle {
         margin: 0 !important;
         font-weight: 900 !important;
-        color: #1e40af !important;
+        color: #1d4ed8 !important;
         font-size: 1.15rem !important;
     }
     .introjs-tooltiptext {
@@ -734,6 +756,50 @@
     .introjs-arrow.bottom { border-top-color: #ffffff !important; }
     .introjs-arrow.left { border-right-color: #ffffff !important; }
     .introjs-arrow.right { border-left-color: #ffffff !important; }
+  
+    /* طبقة التحميل بشعار المنصة لفيديوهات جوجل درايف */
+    .drive-loading-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: radial-gradient(circle at center, #143d2c 0%, #091d15 100%);
+        color: #fff;
+        text-align: center;
+        padding: 16px;
+        transition: opacity 0.4s ease;
+        pointer-events: none;
+    }
+    .drive-loading-overlay.is-ready {
+        opacity: 0;
+    }
+    .drive-loader-ring {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 3px solid rgba(230, 180, 80, 0.25);
+        border-top-color: #e6b450;
+        animation: driveSpin 0.85s linear infinite;
+    }
+    @keyframes driveSpin {
+        to { transform: rotate(360deg); }
+    }
+    .drive-loader-brand {
+        font-weight: 800;
+        font-size: 1.05rem;
+        color: #e6b450;
+        letter-spacing: 0.3px;
+    }
+    .drive-loader-msg {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.88);
+        font-weight: 600;
+    }
+
   </style>
 
 <!-- Premium Design Overlay v2.0 - Matching Admin Platform -->
@@ -1038,7 +1104,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
     color: #94a3b8 !important;
 }
 [data-theme="dark"] .nav-link:hover {
-    background: rgba(59, 130, 246, 0.14) !important;
+    background: rgba(37, 99, 235, 0.14) !important;
     color: #93c5fd !important;
 }
 [data-theme="dark"] .nav-link.active {
@@ -1438,8 +1504,25 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                           <p style="font-size:0.85rem; font-weight:bold; color:rgba(255,255,255,0.9);" id="liveLessonSubtitle">انضم للحصة التفاعلية وسجل حضورك الآن.</p>
                       </div>
                   </div>
-                  <a href="" id="liveLessonLink" target="_blank" class="btn" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color:white; font-weight:800; padding:10px 20px; border-radius:12px; border:none; box-shadow:0 4px 15px rgba(37,99,235,0.3); display:inline-flex; align-items:center; gap:8px;">
+                  <a href="" id="liveLessonLink" target="_blank" data-no-lock="true" class="btn" style="background: rgba(255,255,255,0.2); color:white; font-weight:800; padding:10px 20px; border-radius:12px; border:1px solid rgba(255,255,255,0.35); display:inline-flex; align-items:center; gap:8px;">
                       <i class="fas fa-video"></i> انضمام للحصة
+                  </a>
+              </div>
+          </div>
+
+          <!-- Live Tasmiya Session Banner (5 mins before through 30 mins after) -->
+          <div class="card" id="liveTasmiyaBanner" style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; display: none; margin-bottom: 1.5rem; border: none; box-shadow: 0 10px 25px rgba(5, 150, 105, 0.3); position: relative; overflow: hidden; padding: 1.5rem; border-radius: 20px; animation: fabPulse 2s infinite;">
+              <div style="position: absolute; right:-20px; top:-20px; font-size:6rem; opacity:0.1; transform: rotate(-15deg);"><i class="fas fa-microphone-alt"></i></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px; z-index:1; position:relative;">
+                  <div style="display:flex; align-items:center; gap:12px;">
+                      <div style="width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.22); display:flex; align-items:center; justify-content:center; font-size:1.2rem;"><i class="fas fa-microphone-alt"></i></div>
+                      <div>
+                          <h3 style="font-weight:900; font-size:1.1rem; margin-bottom:2px;" id="liveTasmiyaTitle">جلسة التسميع المباشرة متاحة الآن!</h3>
+                          <p style="font-size:0.85rem; font-weight:bold; color:rgba(255,255,255,0.9);" id="liveTasmiyaSubtitle">اضغط للدخول إلى جلسة التسميع الآن.</p>
+                      </div>
+                  </div>
+                  <a href="" id="liveTasmiyaLink" target="_blank" data-no-lock="true" class="btn" style="background: rgba(255,255,255,0.2); color:white; font-weight:800; padding:10px 20px; border-radius:12px; border:1px solid rgba(255,255,255,0.35); display:inline-flex; align-items:center; gap:8px;">
+                      <i class="fas fa-video"></i> دخول جلسة التسميع
                   </a>
               </div>
           </div>
@@ -1904,7 +1987,10 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             if (!btn || btn.classList.contains('nav-link') || btn.hasAttribute('data-section')) return;
             if (btn.classList.contains('social-toggle') || 
                 btn.id === 'socialToggle' || 
-                btn.id === 'mobileMenuToggle' || 
+                btn.id === 'mobileMenuToggle' ||
+                btn.id === 'liveLessonLink' ||
+                btn.id === 'liveTasmiyaLink' ||
+                (btn.tagName === 'A' && btn.target === '_blank') || 
                 btn.classList.contains('mobileMenuToggle') ||
                 btn.classList.contains('theme-toggle-btn') || btn.getAttribute('data-no-lock') === 'true') {
                 return;
@@ -1915,13 +2001,17 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 return;
             }
             window.__lastClickedBtn = btn;
+            window.__lastClickedBtnTs = Date.now();
         }, true);
 
         window.lockButton = function (btn) {
             if (!btn || !btn.style || btn.classList.contains('nav-link')) return;
             if (btn.classList.contains('social-toggle') || 
                 btn.id === 'socialToggle' || 
-                btn.id === 'mobileMenuToggle' || 
+                btn.id === 'mobileMenuToggle' ||
+                btn.id === 'liveLessonLink' ||
+                btn.id === 'liveTasmiyaLink' ||
+                (btn.tagName === 'A' && btn.target === '_blank') || 
                 btn.classList.contains('mobileMenuToggle') ||
                 btn.classList.contains('theme-toggle-btn') || btn.getAttribute('data-no-lock') === 'true') {
                 return;
@@ -1958,8 +2048,12 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         const originalFetch = window.fetch;
         window.fetch = function (url, options) {
             const isApiCall = window.GAS_API_URL && url === window.GAS_API_URL;
-            const triggerBtn = isApiCall ? window.__lastClickedBtn : null;
-            if (triggerBtn) window.lockButton(triggerBtn);
+            const isRecentClick = window.__lastClickedBtn && (Date.now() - (window.__lastClickedBtnTs || 0) < 500);
+            const triggerBtn = (isApiCall && isRecentClick) ? window.__lastClickedBtn : null;
+            if (triggerBtn) {
+                window.__lastClickedBtn = null;
+                window.lockButton(triggerBtn);
+            }
             return originalFetch.apply(window, arguments).finally(function () {
                 if (triggerBtn) window.unlockButton(triggerBtn);
             });
@@ -2246,11 +2340,13 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
       if (menuBtn) menuBtn.style.removeProperty('display'); 
       
       document.body.classList.add('dashboard-mode');
-      document.getElementById('welcomeName').textContent = currentUser.name;
+      document.getElementById('welcomeName').textContent = String(currentUser.name || '').replace(/\s*[\(（].*?[\)）]\s*/g, ' ').replace(/##\d+/g, '').replace(/\s{2,}/g, ' ').trim();
       document.getElementById('motivationalMessage').textContent = (typeof getRandomMotivation === 'function' ? getRandomMotivation() : 'بالتوفيق يا بطل!');
       
       applyPlatformSettings();
       
+      checkLiveLessonStatus();
+      checkLiveTasmiyaStatus();
       loadDashboardStats();
       loadLeaderboard();
       checkNewNotifications(); 
@@ -2448,7 +2544,13 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                   handleHashRouting();
               }
              showNotify('success', `مرحباً بك يا بطل: ${String(res.name || '').replace(/\s*[\(（]\s*\d+\s*[\)）]\s*/g, '').trim()}`);
-           } else { showNotify('error', res.message); }
+           } else {
+             if (res && (res.accountStatus === 'suspended' || res.accountStatus === 'not_found')) {
+               showAccountBlockAlert_(res.accountStatus, res.message, res.supportWhatsApp);
+             } else {
+               showNotify('error', (res && res.message) || 'تعذر تسجيل الدخول.');
+             }
+           }
         })
         .withFailureHandler((err) => {
            btn.innerHTML = originalText;
@@ -2633,7 +2735,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         const menuBtn = document.getElementById('mobileMenuToggle');
         if (menuBtn) menuBtn.style.removeProperty('display');
         document.body.classList.add('dashboard-mode');
-        document.getElementById('welcomeName').textContent = currentUser.name;
+        document.getElementById('welcomeName').textContent = String(currentUser.name || '').replace(/\s*[\(（].*?[\)）]\s*/g, ' ').replace(/##\d+/g, '').replace(/\s{2,}/g, ' ').trim();
         document.getElementById('motivationalMessage').textContent = (typeof getRandomMotivation === 'function' ? getRandomMotivation() : 'بالتوفيق يا بطل!');
         
         applyPlatformSettings();
@@ -2945,6 +3047,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
          loadNotifications();
       }).getDashboardData(currentUser.password);
       checkLiveLessonStatus();
+      checkLiveTasmiyaStatus();
       
       // Load Champions League stats for dashboard highlight card
       if (currentUser && currentUser.sections && currentUser.sections.champions !== false) {
@@ -3402,7 +3505,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                     html += `
                     <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px; margin-bottom:10px; width:100%; text-align:center;">
                        <div style="font-size:0.8rem; color:var(--primary); font-weight:bold; margin-bottom:4px;">موعد التسميع المحجوز</div>
-                       <div style="font-size:0.95rem; font-weight:900; color:#1e40af;">${safeDate} - ${safeTime}</div>
+                       <div style="font-size:0.95rem; font-weight:900; color:#1d4ed8;">${safeDate} - ${safeTime}</div>
                     </div>
                     <div style="display:flex; gap:0.5rem; width:100%;">`;
                     
@@ -3526,8 +3629,9 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                      <div class="yt-progress-bg"><div class="yt-progress-fill" id="ytfill-${i}"></div></div>
                 </div>
                 <span class="yt-time" id="yttime-${i}">00:00 / 00:00</span>
-                <button onclick="toggleYtMute(${i})"><i id="ytmuteicon-${i}" class="fas fa-volume-up"></i></button>
-                <button onclick="toggleYtFullscreen(${i})"><i class="fas fa-expand"></i></button>
+                <button data-no-lock="true" onclick="toggleYtMute(${i})"><i id="ytmuteicon-${i}" class="fas fa-volume-up"></i></button>
+                <button data-no-lock="true" onclick="toggleYtLandscape(${i})" title="تدوير الشاشة بالعرض"><i class="fas fa-sync-alt"></i></button>
+                <button data-no-lock="true" onclick="toggleYtFullscreen(${i})" title="ملء الشاشة"><i id="ytfsicon-${i}" class="fas fa-expand"></i></button>
             </div>`;
       } else {
           let videoUrl = l.url || '';
@@ -3539,12 +3643,14 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
               else if (m2 && m2[1]) fileId = m2[1];
               
               if (fileId) {
-                  videoUrl = 'https://drive.google.com/file/d/' + fileId + '/preview?embedded=true&rm=minimal';
+                  videoUrl = 'https://drive.google.com/file/d/' + fileId + '/preview';
               }
           }
           return `
-            <div class="yt-drive" style="position:absolute; inset:0; width:100%; height:100%;">
-                <iframe src="${videoUrl}" 
+            <div class="yt-drive" style="position:absolute; inset:0; width:100%; height:100%; background:#000;">
+                <iframe src="${videoUrl}"
+                        loading="eager"
+                        referrerpolicy="no-referrer-when-downgrade"
                         style="position:absolute; inset:0; width:100%; height:100%; border:none; pointer-events:auto !important; z-index:1;" 
                         allow="autoplay; fullscreen; encrypted-media; picture-in-picture" 
                         allowfullscreen="true" 
@@ -3628,7 +3734,10 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
       return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
     }
 
+    var ytSeekCooldown = {};
     function updateYtProgress(i) {
+      if (ytDraggingIndex === i) return;
+      if (ytSeekCooldown[i] && Date.now() < ytSeekCooldown[i]) return;
       const player = ytPlayers[i];
       if (!player || typeof player.getCurrentTime !== 'function') return;
       const cur = player.getCurrentTime() || 0;
@@ -3671,39 +3780,68 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
       else player.playVideo();
     };
 
+    var ytLastDragFraction = 0;
     function ytProgressFraction(wrapId, e) {
       const wrap = document.getElementById(wrapId);
       if (!wrap) return 0;
       const rect = wrap.getBoundingClientRect();
-      const clientX = (e.touches && e.touches.length) ? e.touches[0].clientX : e.clientX;
-      let f = (rect.right - clientX) / rect.width;
+      const pt = (e.touches && e.touches.length) ? e.touches[0]
+               : (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0] : e;
+      const guard = wrap.closest('.yt-guard');
+      const isRotated = (guard && guard.classList.contains('yt-force-landscape')) || (rect.height > rect.width * 1.5);
+      let f = 0;
+      if (isRotated) {
+        if (!rect.height) return 0;
+        f = (pt.clientY - rect.top) / rect.height;
+      } else {
+        if (!rect.width) return 0;
+        f = (pt.clientX - rect.left) / rect.width;
+      }
+      if (!isFinite(f)) return 0;
       return Math.min(1, Math.max(0, f));
     }
-    window.onYtProgressDown = function (event, i) {
-      event.preventDefault(); event.stopPropagation(); ytDraggingIndex = i;
-      const f = ytProgressFraction('ytprogresswrap-' + i, event);
+    function ytPreviewDrag(i, f) {
+      ytLastDragFraction = f;
       const fill = document.getElementById('ytfill-' + i);
       if (fill) fill.style.width = (f * 100) + '%';
+      const player = ytPlayers[i];
+      const timeEl = document.getElementById('yttime-' + i);
+      if (timeEl && player && typeof player.getDuration === 'function') {
+        const dur = player.getDuration() || 0;
+        if (dur > 0) timeEl.textContent = formatYtTime(f * dur) + ' / ' + formatYtTime(dur);
+      }
+    }
+    window.onYtProgressDown = function (event, i) {
+      if (event.cancelable) event.preventDefault();
+      event.stopPropagation();
+      ytDraggingIndex = i;
+      ytPreviewDrag(i, ytProgressFraction('ytprogresswrap-' + i, event));
     };
     document.addEventListener('mousemove', ytHandleProgressMove);
     document.addEventListener('touchmove', ytHandleProgressMove, { passive: false });
     document.addEventListener('mouseup', ytHandleProgressUp);
     document.addEventListener('touchend', ytHandleProgressUp);
+    document.addEventListener('touchcancel', ytHandleProgressUp);
     function ytHandleProgressMove(e) {
       if (ytDraggingIndex === null) return;
       if (e.cancelable) e.preventDefault();
-      const f = ytProgressFraction('ytprogresswrap-' + ytDraggingIndex, e);
-      const fill = document.getElementById('ytfill-' + ytDraggingIndex);
-      if (fill) fill.style.width = (f * 100) + '%';
+      ytPreviewDrag(ytDraggingIndex, ytProgressFraction('ytprogresswrap-' + ytDraggingIndex, e));
     }
     function ytHandleProgressUp(e) {
       if (ytDraggingIndex === null) return;
       const i = ytDraggingIndex;
       ytDraggingIndex = null;
-      const f = ytProgressFraction('ytprogresswrap-' + i, e.changedTouches ? { touches: e.changedTouches } : e);
+      const f = ytProgressFraction('ytprogresswrap-' + i, e);
+      const finalF = isFinite(f) ? f : ytLastDragFraction;
+      const fill = document.getElementById('ytfill-' + i);
+      if (fill) fill.style.width = (finalF * 100) + '%';
       const player = ytPlayers[i];
       if (player && typeof player.getDuration === 'function') {
-        player.seekTo(f * (player.getDuration() || 0), true);
+        const dur = player.getDuration() || 0;
+        if (dur > 0) {
+          ytSeekCooldown[i] = Date.now() + 700;
+          player.seekTo(finalF * dur, true);
+        }
       }
     }
 
@@ -3713,60 +3851,129 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
       const cur = player.getCurrentTime() || 0;
       const dur = player.getDuration() || 0;
       const target = Math.max(0, Math.min(dur || cur + delta, cur + delta));
+      ytSeekCooldown[i] = Date.now() + 500;
       player.seekTo(target, true);
+      if (dur > 0) {
+        const fill = document.getElementById('ytfill-' + i);
+        if (fill) fill.style.width = ((target / dur) * 100) + '%';
+      }
     };
 
     window.toggleYtMute = function (i) {
       const player = ytPlayers[i];
-      if (!player || typeof player.isMuted !== 'function') return; 
+      if (!player || typeof player.isMuted !== 'function') return;
       const icon = document.getElementById('ytmuteicon-' + i);
       if (player.isMuted()) { player.unMute(); if (icon) { icon.classList.remove('fa-volume-mute'); icon.classList.add('fa-volume-up'); } }
       else { player.mute(); if (icon) { icon.classList.remove('fa-volume-up'); icon.classList.add('fa-volume-mute'); } }
     };
 
-    function ytIsFullscreen() { 
-        return !!(document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement || document.mozFullScreenElement); 
+    function ytIsFullscreen() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement || document.mozFullScreenElement);
     }
-    
-    window.toggleYtFullscreen = function (i) {
+
+    function exitYtPseudoFullscreen_(wrap) {
+      if (!wrap) return;
+      wrap.classList.remove('yt-pseudo-fullscreen', 'yt-force-landscape');
+      document.body.style.overflow = '';
+      if (screen.orientation && screen.orientation.unlock) {
+        try { screen.orientation.unlock(); } catch (e) {}
+      }
+    }
+
+    function enterYtPseudoLandscape_(wrap, forceRotate) {
+      if (!wrap) return;
+      wrap.classList.add('yt-pseudo-fullscreen');
+      if (forceRotate && window.innerHeight > window.innerWidth) {
+        wrap.classList.add('yt-force-landscape');
+      } else {
+        wrap.classList.remove('yt-force-landscape');
+      }
+      document.body.style.overflow = 'hidden';
+    }
+
+    window.toggleYtLandscape = function (i) {
       const wrap = document.getElementById('ytwrap-' + i);
       if (!wrap) return;
-      
-      if (ytIsFullscreen()) {
-        // خروج من الشاشة الكاملة
-        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen || document.mozCancelFullScreen;
-        if (exit) exit.call(document);
-        if (screen.orientation && screen.orientation.unlock) {
-            try { screen.orientation.unlock(); } catch (e) {}
+      if (wrap.classList.contains('yt-force-landscape') || wrap.classList.contains('yt-pseudo-fullscreen')) {
+        if (ytIsFullscreen()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen || document.mozCancelFullScreen;
+          if (exit) exit.call(document);
         }
+        exitYtPseudoFullscreen_(wrap);
         return;
       }
-      
-      // دخول للشاشة الكاملة
       const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen || wrap.webkitRequestFullScreen || wrap.mozRequestFullScreen;
-      if (req) { 
+      const fallbackRotate = () => enterYtPseudoLandscape_(wrap, true);
+      if (req) {
+        try {
           const p = req.call(wrap);
-          // نحاول نقفل الشاشة على الوضع الأفقي
-          const tryLock = () => {
-              if (screen.orientation && screen.orientation.lock) {
-                  screen.orientation.lock('landscape').catch(() => {
-                      if (window.innerHeight > window.innerWidth) wrap.classList.add('yt-force-landscape');
-                  });
-              } else if (window.innerHeight > window.innerWidth) {
-                  wrap.classList.add('yt-force-landscape');
-              }
+          const lockOrRotate = () => {
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {
+                if (window.innerHeight > window.innerWidth) wrap.classList.add('yt-force-landscape');
+              });
+            } else if (window.innerHeight > window.innerWidth) {
+              wrap.classList.add('yt-force-landscape');
+            }
           };
-          if (p && p.then) { p.then(tryLock).catch(() => tryLock()); } 
-          else { setTimeout(tryLock, 100); }
+          if (p && p.then) p.then(lockOrRotate).catch(fallbackRotate);
+          else setTimeout(lockOrRotate, 120);
+        } catch(e) { fallbackRotate(); }
+      } else {
+        fallbackRotate();
       }
     };
 
+    window.toggleYtFullscreen = function (i) {
+      const wrap = document.getElementById('ytwrap-' + i);
+      if (!wrap) return;
+
+      if (ytIsFullscreen() || wrap.classList.contains('yt-pseudo-fullscreen')) {
+        if (ytIsFullscreen()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen || document.mozCancelFullScreen;
+          if (exit) exit.call(document);
+        }
+        exitYtPseudoFullscreen_(wrap);
+        return;
+      }
+
+      const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen || wrap.webkitRequestFullScreen || wrap.mozRequestFullScreen;
+      const fallback = () => enterYtPseudoLandscape_(wrap, window.innerHeight > window.innerWidth);
+      if (req) {
+        try {
+          const p = req.call(wrap);
+          const tryLock = () => {
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {
+                if (window.innerHeight > window.innerWidth) wrap.classList.add('yt-force-landscape');
+              });
+            } else if (window.innerHeight > window.innerWidth) {
+              wrap.classList.add('yt-force-landscape');
+            }
+          };
+          if (p && p.then) p.then(tryLock).catch(fallback);
+          else setTimeout(tryLock, 120);
+        } catch(e) { fallback(); }
+      } else {
+        fallback();
+      }
+    };
+
+    function syncYtOrientationLayout_() {
+      if (window.innerWidth > window.innerHeight) {
+        document.querySelectorAll('.yt-guard.yt-force-landscape').forEach(g => g.classList.remove('yt-force-landscape'));
+      }
+    }
+    window.addEventListener('resize', syncYtOrientationLayout_);
+    window.addEventListener('orientationchange', () => setTimeout(syncYtOrientationLayout_, 150));
+
     function onYtFullscreenChange() {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement || document.mozFullScreenElement;
-      document.querySelectorAll('.yt-guard').forEach(g => g.classList.remove('yt-force-landscape'));
-      
+      document.querySelectorAll('.yt-guard').forEach(g => {
+        if (g !== fsEl) g.classList.remove('yt-force-landscape', 'yt-pseudo-fullscreen');
+      });
+
       if (fsEl && fsEl.classList && fsEl.classList.contains('yt-guard')) {
-        // دخلنا fullscreen على عنصر yt-guard
         if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => {
             if (window.innerHeight > window.innerWidth) fsEl.classList.add('yt-force-landscape');
@@ -3775,9 +3982,9 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
           fsEl.classList.add('yt-force-landscape');
         }
       } else {
-        // خرجنا من fullscreen
-        if (screen.orientation && screen.orientation.unlock) { 
-            try { screen.orientation.unlock(); } catch (e) {} 
+        document.body.style.overflow = '';
+        if (screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch (e) {}
         }
       }
     }
@@ -3864,7 +4071,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                       <i class="fas fa-chevron-down" style="color:var(--gray);"></i>
                    </div>
                   <div id="lesson-${i}" class="lesson-video">
-                      <div class="yt-guard" id="ytwrap-${i}" data-index="${i}">${guardInnerHtml(i)}</div>
+                      <div class="yt-guard" id="ytwrap-${i}" data-index="${i}"></div>
                   </div>`;
               });
               html += `</div>`;
@@ -3875,29 +4082,54 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
     }
     
     window.toggleLesson = function(i) {
+       const vid = document.getElementById(`lesson-${i}`);
+       const wasActive = vid && vid.classList.contains('active');
+
        Object.keys(ytPlayers).forEach(k => {
          if (parseInt(k, 10) !== i) destroyYtPlayer(parseInt(k, 10));
        });
-       
-       document.querySelectorAll('.lesson-video').forEach(v => v.classList.remove('active'));
-       const vid = document.getElementById(`lesson-${i}`);
-       if(vid) {
-         vid.classList.add('active');
-         const lessonData = currentLessonsData[i];
-         if (lessonData) {
-             if (lessonData.isYoutube && ytApiReady) {
-                 createYtPlayer(i);
-             } else if (!lessonData.isYoutube) {
-                 // مجرد تشغيل العلامة المائية لفيديو درايف
-                 if (!ytWmTimers[i]) {
-                     const wmEl = document.getElementById('ytwm-' + i);
-                     ytWmTimers[i] = setInterval(() => {
-                         if (!wmEl) return;
-                         wmEl.style.top = (Math.floor(Math.random() * 70) + 10) + '%';
-                         wmEl.style.left = (Math.floor(Math.random() * 65) + 10) + '%';
-                     }, 3500);
-                 }
-             }
+       Object.keys(ytWmTimers).forEach(k => {
+         if (parseInt(k, 10) !== i && ytWmTimers[k]) {
+           clearInterval(ytWmTimers[k]);
+           delete ytWmTimers[k];
+         }
+       });
+
+       // تفريغ أي iframe لحصة سابقة حتى لا يستهلك الإنترنت أو يسبب حظر جوجل درايف
+       document.querySelectorAll('.lesson-video').forEach(v => {
+         if (v.id !== `lesson-${i}`) {
+           v.classList.remove('active');
+           const oldWrap = v.querySelector('.yt-guard');
+           if (oldWrap && oldWrap.querySelector('iframe')) oldWrap.innerHTML = '';
+         }
+       });
+
+       if (!vid) return;
+       if (wasActive) {
+         vid.classList.remove('active');
+         const curWrap = document.getElementById('ytwrap-' + i);
+         if (curWrap && curWrap.querySelector('iframe')) curWrap.innerHTML = '';
+         return;
+       }
+
+       vid.classList.add('active');
+       const lessonData = currentLessonsData[i];
+       if (lessonData) {
+         const wrap = document.getElementById('ytwrap-' + i);
+         if (wrap && !wrap.innerHTML.trim()) {
+           wrap.innerHTML = guardInnerHtml(i);
+         }
+         if (lessonData.isYoutube) {
+           createYtPlayer(i);
+         } else {
+           if (!ytWmTimers[i]) {
+             const wmEl = document.getElementById('ytwm-' + i);
+             ytWmTimers[i] = setInterval(() => {
+               if (!wmEl) return;
+               wmEl.style.top = (Math.floor(Math.random() * 70) + 10) + '%';
+               wmEl.style.left = (Math.floor(Math.random() * 65) + 10) + '%';
+             }, 3500);
+           }
          }
        }
     };
@@ -4186,7 +4418,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                         iconHtml = '<i class="fas fa-times-circle" style="color: #ef4444;"></i>';
                     }
                 } else if (isSelected) {
-                    bgStyle = "background: #eff6ff; border-color: #3b82f6; color: #1e40af; font-weight: bold;";
+                    bgStyle = "background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; font-weight: bold;";
                     iconHtml = '<i class="fas fa-dot-circle" style="color: #2563eb;"></i>';
                 }
 
@@ -4351,18 +4583,46 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         document.getElementById('uploadBtn').addEventListener('click', executeUpload);
     }
     
-    function handleFileSelect(files) {
-        selectedFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+    function renderSelectedFilesList_() {
         const list = document.getElementById('fileList');
         const btn = document.getElementById('uploadBtn');
+        if (!list) return;
         list.innerHTML = '';
-        if(selectedFiles.length === 0) { btn.disabled = true; return; }
-        selectedFiles.forEach(f => {
-            list.innerHTML += `<div style="padding:0.5rem; border-bottom:1px solid #eee; display:flex; justify-content:space-between;">
-              <span>${f.name}</span> <i class="fas fa-image" style="color:var(--gray);"></i>
+        if (selectedFiles.length === 0) {
+            if (btn) btn.disabled = true;
+            return;
+        }
+        selectedFiles.forEach((f, idx) => {
+            const safeName = String(f.name || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            list.innerHTML += `<div style="padding:0.55rem 0.4rem; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+                <i class="fas fa-image" style="color:var(--primary); flex-shrink:0;"></i>
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:0.9rem;">${safeName}</span>
+              </div>
+              <button type="button" data-no-lock="true" onclick="removeSelectedFile(${idx})" title="حذف هذه الصورة" style="background:#fee2e2; color:#dc2626; border:none; width:28px; height:28px; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; font-size:0.85rem;">
+                <i class="fas fa-times"></i>
+              </button>
             </div>`;
         });
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
+    }
+
+    window.removeSelectedFile = function(idx) {
+        if (idx >= 0 && idx < selectedFiles.length) {
+            selectedFiles.splice(idx, 1);
+            renderSelectedFilesList_();
+        }
+    };
+
+    function handleFileSelect(files) {
+        const incoming = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+        incoming.forEach(f => {
+            const exists = selectedFiles.some(x => x.name === f.name && x.size === f.size);
+            if (!exists) selectedFiles.push(f);
+        });
+        const inp = document.getElementById('fileInput');
+        if (inp) inp.value = '';
+        renderSelectedFilesList_();
     }
     
     function openUploadModal(lesson) {
@@ -4375,60 +4635,231 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         document.getElementById('uploadBtn').disabled = true;
     }
     
-    function executeUpload() {
+
+    function compressHomeworkImage_(file, maxWidth, quality) {
+        maxWidth = maxWidth || 1400;
+        quality = quality || 0.78;
+        return new Promise(function(resolve) {
+            var reader = new FileReader();
+            reader.onerror = function() { resolve(null); };
+            reader.onload = function(ev) {
+                var img = new Image();
+                img.onerror = function() {
+                    resolve({ name: file.name, mimeType: file.type || 'image/jpeg', data: String(ev.target.result || '').split(',')[1] });
+                };
+                img.onload = function() {
+                    try {
+                        var w = img.naturalWidth || img.width;
+                        var h = img.naturalHeight || img.height;
+                        if (w > maxWidth) {
+                            h = Math.round(h * (maxWidth / w));
+                            w = maxWidth;
+                        }
+                        var canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        var ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        var dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        resolve({
+                            name: file.name.replace(/\.[^.]+$/, '') + '.jpg',
+                            mimeType: 'image/jpeg',
+                            data: dataUrl.split(',')[1],
+                            w: w,
+                            h: h
+                        });
+                    } catch (err) {
+                        resolve({ name: file.name, mimeType: file.type || 'image/jpeg', data: String(ev.target.result || '').split(',')[1] });
+                    }
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+
+    function buildHomeworkPdfBase64_(images) {
+        if (!Array.isArray(images) || !images.length) return null;
+        var enc = function(str) {
+            var arr = new Uint8Array(str.length);
+            for (var i = 0; i < str.length; i++) arr[i] = str.charCodeAt(i) & 0xff;
+            return arr;
+        };
+        var b64ToBytes = function(b64) {
+            var bin = atob(b64);
+            var out = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        };
+        var parts = [];
+        var offset = 0;
+        var offsets = [0];
+        var pushBytes = function(u8) { parts.push(u8); offset += u8.length; };
+        var pushStr = function(s) { pushBytes(enc(s)); };
+
+        pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+        var n = images.length;
+        var pageRefs = [];
+        for (var i = 0; i < n; i++) pageRefs.push((3 + i * 3) + ' 0 R');
+
+        offsets.push(offset);
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        offsets.push(offset);
+        pushStr('2 0 obj\n<< /Type /Pages /Kids [ ' + pageRefs.join(' ') + ' ] /Count ' + n + ' >>\nendobj\n');
+
+        for (var i = 0; i < n; i++) {
+            var img = images[i];
+            var imgBytes = b64ToBytes(img.data);
+            var wPx = Math.max(1, parseInt(img.w || 1000, 10));
+            var hPx = Math.max(1, parseInt(img.h || 1400, 10));
+            var pageW = 595;
+            var pageH = Math.max(100, Math.round(pageW * (hPx / wPx)));
+            var pageObj = 3 + i * 3;
+            var contObj = 4 + i * 3;
+            var imgObj  = 5 + i * 3;
+            var imName  = '/Im' + i;
+
+            offsets.push(offset);
+            pushStr(
+                pageObj + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] ' +
+                '/Resources << /XObject << ' + imName + ' ' + imgObj + ' 0 R >> >> ' +
+                '/Contents ' + contObj + ' 0 R >>\nendobj\n'
+            );
+
+            var streamStr = 'q ' + pageW + ' 0 0 ' + pageH + ' 0 0 cm ' + imName + ' Do Q\n';
+            offsets.push(offset);
+            pushStr(contObj + ' 0 obj\n<< /Length ' + streamStr.length + ' >>\nstream\n' + streamStr + 'endstream\nendobj\n');
+
+            offsets.push(offset);
+            pushStr(
+                imgObj + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + wPx + ' /Height ' + hPx +
+                ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + imgBytes.length + ' >>\nstream\n'
+            );
+            pushBytes(imgBytes);
+            pushStr('\nendstream\nendobj\n');
+        }
+
+        var xrefOffset = offset;
+        var totalObjs = offsets.length;
+        pushStr('xref\n0 ' + totalObjs + '\n0000000000 65535 f \n');
+        for (var j = 1; j < totalObjs; j++) {
+            var offStr = String(offsets[j]);
+            while (offStr.length < 10) offStr = '0' + offStr;
+            pushStr(offStr + ' 00000 n \n');
+        }
+        pushStr('trailer\n<< /Size ' + totalObjs + ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF');
+
+        var total = new Uint8Array(offset);
+        var pos = 0;
+        for (var k = 0; k < parts.length; k++) {
+            total.set(parts[k], pos);
+            pos += parts[k].length;
+        }
+        var binChunks = [];
+        var CHUNK = 0x8000;
+        for (var c = 0; c < total.length; c += CHUNK) {
+            binChunks.push(String.fromCharCode.apply(null, total.subarray(c, c + CHUNK)));
+        }
+        return btoa(binChunks.join(''));
+    }
+
+    async function executeUpload() {
         if(!selectedFiles.length) return;
-        
         const btn = document.getElementById('uploadBtn');
         const lesson = document.getElementById('lessonSelect').value;
         const progressBar = document.getElementById('progressBar');
         const status = document.getElementById('uploadStatus');
-        
+
         btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الرفع...'; 
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري تجهيز الواجب...';
         document.getElementById('uploadProgress').style.display = 'block';
-        status.textContent = 'جاري تحضير الملفات...';
-        
-        let processed = 0;
-        const filesData = [];
-        selectedFiles.forEach(file => {
-           const reader = new FileReader();
-           reader.onload = (e) => {
-               filesData.push({ name: file.name, mimeType: file.type, data: e.target.result.split(',')[1] });
-               processed++;
-               progressBar.style.width = (processed / selectedFiles.length * 50) + '%';
-               if(processed === selectedFiles.length) {
-                   status.textContent = 'جاري الرفع إلى السيرفر...';
-                   google.script.run.withSuccessHandler(res => {
-                       progressBar.style.width = '100%';
-                       if(res.error) {
-                           status.textContent = res.error;
-                           status.style.color = 'var(--danger)';
-                           btn.disabled = false;
-                           btn.innerHTML = 'تأكيد وإرسال';
-                           showNotify('error', res.error);
-                       } else {
-                           status.textContent = 'تم الرفع بنجاح!';
-                           status.style.color = 'var(--secondary)';
-                           btn.innerHTML = 'تم الرفع';
-                           setTimeout(() => {
-                               document.getElementById('uploadModal').style.display = 'none';
-                               showSection('assignments');
-                               showNotify('success', 'تم رفع الواجب بنجاح');
-                               btn.innerHTML = 'تأكيد وإرسال';
-                           }, 1000);
-                       }
-                   }).withFailureHandler(err => {
-                        status.textContent = 'فشل الاتصال: ' + err;
-                        status.style.color = 'var(--danger)';
-                        btn.disabled = false;
+        progressBar.style.width = '8%';
+        status.style.color = 'var(--primary)';
+        status.textContent = 'جاري تجهيز الصور (' + selectedFiles.length + ')...';
+
+        let creepTimer = null;
+        const stopCreep = () => { if (creepTimer) { clearInterval(creepTimer); creepTimer = null; } };
+
+        try {
+            let doneCount = 0;
+            const totalCount = selectedFiles.length;
+            const compressed = (await Promise.all(selectedFiles.map(async (f) => {
+                const res = await compressHomeworkImage_(f, 1200, 0.72);
+                doneCount++;
+                const pct = 8 + Math.round((doneCount / totalCount) * 37);
+                progressBar.style.width = pct + '%';
+                status.textContent = 'تم تجهيز ' + doneCount + ' من ' + totalCount + ' صورة...';
+                return res;
+            }))).filter(Boolean);
+
+            progressBar.style.width = '55%';
+            status.textContent = 'جاري تجميع ملف الـ PDF...';
+            let payloadToSend = compressed;
+            const allJpegs = compressed.length > 0 && compressed.every(c => c.mimeType === 'image/jpeg' && c.data && c.w && c.h);
+            if (allJpegs) {
+                try {
+                    const pdfB64 = buildHomeworkPdfBase64_(compressed);
+                    if (pdfB64) {
+                        payloadToSend = [{ name: 'homework.pdf', mimeType: 'application/pdf', isReadyPdf: true, data: pdfB64 }];
+                    }
+                } catch (_pdfErr) {
+                    payloadToSend = compressed;
+                }
+            }
+
+            let curPct = 60;
+            progressBar.style.width = curPct + '%';
+            status.textContent = 'جاري رفع وحفظ الواجب...';
+            creepTimer = setInterval(() => {
+                if (curPct < 92) {
+                    curPct += Math.max(1, Math.round((92 - curPct) * 0.22));
+                    progressBar.style.width = curPct + '%';
+                }
+            }, 220);
+
+            google.script.run.withSuccessHandler(res => {
+                stopCreep();
+                progressBar.style.width = '100%';
+                if(res && res.error) {
+                    status.textContent = res.error;
+                    status.style.color = 'var(--danger)';
+                    btn.disabled = false;
+                    btn.innerHTML = 'تأكيد وإرسال';
+                    showNotify('error', res.error);
+                } else {
+                    status.textContent = 'تم الرفع بنجاح!';
+                    status.style.color = 'var(--secondary)';
+                    btn.innerHTML = 'تم الرفع ✓';
+                    setTimeout(() => {
+                        document.getElementById('uploadModal').style.display = 'none';
+                        if (window.studentDataCache) delete window.studentDataCache['assignments'];
+                        showSection('assignments');
+                        showNotify('success', 'تم رفع الواجب بنجاح');
                         btn.innerHTML = 'تأكيد وإرسال';
-                   }).processFiles(filesData, currentUser.password, lesson);
-               }
-           };
-           reader.readAsDataURL(file);
-        });
+                        btn.disabled = false;
+                    }, 400);
+                }
+            }).withFailureHandler(err => {
+                stopCreep();
+                status.textContent = 'فشل الاتصال: ' + err;
+                status.style.color = 'var(--danger)';
+                btn.disabled = false;
+                btn.innerHTML = 'تأكيد وإرسال';
+            }).processFiles(payloadToSend, currentUser.password, lesson);
+        } catch (err) {
+            stopCreep();
+            status.textContent = 'حدث خطأ أثناء تحضير الصور';
+            status.style.color = 'var(--danger)';
+            btn.disabled = false;
+            btn.innerHTML = 'تأكيد وإرسال';
+        }
     }
-    
+
     function deleteAssignment(lesson) {
         Swal.fire({
             title: 'هل أنت متأكد؟', text: "لا يمكن التراجع عن الحذف", icon: 'warning',
@@ -4546,6 +4977,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                         } catch(e) {}
                     }).getDashboardData(currentUser.password);
                     checkLiveLessonStatus();
+                    checkLiveTasmiyaStatus();
                 }
             }
         }, 25000); 
@@ -4558,7 +4990,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             _isVerifyingStatus = false;
             if (!res || typeof res !== 'object') return;
             if (res.isActive === false && (res.explicitLogout === true || res.reason)) {
-                forceLogout(res.reason || 'تم إنهاء الجلسة من الإدارة.');
+                forceLogout(res.reason || 'تم إنهاء الجلسة من الإدارة.', res.accountStatus, res.supportWhatsApp);
                 return;
             }
             if (window.Notification && Notification.permission === 'default') {
@@ -4599,9 +5031,53 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         }).checkStudentActiveStatus(currentUser.password, getDeviceId());
     }
 
-    function forceLogout(reason) {
+
+    function showAccountBlockAlert_(accountStatus, message, supportWhatsApp) {
+        const waUrl = supportWhatsApp || 'https://wa.me/201558251686';
+        let title = 'تم إيقاف الجلسة';
+        let icon = 'error';
+        let waLabel = 'تواصل مع خدمة العملاء';
+        let showWa = false;
+
+        if (accountStatus === 'suspended') {
+            title = 'الحساب موقوف مؤقتاً';
+            icon = 'warning';
+            waLabel = 'تواصل مع خدمة العملاء';
+            showWa = true;
+        } else if (accountStatus === 'not_found') {
+            title = 'الحساب غير موجود';
+            icon = 'error';
+            waLabel = 'تواصل مع الإدارة';
+            showWa = true;
+        }
+
+        Swal.fire({
+            icon: icon,
+            title: title,
+            text: message || 'تعذر الوصول إلى الحساب. يرجى التواصل مع الإدارة.',
+            allowOutsideClick: false,
+            confirmButtonText: 'حسناً',
+            confirmButtonColor: accountStatus === 'suspended' ? '#d97706' : '#d33',
+            showDenyButton: showWa,
+            denyButtonText: '<i class="fab fa-whatsapp"></i> ' + waLabel,
+            denyButtonColor: '#16a34a'
+        }).then(result => {
+            if (result.isDenied && waUrl) {
+                window.open(waUrl, '_blank');
+            }
+        });
+    }
+
+    function forceLogout(reason, accountStatus, supportWhatsApp) {
+        const loggedOutPwd = currentUser ? currentUser.password : null;
         currentUser = null;
         localStorage.removeItem('studentSession');
+        if (accountStatus === 'not_found' && loggedOutPwd && typeof getSavedAccounts === 'function' && typeof setSavedAccounts === 'function') {
+            try {
+                const filtered = getSavedAccounts().filter(a => a.password !== loggedOutPwd);
+                setSavedAccounts(filtered);
+            } catch (e) {}
+        }
         
         if (statusCheckInterval) { clearInterval(statusCheckInterval); statusCheckInterval = null; }
         if (realTimeInterval) { clearInterval(realTimeInterval); realTimeInterval = null; }
@@ -4616,14 +5092,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         const menuBtn = document.getElementById('mobileMenuToggle');
         if (menuBtn) menuBtn.style.display = 'none';
 
-        Swal.fire({
-            icon: 'error',
-            title: 'تم إيقاف الجلسة',
-            text: reason || 'عفواً، تم تعطيل حسابك. يرجى مراجعة الإدارة.',
-            allowOutsideClick: false,
-            confirmButtonText: 'حسناً',
-            confirmButtonColor: '#d33'
-        });
+        showAccountBlockAlert_(accountStatus || 'session_stopped', reason || 'عفواً، تم إيقاف حسابك. يرجى مراجعة الإدارة.', supportWhatsApp);
     }
 
     // ═══════ إدارة الحسابات المتعددة (حتى 3 حسابات) ═══════
@@ -4750,7 +5219,11 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                     }
                     renderAccountsModalBody();
                 } else {
-                    Swal.fire('خطأ', (res && res.message) || 'كود الطالب غير صحيح', 'error');
+                    if (res && (res.accountStatus === 'suspended' || res.accountStatus === 'not_found')) {
+                        showAccountBlockAlert_(res.accountStatus, res.message, res.supportWhatsApp);
+                    } else {
+                        Swal.fire('خطأ', (res && res.message) || 'كود الطالب غير صحيح', 'error');
+                    }
                 }
             })
             .withFailureHandler(err => {
@@ -5009,8 +5482,8 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             const durationMinutes = parseInt(duration, 10) || 60;
             const currentMinutes = egyptNow.minutes;
 
-            // السماح بالدخول قبل الحصة بـ 15 دقيقة وحتى بعد نهايتها بـ 30 دقيقة (بتوقيت مصر دائماً)
-            return currentMinutes >= (startMinutes - 15) && currentMinutes <= (startMinutes + durationMinutes + 30);
+            // السماح بالدخول قبل الحصة بـ 5 دقائق وطوال مدة الحصة بالكامل + 30 دقيقة بعدها (بتوقيت مصر دائماً)
+            return currentMinutes >= (startMinutes - 5) && currentMinutes <= (startMinutes + durationMinutes + 30);
         } catch (e) {
             console.error("Error checking class active status:", e);
             return false;
@@ -5148,9 +5621,9 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 if (isToday && slot.link) {
                     const start = parseScheduleTimeMinutes_(slot.time);
                     if (start !== null) {
-                        const duration = parseInt(slot.duration || 60, 10);
+                        const duration = parseInt(slot.duration || 120, 10);
                         const end = start + duration;
-                        if (currentMinutesTotal >= (start - 15) && currentMinutesTotal <= (end + 30)) {
+                        if (currentMinutesTotal >= (start - 5) && currentMinutesTotal <= (end + 30)) {
                             isActiveNow = true;
                         }
                     }
@@ -5214,9 +5687,10 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             let activeLesson = null;
             let activeLessonStartsIn = 0;
             
+            const normDay_ = s => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/\s+/g, '');
             for (let i = 0; i < schedule.length; i++) {
                 const item = schedule[i];
-                if (!item || item.day !== currentDayName || !item.link) continue;
+                if (!item || normDay_(item.day) !== normDay_(currentDayName) || !item.link) continue;
                 
                 const schedMinutesStart = parseScheduleTimeMinutes_(item.time);
                 if (schedMinutesStart === null) continue;
@@ -5224,8 +5698,8 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 const duration = parseInt(item.duration || 120, 10);
                 const schedMinutesEnd = schedMinutesStart + duration;
                 
-                // إظهار شريط الدخول قبل بداية الحصة بـ 15 دقيقة وحتى بعد نهايتها بـ 30 دقيقة (بتوقيت مصر)
-                if (currentMinutesTotal >= (schedMinutesStart - 15) && currentMinutesTotal <= (schedMinutesEnd + 30)) {
+                // إظهار شريط الدخول قبل بداية الحصة بـ 5 دقائق وطوال مدة الحصة بالكامل + 30 دقيقة بعدها (بتوقيت مصر)
+                if (currentMinutesTotal >= (schedMinutesStart - 5) && currentMinutesTotal <= (schedMinutesEnd + 30)) {
                     activeLesson = item;
                     activeLessonStartsIn = Math.max(0, schedMinutesStart - currentMinutesTotal);
                     if (currentMinutesTotal === schedMinutesStart) {
@@ -5305,6 +5779,87 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             fetchScheduleAttempt(1);
         }
     }
+
+var _tasmiyaBannerFetching = false;
+    function getEgyptYMD_() {
+        try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); }
+        catch(e) { return new Date().toISOString().split('T')[0]; }
+    }
+    function checkLiveTasmiyaStatus(forceRefresh) {
+        if (!currentUser || !currentUser.password) return;
+        const cacheKey = 'student_tasmiya_live_' + currentUser.password;
+
+        const evaluateTasmiya = (items) => {
+            const banner = document.getElementById('liveTasmiyaBanner');
+            const titleEl = document.getElementById('liveTasmiyaTitle');
+            const subEl = document.getElementById('liveTasmiyaSubtitle');
+            const linkEl = document.getElementById('liveTasmiyaLink');
+            if (!banner || !Array.isArray(items)) return;
+
+            const todayYMD = getEgyptYMD_();
+            const egyptNow = getEgyptDayAndMinutes();
+            const nowMins = egyptNow.minutes;
+            let activeBooking = null;
+            let startsIn = 0;
+
+            for (let i = 0; i < items.length; i++) {
+                const it = items[i];
+                if (!it || !it.isBooked || it.grade || !it.meetLink) continue;
+                const bDate = String(it.bookingDate || '').trim();
+                if (bDate !== todayYMD) continue;
+                const bMins = parseScheduleTimeMinutes_(it.bookingTime);
+                if (bMins === null) continue;
+                // يظهر قبل الموعد بـ 5 دقائق ويفضل مفتوح 30 دقيقة بعد الموعد
+                if (nowMins >= (bMins - 5) && nowMins <= (bMins + 30)) {
+                    activeBooking = it;
+                    startsIn = Math.max(0, bMins - nowMins);
+                    break;
+                }
+            }
+
+            if (activeBooking) {
+                if (titleEl) {
+                    titleEl.textContent = startsIn > 0
+                        ? ('جلسة التسميع تبدأ خلال ' + startsIn + ' دقيقة!')
+                        : 'جلسة التسميع المباشرة متاحة الآن!';
+                }
+                if (subEl) subEl.textContent = 'الدرس: ' + (activeBooking.lesson || '') + ' — الموعد: ' + (activeBooking.bookingTime || '');
+                if (linkEl) linkEl.href = activeBooking.meetLink;
+                banner.style.display = 'block';
+            } else {
+                banner.style.display = 'none';
+            }
+        };
+
+        if (!window.studentTasmiyaLiveCache) {
+            try {
+                const saved = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+                if (saved && Array.isArray(saved.items)) {
+                    window.studentTasmiyaLiveCache = saved.items;
+                    window._tasmiyaLiveTs = saved.ts || 0;
+                }
+            } catch(e) {}
+        }
+        if (window.studentTasmiyaLiveCache) evaluateTasmiya(window.studentTasmiyaLiveCache);
+
+        const age = window._tasmiyaLiveTs ? (Date.now() - window._tasmiyaLiveTs) : Infinity;
+        if (forceRefresh || !window.studentTasmiyaLiveCache || age >= 2 * 60 * 1000) {
+            if (_tasmiyaBannerFetching) return;
+            _tasmiyaBannerFetching = true;
+            google.script.run.withSuccessHandler(res => {
+                _tasmiyaBannerFetching = false;
+                try {
+                    const obj = typeof res === 'string' ? JSON.parse(res) : res;
+                    const items = (obj && Array.isArray(obj.data)) ? obj.data : [];
+                    window.studentTasmiyaLiveCache = items;
+                    window._tasmiyaLiveTs = Date.now();
+                    try { localStorage.setItem(cacheKey, JSON.stringify({ items: items, ts: window._tasmiyaLiveTs })); } catch(e) {}
+                    evaluateTasmiya(items);
+                } catch(e) {}
+            }).withFailureHandler(() => { _tasmiyaBannerFetching = false; }).getStudentSpecificData(currentUser.password, 'التسميع');
+        }
+    }
+    window.checkLiveTasmiyaStatus = checkLiveTasmiyaStatus;
 
     // ═══════ DARK MODE TOGGLE ═══════
     function toggleTheme() {
@@ -5737,7 +6292,7 @@ document.addEventListener('visibilitychange', function() {
                         if (isCorrect) { bgStyle = "background: #d1fae5; border-color: #10b981; color: #065f46; font-weight: bold;"; iconHtml = '<i class="fas fa-check-circle" style="color: #10b981;"></i>'; }
                         else if (isSelected && !isCorrect) { bgStyle = "background: #fee2e2; border-color: #ef4444; color: #991b1b;"; iconHtml = '<i class="fas fa-times-circle" style="color: #ef4444;"></i>'; }
                     } else if (isSelected) {
-                        bgStyle = "background: #eff6ff; border-color: #2563eb; color: #1e40af; font-weight: bold;";
+                        bgStyle = "background: #eff6ff; border-color: #2563eb; color: #1d4ed8; font-weight: bold;";
                         iconHtml = '<i class="fas fa-dot-circle" style="color: #2563eb;"></i>';
                     }
                     return `<div onclick="selectExamOption(${idx})" style="padding: 14px; border: 2px solid; border-radius: 10px; display: flex; align-items: center; gap: 10px; ${cursorStyle} ${bgStyle}"><span style="font-size:1.1rem;">${iconHtml}</span><span>${opt}</span></div>`;
