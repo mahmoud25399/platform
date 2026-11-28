@@ -308,6 +308,31 @@
             gap: 6px;
         }
         .native-landscape-active #videoModalHeader { display: none !important; }
+        .drive-iframe-scaled {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200% !important;
+            height: 200% !important;
+            transform: scale(0.5);
+            transform-origin: 0 0;
+            border: none;
+            pointer-events: auto !important;
+            z-index: 1;
+        }
+        .native-landscape-active .drive-iframe-scaled,
+        .yt-force-landscape .drive-iframe-scaled {
+            width: 100% !important;
+            height: 100% !important;
+            transform: none !important;
+        }
+        @media (orientation: landscape) {
+            .drive-iframe-scaled {
+                width: 100% !important;
+                height: 100% !important;
+                transform: none !important;
+            }
+        }
         .native-landscape-active #appYtPlayerWrapper {
             width: 100vw !important;
             height: 100vh !important;
@@ -3769,14 +3794,14 @@ var _appTasmiyaFetching = false;
                     }
                 }
                 
-                wrap.className = 'relative w-full bg-black overflow-hidden';
-                wrap.style.height = 'min(52vh, 310px)';
-                wrap.style.minHeight = '265px';
+                wrap.className = 'relative w-full aspect-video bg-black overflow-hidden';
+                wrap.style.height = '';
+                wrap.style.minHeight = '';
                 wrap.innerHTML = `
-                    <div id="appYtPlayerInner" dir="ltr" class="relative w-full h-full bg-black" style="width:100%; height:100%; aspect-ratio:auto;">
-                        <iframe src="${videoUrl}" loading="eager" referrerpolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" class="absolute inset-0 w-full h-full border-none" style="width:100%; height:100%; pointer-events: auto !important; z-index: 1;" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>
+                    <div id="appYtPlayerInner" dir="ltr" class="relative w-full h-full bg-black overflow-hidden" style="width:100%; height:100%;">
+                        <iframe src="${videoUrl}" loading="eager" referrerpolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" class="drive-iframe-scaled" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>
                         <!-- حجب زرار الفتح الخارجي في جوجل درايف -->
-                        <div style="position:absolute; top:0; right:0; width:58px; height:58px; z-index:5; background:#000;"></div>
+                        <div style="position:absolute; top:0; right:0; width:44px; height:44px; z-index:5; background:#000;"></div>
                         <button type="button" onclick="toggleAppYtLandscape()" class="exit-landscape-fab"><i class="fas fa-compress-alt"></i> رجوع للطول</button>
                         <div id="appYtWatermark" class="absolute top-3 left-3 z-20 text-[10px] sm:text-xs px-2.5 py-1 rounded-md font-semibold select-none border border-white/10" style="${wmStyle}">${studentLabel}</div>
                     </div>
