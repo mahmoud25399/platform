@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Elhelihey" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#134230</item>
+        <item name="colorPrimaryDark">#0E3325</item>
+        <item name="colorAccent">#C99A2E</item>
+        <item name="android:statusBarColor">#134230</item>
+    </style>
+</resources>
