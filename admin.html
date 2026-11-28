@@ -2608,6 +2608,11 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                         <input type="number" min="1" max="720" class="form-control" id="pcSlaWajib" value="24" style="width:95px;">
                                         <span style="font-size:0.75rem; color:#64748b;">ساعة</span>
                                     </div>
+                                    <div style="display:flex; align-items:center; gap:6px; margin-right:8px;">
+                                        <span style="font-size:0.78rem; color:#0f766e; font-weight:700;"><i class="fas fa-clock"></i> وقت المهمة:</span>
+                                        <input type="number" min="0" step="0.5" class="form-control" id="pcTaskMinWajib" placeholder="اختياري" style="width:95px;">
+                                        <span style="font-size:0.75rem; color:#64748b;">دقيقة/واجب</span>
+                                    </div>
                                 </div>
 
                                 <!-- التسميع: هدف تلقائي + مهلة SLA -->
@@ -2618,6 +2623,11 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                         <span style="font-size:0.78rem; color:#b91c1c; font-weight:700;"><i class="fas fa-stopwatch"></i> مهلة التقييم (SLA):</span>
                                         <input type="number" min="1" max="720" class="form-control" id="pcSlaTasmiya" value="24" style="width:95px;">
                                         <span style="font-size:0.75rem; color:#64748b;">ساعة</span>
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:6px; margin-right:8px;">
+                                        <span style="font-size:0.78rem; color:#0f766e; font-weight:700;"><i class="fas fa-clock"></i> وقت المهمة:</span>
+                                        <input type="number" min="0" step="0.5" class="form-control" id="pcTaskMinTasmiya" placeholder="اختياري" style="width:95px;">
+                                        <span style="font-size:0.75rem; color:#64748b;">دقيقة/تسميع</span>
                                     </div>
                                 </div>
 
@@ -2635,6 +2645,11 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                         <option value="4">الخميس</option>
                                         <option value="5">الجمعة</option>
                                     </select>
+                                    <div style="display:flex; align-items:center; gap:6px; margin-right:8px;">
+                                        <span style="font-size:0.78rem; color:#0f766e; font-weight:700;"><i class="fas fa-clock"></i> وقت المهمة:</span>
+                                        <input type="number" min="0" step="0.5" class="form-control" id="pcTaskMinExams" placeholder="اختياري" style="width:95px;">
+                                        <span style="font-size:0.75rem; color:#64748b;">دقيقة/اختبار</span>
+                                    </div>
                                 </div>
 
                                 <!-- تاريخ البداية + وقت تقفيل اليوم -->
@@ -10504,7 +10519,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
         }
 
         function deleteStudentGS(code) {
-            showConfirmModal('هل أنت متأكد من حذف الطالب نهائياً؟', function() {
+            showConfirmModal('هل أنت متأكد من حذف حساب الطالب نهائياً من قاعدة البيانات؟ سيظهر له أن الحساب محذوف/غير موجود ولن تصله أي رسائل تلقائية.', function() {
                 toggleLoading(null, true);
                 runGS('modifyStudentState', 'delete', code).then(function(res) {
                     if(res && res.success) { showNotify('success', res.message); loadStudentsManagement(); }
@@ -10515,7 +10530,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
 
         function toggleStudentAccountStatus(code, isCurrentlyDisabled) {
             const action = isCurrentlyDisabled ? 'enable' : 'disable';
-            const confirmMsg = isCurrentlyDisabled ? 'هل أنت متأكد من إعادة تنشيط حساب الطالب؟' : 'هل أنت متأكد من تعطيل حساب الطالب؟';
+            const confirmMsg = isCurrentlyDisabled ? 'هل أنت متأكد من إعادة تنشيط حساب الطالب؟' : 'هل أنت متأكد من إيقاف حساب الطالب مؤقتاً لحين سداد الاشتراك الشهري؟ سيتوقف دخوله للمنصة والرسائل التلقائية لحين إعادة التفعيل.';
             showConfirmModal(confirmMsg, function() {
                 toggleLoading(null, true);
                 runGS('modifyStudentState', action, code).then(function(res) {
@@ -10653,11 +10668,14 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 const parentPhone = typeof st === 'object' ? (st.parentPhone || '-') : '-';
                 const studentPhone = typeof st === 'object' ? (st.studentPhone || '-') : '-';
                 const status = typeof st === 'object' ? (st.status || 'نشط') : 'نشط';
-                const isDisabledAcct = status.includes('معطل') || status.includes('موقوف');
-                const statusColor = isDisabledAcct ? 'danger' : 'success';
+                const isDeletedAcct = status.includes('محذوف');
+                const isDisabledAcct = status.includes('معطل') || status.includes('موقوف') || isDeletedAcct;
+                const statusColor = isDeletedAcct ? 'danger' : (isDisabledAcct ? 'warning text-dark' : 'success');
+                const statusLabel = isDeletedAcct ? 'محذوف' : (isDisabledAcct ? 'معطل / موقوف' : 'نشط');
+                const statusTooltip = isDeletedAcct ? 'حساب محذوف' : (isDisabledAcct ? 'موقوف مؤقتاً لحين سداد الاشتراك الشهري' : 'حساب نشط');
                 const toggleIcon = isDisabledAcct ? 'fa-user-check' : 'fa-user-slash';
                 const toggleClass = isDisabledAcct ? 'btn-success' : 'btn-warning';
-                const toggleTitle = isDisabledAcct ? 'تنشيط الحساب' : 'تعطيل الحساب';
+                const toggleTitle = isDisabledAcct ? 'إعادة تنشيط الحساب' : 'إيقاف مؤقت (عدم سداد الاشتراك)';
                 
                 h += `<tr style="border-bottom: 1px solid var(--border);">
                     <td style="padding: 10px; font-weight: bold;">${stripCode(name)}</td>
@@ -10667,7 +10685,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <td style="padding: 10px; direction: ltr; text-align: right;">${parentPhone}</td>
                     <td style="padding: 10px; direction: ltr; text-align: right;">${studentPhone}</td>
                     <td style="padding: 10px; color:var(--primary); font-family: monospace;">${code}</td>
-                    <td style="padding: 10px;"><span class="badge bg-${statusColor}">${status}</span></td>
+                    <td style="padding: 10px;"><span class="badge bg-${statusColor}" title="${statusTooltip}">${statusLabel}</span></td>
                     <td style="padding: 10px; text-align:center; min-width: 220px;">
                         <div style="display:flex; gap:5px; justify-content:center;">
                             <button class="btn btn-primary btn-sm" onclick="openStudentContentManager('${code}', '${name}')" title="فتح المحتوى"><i class="fas fa-folder-open"></i></button>
@@ -10675,7 +10693,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <button class="btn btn-sm btn-outline-primary" onclick="openStudentDevicesModal('${code}', '${String(name).replace(/'/g, "\\'")}')" title="إدارة الأجهزة المتصلة وإخراج جهاز معين"><i class="fas fa-laptop-house"></i></button>
                             <button class="btn btn-sm" onclick="resetStudentDevices('${code}')" style="background:#1A563E; color:#fff;" title="حذف كل الأجهزة"><i class="fas fa-sync-alt"></i></button>
                             <button class="btn btn-secondary btn-sm" onclick="openEditStudentModal('${code}')" title="تعديل"><i class="fas fa-edit"></i></button>
-                            <button class="btn btn-danger btn-sm" onclick="deleteStudentGS('${code}')" title="حذف"><i class="fas fa-trash"></i></button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteStudentGS('${code}')" title="حذف نهائي (محذوف)"><i class="fas fa-trash"></i></button>
  </div>
                     </td>
                 </tr>`;
@@ -18215,6 +18233,10 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             var s = emp.perfSla || {};
             if (document.getElementById('pcSlaWajib')) document.getElementById('pcSlaWajib').value = s.wajib || 24;
             if (document.getElementById('pcSlaTasmiya')) document.getElementById('pcSlaTasmiya').value = s.tasmiya || 48;
+            var tm = emp.perfTaskMinutes || {};
+            if (document.getElementById('pcTaskMinWajib')) document.getElementById('pcTaskMinWajib').value = (tm.wajib > 0) ? tm.wajib : '';
+            if (document.getElementById('pcTaskMinTasmiya')) document.getElementById('pcTaskMinTasmiya').value = (tm.tasmiya > 0) ? tm.tasmiya : '';
+            if (document.getElementById('pcTaskMinExams')) document.getElementById('pcTaskMinExams').value = (tm.ikhtibarat > 0) ? tm.ikhtibarat : '';
             if (document.getElementById('pcPerfCutoffHour')) {
                 document.getElementById('pcPerfCutoffHour').value = (emp.perfCutoffHour !== null && emp.perfCutoffHour !== undefined) ? String(emp.perfCutoffHour) : '';
             }
@@ -18304,6 +18326,11 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     wajib: Math.max(1, Number((document.getElementById('pcSlaWajib') || {}).value) || 24),
                     tasmiya: Math.max(1, Number((document.getElementById('pcSlaTasmiya') || {}).value) || 48),
                     ikhtibarat: 96
+                },
+                perfTaskMinutes: {
+                    wajib: (function(v){ var n = Number(v); return (v !== '' && !isNaN(n) && n > 0) ? n : null; })((document.getElementById('pcTaskMinWajib') || {}).value),
+                    tasmiya: (function(v){ var n = Number(v); return (v !== '' && !isNaN(n) && n > 0) ? n : null; })((document.getElementById('pcTaskMinTasmiya') || {}).value),
+                    ikhtibarat: (function(v){ var n = Number(v); return (v !== '' && !isNaN(n) && n > 0) ? n : null; })((document.getElementById('pcTaskMinExams') || {}).value)
                 }
             };
 
@@ -18398,19 +18425,71 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     if (tbl) tbl.innerHTML = '<div style="text-align:center; padding:24px; color:var(--gray);">لا توجد أيام ضمن هذه الفترة.</div>';
                     return;
                 }
+                function formatArabicDuration_(mins) {
+                    var m = Math.round((Number(mins) || 0) * 2) / 2;
+                    if (m <= 0) return '';
+                    var hrs = Math.floor(m / 60);
+                    var rem = Math.round((m - hrs * 60) * 10) / 10;
+                    function fmtH(h) {
+                        if (h === 1) return 'ساعة';
+                        if (h === 2) return 'ساعتان';
+                        if (h >= 3 && h <= 10) return h + ' ساعات';
+                        return h + ' ساعة';
+                    }
+                    function fmtM(x) {
+                        if (x === 1) return 'دقيقة';
+                        if (x === 2) return 'دقيقتان';
+                        if (Number.isInteger(x) && x >= 3 && x <= 10) return x + ' دقائق';
+                        return x + ' دقيقة';
+                    }
+                    if (hrs === 0) {
+                        if (rem === 15) return 'ربع ساعة';
+                        if (rem === 30) return 'نصف ساعة';
+                        if (rem === 45) return 'ساعة إلا ربع';
+                        return fmtM(rem);
+                    }
+                    if (rem === 0) return fmtH(hrs);
+                    if (rem === 15) return fmtH(hrs) + ' وربع';
+                    if (rem === 30) return fmtH(hrs) + ' ونصف';
+                    return fmtH(hrs) + ' و' + fmtM(rem);
+                }
+
+                var tmCfg = res.taskMinutes || {};
+                var hasAnyTaskTime = (Number(tmCfg.wajib) > 0) || (Number(tmCfg.tasmiya) > 0) || (Number(tmCfg.ikhtibarat) > 0);
+
                 var rowsHtml = days.map(function(d) {
                     var badgeBg = d.status === 'ممتاز' ? '#dcfce7; color:#166534' : (d.status === 'جيد' ? '#EAF4EF; color:#134230' : (d.status === 'ناقص' ? '#fee2e2; color:#991b1b' : '#f1f5f9; color:#64748b'));
+                    var wDur = (d.wajibMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(d.wajibMinutes) + ')</span>') : '';
+                    var tDur = (d.tasmiyaMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(d.tasmiyaMinutes) + ')</span>') : '';
+                    var eDur = (d.examsMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(d.examsMinutes) + ')</span>') : '';
+                    var totDurStr = (d.totalMinutes > 0) ? formatArabicDuration_(d.totalMinutes) : '—';
                     return '<tr>' +
                         '<td><strong>' + escapeHtml_(d.dayName) + '</strong> <span style="font-size:0.78rem; color:var(--gray);">' + escapeHtml_(d.date) + '</span></td>' +
-                        '<td><b>' + d.wajibDone + '</b> / ' + d.wajibReq + '</td>' +
-                        '<td><b>' + d.tasmiyaDone + '</b> / ' + d.tasmiyaReq + '</td>' +
-                        '<td><b>' + d.examsDone + '</b> / ' + d.examsReq + '</td>' +
+                        '<td><b>' + d.wajibDone + '</b> / ' + d.wajibReq + wDur + '</td>' +
+                        '<td><b>' + d.tasmiyaDone + '</b> / ' + d.tasmiyaReq + tDur + '</td>' +
+                        '<td><b>' + d.examsDone + '</b> / ' + d.examsReq + eDur + '</td>' +
+                        (hasAnyTaskTime ? ('<td style="font-weight:800; color:#0f766e;">' + escapeHtml_(totDurStr) + '</td>') : '') +
                         '<td style="font-weight:900;">' + (d.dayScore !== null ? d.dayScore + '%' : '—') + '</td>' +
                         '<td><span style="background:' + badgeBg + '; padding:2px 10px; border-radius:99px; font-size:0.74rem; font-weight:800;">' + escapeHtml_(d.status) + '</span></td>' +
                     '</tr>';
                 }).join('');
+
+                var sumWDur = (s.wajibMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(s.wajibMinutes) + ')</span>') : '';
+                var sumTDur = (s.tasmiyaMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(s.tasmiyaMinutes) + ')</span>') : '';
+                var sumEDur = (s.examsMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(s.examsMinutes) + ')</span>') : '';
+                var sumTotDur = (s.totalMinutes > 0) ? formatArabicDuration_(s.totalMinutes) : '—';
+                var tfootHtml = '<tr style="background:#f8fafc; font-weight:800; border-top:2px solid var(--border, #e2e8f0);">' +
+                    '<td>الإجمالي خلال الفترة</td>' +
+                    '<td><b>' + (s.wajibDone || 0) + '</b> / ' + (s.wajibReq || 0) + sumWDur + '</td>' +
+                    '<td><b>' + (s.tasmiyaDone || 0) + '</b> / ' + (s.tasmiyaReq || 0) + sumTDur + '</td>' +
+                    '<td><b>' + (s.examsDone || 0) + '</b> / ' + (s.examsReq || 0) + sumEDur + '</td>' +
+                    (hasAnyTaskTime ? ('<td style="color:#0f766e; font-weight:900;">' + escapeHtml_(sumTotDur) + '</td>') : '') +
+                    '<td style="font-weight:900;">' + (s.avgScore !== null ? s.avgScore + '%' : '—') + '</td>' +
+                    '<td>—</td>' +
+                '</tr>';
+
                 if (tbl) {
-                    tbl.innerHTML = '<table class="table" style="width:100%; font-size:0.84rem;"><thead><tr><th>اليوم / التاريخ</th><th>الواجب (منجز/مطلوب)</th><th>التسميع (مقيّم/مطلوب)</th><th>الاختبارات (مرفوع/مطلوب)</th><th>التقييم</th><th>الحالة</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
+                    tbl.innerHTML = '<table class="table" style="width:100%; font-size:0.84rem;"><thead><tr><th>اليوم / التاريخ</th><th>الواجب (منجز/مطلوب)</th><th>التسميع (مقيّم/مطلوب)</th><th>الاختبارات (مرفوع/مطلوب)</th>' + (hasAnyTaskTime ? '<th>مدة العمل الفعلي</th>' : '') + '<th>التقييم</th><th>الحالة</th></tr></thead><tbody>' + rowsHtml + '</tbody><tfoot>' + tfootHtml + '</tfoot></table>';
                 }
             }).catch(function(err) {
                 if (btn) toggleLoading(btn, false);
