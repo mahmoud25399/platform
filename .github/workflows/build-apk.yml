@@ -1,0 +1,78 @@
+name: Build Elhelihey Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android-app/**'
+      - 'icon.png'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare App Icon from icon.png
+        run: |
+          python3 - << 'PY'
+          import os, urllib.request
+          from PIL import Image
+
+          icon_src = "icon.png"
+          if not os.path.exists(icon_src):
+              urllib.request.urlretrieve(
+                  "https://raw.githubusercontent.com/mahmoud25399/platform/main/icon.png",
+                  icon_src
+              )
+
+          img = Image.open(icon_src).convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res_dir = "android-app/app/src/main/res"
+          for folder, sz in sizes.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = img.resize((sz, sz), Image.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+              resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+          print("App icons generated successfully!")
+          PY
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Generate Release Signing Keystore
+        run: |
+          keytool -genkey -v \
+            -keystore android-app/app/elhelihey-release.jks \
+            -alias elhelihey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass elhelihey2026 -keypass elhelihey2026 \
+            -dname "CN=Elhelihey Platform, OU=Education, O=Elhelihey, L=Cairo, S=Cairo, C=EG"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Signed Release APK
+        working-directory: android-app
+        run: gradle assembleRelease --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Elhelihey-Platform-APK
+          path: android-app/app/build/outputs/apk/release/app-release.apk
+          retention-days: 90
