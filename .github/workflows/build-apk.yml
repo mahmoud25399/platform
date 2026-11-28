@@ -17,6 +17,7 @@ jobs:
 
       - name: Prepare App Icon from icon.png
         run: |
+          python3 -m pip install --break-system-packages --quiet pillow || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
           python3 - << 'PY'
           import os, urllib.request
           from PIL import Image
