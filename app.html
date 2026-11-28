@@ -841,6 +841,12 @@
             </div>
         </section>
 
+        <section id="view-games" class="view-section">
+            <div id="gamesHubContainer" class="pb-4">
+                <div class="text-center py-10"><i class="fas fa-spinner fa-spin text-3xl text-blue-500"></i></div>
+            </div>
+        </section>
+
         <section id="view-more" class="view-section">
             <div class="menu-card" id="moreLibraryCard" onclick="loadMenuData('library')">
                 <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl"><i class="fas fa-book-open"></i></div>
@@ -882,6 +888,7 @@
         <div class="nav-item active" data-target="home"><i class="fas fa-home"></i>الرئيسية</div>
         <div class="nav-item" data-target="tasks"><i class="fas fa-tasks"></i>مهامي</div>
         <div class="nav-item" id="bottomNavPlaylist" data-target="playlist"><i class="fas fa-play-circle"></i>الحصص</div>
+        <div class="nav-item" id="bottomNavGames" data-target="games"><i class="fas fa-gamepad"></i>العب وتعلّم</div>
         <div class="nav-item" data-target="more"><i class="fas fa-ellipsis-h"></i>المزيد</div>
     </nav>
 
@@ -1024,6 +1031,43 @@
         // ============================
 
         let session = JSON.parse(localStorage.getItem('student_apk_session')) || null;
+
+        // ═══════ جسر تطبيق الأندرويد (الإشعارات + منبه الحصص قبلها بـ 5 دقائق) ═══════
+        function syncAndroidBridgeSession() {
+            try {
+                if (window.AndroidBridge && typeof window.AndroidBridge.saveStudentSession === 'function' && session && session.password) {
+                    window.AndroidBridge.saveStudentSession(String(session.password), String(SCRIPT_URL));
+                }
+            } catch (e) {}
+        }
+
+        function clearAndroidBridgeSession() {
+            try {
+                if (window.AndroidBridge && typeof window.AndroidBridge.clearStudentSession === 'function') {
+                    window.AndroidBridge.clearStudentSession();
+                }
+            } catch (e) {}
+        }
+
+        function syncAndroidBridgeSchedule(schedule) {
+            try {
+                if (window.AndroidBridge && typeof window.AndroidBridge.syncClassSchedule === 'function' && Array.isArray(schedule)) {
+                    window.AndroidBridge.syncClassSchedule(JSON.stringify(schedule));
+                }
+            } catch (e) {}
+        }
+
+        function loadGamesHubSection() {
+            const container = document.getElementById('gamesHubContainer');
+            if (!container) return;
+            if (window.ElheliheyGames && typeof window.ElheliheyGames.mount === 'function') {
+                window.ElheliheyGames.mount('gamesHubContainer', function(act, pl) {
+                    return api(act, pl || {});
+                });
+            } else {
+                container.innerHTML = '<div class="text-center py-10 text-slate-500 font-bold"><i class="fas fa-gamepad text-4xl text-slate-300 mb-3 block"></i>تعذر تحميل قسم العب وتعلّم حالياً، يرجى المحاولة مرة أخرى.</div>';
+            }
+        }
         let activePoller = null;
         window.activeSectionRequestId = 0;
         let ytAppPlayer = null;
@@ -1670,6 +1714,7 @@
                     localStorage.setItem('student_apk_session', JSON.stringify(session));
                     collectAndSendStudentSession(pwd);
                     saveAccountToList(session);
+                    syncAndroidBridgeSession();
                     document.getElementById('loginScreen').style.display = 'none';
                     document.getElementById('bottomNav').style.display = 'flex';
                     initApp();
@@ -1687,6 +1732,7 @@
         }
 
         function renderDashboardSchedule(schedule) {
+            syncAndroidBridgeSchedule(schedule);
             const container = document.getElementById('dashboardScheduleContainer');
             if (!container) return;
             
@@ -1988,6 +2034,7 @@ var _appTasmiyaFetching = false;
                 cancelButtonText: 'إلغاء'
             }).then((result) => {
                 if (result.isConfirmed) {
+                    clearAndroidBridgeSession();
                     localStorage.removeItem('student_apk_session');
                     location.reload();
                 }
@@ -1997,6 +2044,7 @@ var _appTasmiyaFetching = false;
         function forceLogout(reason, accountStatus, supportWhatsApp) {
             const loggedOutPwd = session ? session.password : null;
             session = null;
+            clearAndroidBridgeSession();
             localStorage.removeItem('student_apk_session');
             if (accountStatus === 'not_found' && loggedOutPwd && typeof getSavedAccounts === 'function' && typeof setSavedAccounts === 'function') {
                 try {
@@ -2051,6 +2099,7 @@ var _appTasmiyaFetching = false;
         }
 
         function initApp() {
+            syncAndroidBridgeSession();
             if (session && session.name) {
                 session.name = String(session.name || '').replace(/\s*[\(（].*?[\)）]\s*/g, ' ').replace(/##\d+/g, '').replace(/\s{2,}/g, ' ').trim();
                 localStorage.setItem('student_apk_session', JSON.stringify(session));
@@ -2163,6 +2212,7 @@ var _appTasmiyaFetching = false;
                         loadTasks(firstType, firstTab, currentReqId);
                     }
                     if(target === 'playlist') loadPlaylistData(currentReqId);
+                    if(target === 'games') loadGamesHubSection();
                 };
             });
         }
@@ -3696,21 +3746,34 @@ var _appTasmiyaFetching = false;
             }
         }
 
-        function showNativeNotification(title, body) {
+        function showNativeNotification(title, body, uniqueKey) {
+            const safeTitle = String(title || 'منصة الهليهي');
+            const safeBody = String(body || '');
+            const notifKey = String(uniqueKey || (safeTitle + '_' + safeBody));
+
+            // 1. لو داخل تطبيق الأندرويد: أرسل إشعار أندرويد حقيقي في شريط الإشعارات مع صوت الرن
+            if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === 'function') {
+                try {
+                    window.AndroidBridge.showNotification(safeTitle, safeBody, notifKey);
+                    return;
+                } catch (e) {}
+            }
+
+            // 2. المتصفح العادي
             if (!('Notification' in window)) return;
             if (Notification.permission === 'granted') {
                 const options = {
-                    body: body,
+                    body: safeBody,
                     icon: 'icon.png',
                     vibrate: [200, 100, 200],
                     silent: false
                 };
                 if (navigator.serviceWorker && navigator.serviceWorker.ready) {
                     navigator.serviceWorker.ready.then(registration => {
-                        registration.showNotification(title, options);
+                        registration.showNotification(safeTitle, options);
                     });
                 } else {
-                    new Notification(title, options);
+                    new Notification(safeTitle, options);
                 }
                 playNotificationSound();
             }
@@ -3730,7 +3793,7 @@ var _appTasmiyaFetching = false;
                         res.notifications.forEach(n => {
                             const key = n.title + n.date;
                             if (!seenNotifs.includes(key) && (!window.currentNotifs || !window.currentNotifs.some(old => (old.title + old.date) === key))) {
-                                showNativeNotification(n.title, n.body);
+                                showNativeNotification(n.title, n.body, key);
                             }
                         });
                     }
@@ -3847,6 +3910,7 @@ var _appTasmiyaFetching = false;
             
             // 1. Visibility
             setDisplay('bottomNavPlaylist', sec.playlist !== false);
+            setDisplay('bottomNavGames', sec.games !== false);
             setDisplay('hwStatCard', sec.homework !== false);
             setDisplay('recStatCard', sec.recitation !== false);
             setDisplay('examStatCard', sec.exams !== false);
@@ -3868,6 +3932,7 @@ var _appTasmiyaFetching = false;
                     const homeItem = bottomNav.querySelector('[data-target="home"]');
                     const tasksItem = bottomNav.querySelector('[data-target="tasks"]');
                     const playlistItem = document.getElementById('bottomNavPlaylist');
+                    const gamesItem = document.getElementById('bottomNavGames');
                     const moreItem = bottomNav.querySelector('[data-target="more"]');
                     
                     bottomNav.innerHTML = '';
@@ -3888,6 +3953,7 @@ var _appTasmiyaFetching = false;
                         if (tasksItem) bottomNav.appendChild(tasksItem);
                         if (playlistItem) bottomNav.appendChild(playlistItem);
                     }
+                    if (gamesItem) bottomNav.appendChild(gamesItem);
                     
                     if (moreItem) bottomNav.appendChild(moreItem);
                     bindNavigationEvents();
@@ -4498,5 +4564,6 @@ function getRandomMotivation() {
   return messages[Math.floor(Math.random() * messages.length)];
 }
 </script>
+<script src="games.js"></script>
 </body>
 </html>
