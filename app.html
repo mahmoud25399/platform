@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <link rel="preconnect" href="https://drive.google.com" crossorigin>
+  <link rel="dns-prefetch" href="https://drive.google.com">
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#2563eb">
@@ -271,6 +274,26 @@
             max-width: none !important;
             max-height: none !important;
             aspect-ratio: auto !important;
+        }
+        .video-inner-wrapper.yt-force-landscape {
+            position: fixed !important;
+            top: 50% !important;
+            left: 50% !important;
+            width: 100vh !important;
+            width: 100dvh !important;
+            height: 100vw !important;
+            max-width: none !important;
+            max-height: none !important;
+            aspect-ratio: auto !important;
+            transform: translate(-50%, -50%) rotate(90deg) !important;
+            transform-origin: center center !important;
+            z-index: 9999 !important;
+            background: #000 !important;
+        }
+        @media (orientation: landscape) and (max-height: 560px) {
+            #videoModal > div:first-child { padding: 6px 12px !important; }
+            #videoModal #appYtPlayerWrapper { width: 100vw !important; height: 100% !important; aspect-ratio: auto !important; max-height: 100% !important; }
+            #videoModal .video-inner-wrapper { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; }
         }
 
         /* --- Weekly Progress Tracker Card --- */
@@ -587,7 +610,51 @@
     .introjs-progress { direction: ltr !important; margin: 10px 15px !important; }
     .introjs-arrow.top { border-bottom-color: #ffffff !important; }
     .introjs-arrow.bottom { border-top-color: #ffffff !important; }
-        </style>
+        
+    /* طبقة التحميل بشعار المنصة لفيديوهات جوجل درايف */
+    .drive-loading-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: radial-gradient(circle at center, #143d2c 0%, #091d15 100%);
+        color: #fff;
+        text-align: center;
+        padding: 16px;
+        transition: opacity 0.4s ease;
+        pointer-events: none;
+    }
+    .drive-loading-overlay.is-ready {
+        opacity: 0;
+    }
+    .drive-loader-ring {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 3px solid rgba(230, 180, 80, 0.25);
+        border-top-color: #e6b450;
+        animation: driveSpin 0.85s linear infinite;
+    }
+    @keyframes driveSpin {
+        to { transform: rotate(360deg); }
+    }
+    .drive-loader-brand {
+        font-weight: 800;
+        font-size: 1.05rem;
+        color: #e6b450;
+        letter-spacing: 0.3px;
+    }
+    .drive-loader-msg {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.88);
+        font-weight: 600;
+    }
+
+    </style>
 </head>
 <body>
     <script>
@@ -682,8 +749,18 @@
                 <i class="fas fa-broadcast-tower absolute -left-2 top-2 text-6xl opacity-10"></i>
                 <h3 class="font-extrabold text-base mb-1" id="liveLessonTitle">الحصة المباشرة قائمة الآن!</h3>
                 <p id="liveLessonSubtitle" class="text-xs opacity-90 leading-relaxed mb-4">انضم للحصة التفاعلية وسجل حضورك الآن.</p>
-                <button id="liveLessonLinkBtn" onclick="" class="w-full bg-gradient-to-l from-blue-600 to-blue-700 text-white font-bold py-2 rounded-xl shadow-lg text-sm flex items-center justify-center gap-2 outline-none border-none">
+                <button id="liveLessonLinkBtn" data-no-lock="true" onclick="" class="w-full bg-white/20 text-white font-bold py-2.5 rounded-xl border border-white/30 text-sm flex items-center justify-center gap-2 outline-none">
                     <i class="fas fa-video"></i> انضمام للحصة
+                </button>
+            </div>
+
+            <!-- Live Tasmiya Banner (5 mins before through 30 mins after) -->
+            <div class="bg-gradient-to-l from-emerald-600 to-teal-700 rounded-2xl p-5 text-white shadow-md mb-6 relative overflow-hidden" id="liveTasmiyaBanner" style="display: none; animation: fabPulse 2s infinite;">
+                <i class="fas fa-microphone-alt absolute -left-2 top-2 text-6xl opacity-10"></i>
+                <h3 class="font-extrabold text-base mb-1" id="liveTasmiyaTitle">جلسة التسميع المباشرة متاحة الآن!</h3>
+                <p id="liveTasmiyaSubtitle" class="text-xs opacity-90 leading-relaxed mb-4">اضغط للدخول إلى جلسة التسميع الآن.</p>
+                <button id="liveTasmiyaLinkBtn" data-no-lock="true" onclick="" class="w-full bg-white/20 text-white font-bold py-2.5 rounded-xl border border-white/30 text-sm flex items-center justify-center gap-2 outline-none">
+                    <i class="fas fa-video"></i> دخول جلسة التسميع
                 </button>
             </div>
             
@@ -908,17 +985,20 @@
                 </div>
 
                 <!-- Custom Control Bar -->
-                <div class="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-3 flex items-center gap-3 select-none" onclick="event.stopPropagation();">
-                    <button onclick="toggleAppYtPlay()" class="text-white hover:text-blue-400 transition w-6 text-center"><i id="appYtPlayIcon" class="fas fa-play"></i></button>
-                    <button onclick="seekAppYt(-10)" class="text-white hover:text-blue-400 transition text-sm"><i class="fas fa-undo"></i></button>
-                    <button onclick="seekAppYt(10)" class="text-white hover:text-blue-400 transition text-sm"><i class="fas fa-redo"></i></button>
-                    <div class="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden cursor-pointer relative" id="appYtProgressWrap" onclick="seekAppYtTo(event)">
-                        <div id="appYtProgressFill" class="absolute top-0 bottom-0 left-0 bg-blue-500 w-0"></div>
-                    </div>
-                    <span id="appYtTime" class="text-white text-[11px] font-mono shrink-0">00:00 / 00:00</span>
-                    <button onclick="toggleAppYtMute()" class="text-white hover:text-blue-400 transition w-6 text-center"><i id="appYtMuteIcon" class="fas fa-volume-up"></i></button>
-                    <button onclick="toggleAppYtFullscreen()" class="text-white hover:text-blue-400 transition w-6 text-center"><i class="fas fa-expand"></i></button>
-                </div>
+                <div dir="ltr" class="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 py-2.5 flex items-center gap-2.5 select-none" onclick="event.stopPropagation();">
+    <button data-no-lock="true" onclick="toggleAppYtPlay()" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i id="appYtPlayIcon" class="fas fa-play"></i></button>
+    <button data-no-lock="true" onclick="seekAppYt(-10)" class="text-white hover:text-blue-400 transition text-xs px-1"><i class="fas fa-undo"></i></button>
+    <button data-no-lock="true" onclick="seekAppYt(10)" class="text-white hover:text-blue-400 transition text-xs px-1"><i class="fas fa-redo"></i></button>
+    <div class="flex-1 py-3 -my-3 cursor-pointer relative" style="touch-action:none;" id="appYtProgressWrap" onmousedown="onAppYtProgressDown(event)" ontouchstart="onAppYtProgressDown(event)">
+        <div class="h-1.5 bg-white/30 rounded-full relative">
+            <div id="appYtProgressFill" class="absolute top-0 bottom-0 left-0 bg-blue-500 rounded-full w-0 pointer-events-none"><span class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white shadow"></span></div>
+        </div>
+    </div>
+    <span id="appYtTime" class="text-white text-[11px] font-mono shrink-0">00:00 / 00:00</span>
+    <button data-no-lock="true" onclick="toggleAppYtMute()" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i id="appYtMuteIcon" class="fas fa-volume-up"></i></button>
+    <button data-no-lock="true" onclick="toggleAppYtLandscape()" title="تدوير الشاشة بالعرض" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i class="fas fa-sync-alt"></i></button>
+    <button data-no-lock="true" onclick="toggleAppYtFullscreen()" title="ملء الشاشة" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i class="fas fa-expand"></i></button>
+</div>
             </div>
         </div>
     </div>
@@ -1001,7 +1081,10 @@
         });
     }
 
+    var appYtDragging = false;
+    var appYtSeekCooldownUntil = 0;
     function updateAppYtProgress() {
+        if (appYtDragging || Date.now() < appYtSeekCooldownUntil) return;
         if (!ytAppPlayer || typeof ytAppPlayer.getCurrentTime !== 'function') return;
         const cur = ytAppPlayer.getCurrentTime() || 0;
         const dur = ytAppPlayer.getDuration() || 0;
@@ -1074,17 +1157,20 @@
                 <i id="appYtCenterPlayIcon" class="fas fa-play"></i>
             </div>
         </div>
-        <div class="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-3 flex items-center gap-3 select-none" onclick="event.stopPropagation();">
-            <button onclick="toggleAppYtPlay()" class="text-white hover:text-blue-400 transition w-6 text-center"><i id="appYtPlayIcon" class="fas fa-play"></i></button>
-            <button onclick="seekAppYt(-10)" class="text-white hover:text-blue-400 transition text-sm"><i class="fas fa-undo"></i></button>
-            <button onclick="seekAppYt(10)" class="text-white hover:text-blue-400 transition text-sm"><i class="fas fa-redo"></i></button>
-            <div class="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden cursor-pointer relative" id="appYtProgressWrap" onclick="seekAppYtTo(event)">
-                <div id="appYtProgressFill" class="absolute top-0 bottom-0 left-0 bg-blue-500 w-0"></div>
-            </div>
-            <span id="appYtTime" class="text-white text-[11px] font-mono shrink-0">00:00 / 00:00</span>
-            <button onclick="toggleAppYtMute()" class="text-white hover:text-blue-400 transition w-6 text-center"><i id="appYtMuteIcon" class="fas fa-volume-up"></i></button>
-            <button onclick="toggleAppYtFullscreen()" class="text-white hover:text-blue-400 transition w-6 text-center"><i class="fas fa-expand"></i></button>
-        </div>`;
+        <div dir="ltr" class="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 py-2.5 flex items-center gap-2.5 select-none" onclick="event.stopPropagation();">
+    <button data-no-lock="true" onclick="toggleAppYtPlay()" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i id="appYtPlayIcon" class="fas fa-play"></i></button>
+    <button data-no-lock="true" onclick="seekAppYt(-10)" class="text-white hover:text-blue-400 transition text-xs px-1"><i class="fas fa-undo"></i></button>
+    <button data-no-lock="true" onclick="seekAppYt(10)" class="text-white hover:text-blue-400 transition text-xs px-1"><i class="fas fa-redo"></i></button>
+    <div class="flex-1 py-3 -my-3 cursor-pointer relative" style="touch-action:none;" id="appYtProgressWrap" onmousedown="onAppYtProgressDown(event)" ontouchstart="onAppYtProgressDown(event)">
+        <div class="h-1.5 bg-white/30 rounded-full relative">
+            <div id="appYtProgressFill" class="absolute top-0 bottom-0 left-0 bg-blue-500 rounded-full w-0 pointer-events-none"><span class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white shadow"></span></div>
+        </div>
+    </div>
+    <span id="appYtTime" class="text-white text-[11px] font-mono shrink-0">00:00 / 00:00</span>
+    <button data-no-lock="true" onclick="toggleAppYtMute()" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i id="appYtMuteIcon" class="fas fa-volume-up"></i></button>
+    <button data-no-lock="true" onclick="toggleAppYtLandscape()" title="تدوير الشاشة بالعرض" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i class="fas fa-sync-alt"></i></button>
+    <button data-no-lock="true" onclick="toggleAppYtFullscreen()" title="ملء الشاشة" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i class="fas fa-expand"></i></button>
+</div>`;
     }
 
     function initAppDrivePlayer() {
@@ -1157,20 +1243,83 @@
         }
     };
 
-    window.seekAppYtTo = function(e) {
+    var appYtLastPct = 0;
+    function appYtFraction_(e) {
+        const bar = document.getElementById('appYtProgressWrap');
+        if (!bar) return 0;
+        const rect = bar.getBoundingClientRect();
+        const pt = (e.touches && e.touches.length) ? e.touches[0]
+                 : (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0] : e;
+        const inner = document.getElementById('appYtPlayerInner');
+        const isRotated = (inner && inner.classList.contains('yt-force-landscape')) || (rect.height > rect.width * 1.5);
+        let pct = 0;
+        if (isRotated) {
+            if (!rect.height) return 0;
+            pct = (pt.clientY - rect.top) / rect.height;
+        } else {
+            if (!rect.width) return 0;
+            pct = (pt.clientX - rect.left) / rect.width;
+        }
+        return isFinite(pct) ? Math.min(1, Math.max(0, pct)) : 0;
+    }
+    function appYtPreviewPct_(pct) {
+        appYtLastPct = pct;
+        const fill = document.getElementById('appYtProgressFill');
+        if (fill) fill.style.width = (pct * 100) + '%';
+        const timeEl = document.getElementById('appYtTime');
         const wrapContainer = document.getElementById('appYtPlayerWrapper');
-        const rect = document.getElementById('appYtProgressWrap').getBoundingClientRect();
-        const clickX = e.clientX - rect.left;
-        const pct = Math.min(1, Math.max(0, clickX / rect.width));
-        
+        if (timeEl && wrapContainer) {
+            let dur = 0;
+            if (wrapContainer.innerHTML.includes('<video')) {
+                const v = document.getElementById('appDriveVid');
+                dur = (v && v.duration) ? v.duration : 0;
+            } else if (ytAppPlayer && typeof ytAppPlayer.getDuration === 'function') {
+                dur = ytAppPlayer.getDuration() || 0;
+            }
+            if (dur > 0) timeEl.innerText = formatAppYtTime(dur * pct) + ' / ' + formatAppYtTime(dur);
+        }
+    }
+    function appYtCommitSeek_(pct) {
+        const wrapContainer = document.getElementById('appYtPlayerWrapper');
+        if (!wrapContainer) return;
+        appYtSeekCooldownUntil = Date.now() + 700;
         if (wrapContainer.innerHTML.includes('<video')) {
             const v = document.getElementById('appDriveVid');
             if (v && v.duration) v.currentTime = pct * v.duration;
         } else {
             if (!ytAppPlayer || typeof ytAppPlayer.getDuration !== 'function') return;
             const dur = ytAppPlayer.getDuration() || 0;
-            ytAppPlayer.seekTo(dur * pct, true);
+            if (dur > 0) ytAppPlayer.seekTo(dur * pct, true);
         }
+    }
+    window.onAppYtProgressDown = function(e) {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        appYtDragging = true;
+        appYtPreviewPct_(appYtFraction_(e));
+    };
+    function onAppYtProgressMove_(e) {
+        if (!appYtDragging) return;
+        if (e.cancelable) e.preventDefault();
+        appYtPreviewPct_(appYtFraction_(e));
+    }
+    function onAppYtProgressUp_(e) {
+        if (!appYtDragging) return;
+        appYtDragging = false;
+        const pct = appYtFraction_(e);
+        const finalPct = isFinite(pct) ? pct : appYtLastPct;
+        appYtPreviewPct_(finalPct);
+        appYtCommitSeek_(finalPct);
+    }
+    document.addEventListener('mousemove', onAppYtProgressMove_);
+    document.addEventListener('touchmove', onAppYtProgressMove_, { passive: false });
+    document.addEventListener('mouseup', onAppYtProgressUp_);
+    document.addEventListener('touchend', onAppYtProgressUp_);
+    document.addEventListener('touchcancel', onAppYtProgressUp_);
+    window.seekAppYtTo = function(e) {
+        const pct = appYtFraction_(e);
+        appYtPreviewPct_(pct);
+        appYtCommitSeek_(pct);
     };
 
     window.toggleAppYtMute = function() {
@@ -1198,41 +1347,89 @@
       return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
     }
 
-        window.toggleAppYtFullscreen = function() {
-            const wrap = document.getElementById('appYtPlayerInner'); // بنشاور على الإطار الداخلي الجديد
+        window.toggleAppYtLandscape = function() {
+            const wrap = document.getElementById('appYtPlayerInner') || document.getElementById('appYtPlayerWrapper');
             if (!wrap) return;
-            
-            if (ytIsFullscreen()) {
-                // الخروج من الشاشة الكاملة
-                const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen;
-                if (exit) exit.call(document);
-                
-                // إلغاء قفل التدوير
+            if (wrap.classList.contains('yt-force-landscape')) {
+                wrap.classList.remove('yt-force-landscape');
+                if (ytIsFullscreen()) {
+                    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen;
+                    if (exit) exit.call(document);
+                }
+                if (screen.orientation && screen.orientation.unlock) {
+                    try { screen.orientation.unlock(); } catch (e) {}
+                }
+                return;
+            }
+            if (window.innerHeight > window.innerWidth) {
+                wrap.classList.add('yt-force-landscape');
+            }
+            const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen || wrap.mozRequestFullScreen;
+            if (req) {
+                try {
+                    const p = req.call(wrap);
+                    const tryLock = () => {
+                        if (screen.orientation && screen.orientation.lock) {
+                            screen.orientation.lock('landscape').then(() => {
+                                wrap.classList.remove('yt-force-landscape');
+                            }).catch(() => {
+                                if (window.innerHeight > window.innerWidth) wrap.classList.add('yt-force-landscape');
+                            });
+                        }
+                    };
+                    if (p && p.then) p.then(tryLock).catch(() => {});
+                } catch(e) {}
+            }
+        };
+
+        window.toggleAppYtFullscreen = function() {
+            const wrap = document.getElementById('appYtPlayerInner') || document.getElementById('appYtPlayerWrapper');
+            if (!wrap) return;
+
+            if (ytIsFullscreen() || wrap.classList.contains('yt-force-landscape')) {
+                wrap.classList.remove('yt-force-landscape');
+                if (ytIsFullscreen()) {
+                    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen;
+                    if (exit) exit.call(document);
+                }
                 if (screen.orientation && screen.orientation.unlock) {
                     try { screen.orientation.unlock(); } catch (e) {}
                 }
             } else {
-                // الدخول في الشاشة الكاملة
                 const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen || wrap.mozRequestFullScreen;
-                if (req) { 
-                    req.call(wrap).then(() => {
-                        // محاولة إجبار الشاشة على الوضع الأفقي (Landscape)
-                        if (screen.orientation && screen.orientation.lock) {
-                            screen.orientation.lock('landscape').catch(e => {
-                                console.log('Orientation lock failed:', e);
-                                Swal.fire({
-                                    title: 'تنبيه',
-                                    text: 'يرجى تدوير هاتفك أفقياً لمشاهدة الفيديو بشكل أفضل.',
-                                    icon: 'info',
-                                    timer: 2000,
-                                    showConfirmButton: false
-                                });
-                            });
-                        }
-                    }).catch(e => console.log('Fullscreen failed:', e)); 
+                const fallbackRotate = () => {
+                    if (window.innerHeight > window.innerWidth) wrap.classList.add('yt-force-landscape');
+                };
+                if (req) {
+                    try {
+                        const p = req.call(wrap);
+                        const tryLock = () => {
+                            if (screen.orientation && screen.orientation.lock) {
+                                screen.orientation.lock('landscape').catch(fallbackRotate);
+                            } else {
+                                fallbackRotate();
+                            }
+                        };
+                        if (p && p.then) p.then(tryLock).catch(fallbackRotate);
+                        else setTimeout(tryLock, 120);
+                    } catch(e) { fallbackRotate(); }
+                } else {
+                    fallbackRotate();
                 }
             }
         };
+
+        function syncAppOrientationLayout_() {
+            if (window.innerWidth > window.innerHeight) {
+                const inner = document.getElementById('appYtPlayerInner');
+                if (inner) inner.classList.remove('yt-force-landscape');
+                const wrap = document.getElementById('appYtPlayerWrapper');
+                if (wrap) wrap.classList.remove('yt-force-landscape');
+            }
+        }
+        window.addEventListener('resize', syncAppOrientationLayout_);
+        window.addEventListener('orientationchange', () => setTimeout(syncAppOrientationLayout_, 150));
+
         // ==== إدارة الحسابات المتعددة (حتى 3 حسابات) ====
         const MAX_ACCOUNTS = 3;
 
@@ -1353,7 +1550,11 @@
                 }
                 document.getElementById('modalBody').innerHTML = renderAccountsModalBody();
             } else {
-                Swal.fire('خطأ', res.message || res.error || 'كود الطالب غير صحيح', 'error');
+                if (res && (res.accountStatus === 'suspended' || res.accountStatus === 'not_found')) {
+                    showAccountBlockAlert_(res.accountStatus, res.message, res.supportWhatsApp);
+                } else {
+                    Swal.fire('خطأ', (res && (res.message || res.error)) || 'كود الطالب غير صحيح', 'error');
+                }
             }
         }
 
@@ -1417,25 +1618,70 @@
             }
         });
 
+        function showAccountBlockAlert_(accountStatus, message, supportWhatsApp) {
+            const waUrl = supportWhatsApp || 'https://wa.me/201558251686';
+            let title = 'تنبيه الأمان';
+            let icon = 'warning';
+            let waLabel = 'تواصل مع خدمة العملاء';
+            let showWa = false;
+
+            if (accountStatus === 'suspended') {
+                title = 'الحساب موقوف مؤقتاً';
+                icon = 'warning';
+                waLabel = 'تواصل مع خدمة العملاء';
+                showWa = true;
+            } else if (accountStatus === 'not_found') {
+                title = 'الحساب غير موجود';
+                icon = 'error';
+                waLabel = 'تواصل مع الإدارة';
+                showWa = true;
+            }
+
+            Swal.fire({
+                title: title,
+                text: message || 'تعذر الوصول إلى الحساب. يرجى التواصل مع الإدارة.',
+                icon: icon,
+                allowOutsideClick: false,
+                confirmButtonText: 'حسناً',
+                confirmButtonColor: accountStatus === 'suspended' ? '#d97706' : '#dc2626',
+                showDenyButton: showWa,
+                denyButtonText: '<i class="fab fa-whatsapp"></i> ' + waLabel,
+                denyButtonColor: '#16a34a'
+            }).then(result => {
+                if (result.isDenied && waUrl) {
+                    window.open(waUrl, '_blank');
+                }
+            });
+        }
+
         // 1. تسجيل الدخول
         async function handleLogin() {
             if ('Notification' in window) Notification.requestPermission();
             const pwd = document.getElementById('studentCode').value.trim();
             if(!pwd) return;
             const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحقق...';
             
-            const res = await api('login', { password: pwd });
-            if(res.valid) {
-                session = { password: pwd, name: res.name.replace(/\s*\(.*?\)\s*/g, ''), class: res.class, type: res.type, message: res.message, sections: res.sections || {} };
-                localStorage.setItem('student_apk_session', JSON.stringify(session));
-                collectAndSendStudentSession(pwd);
-                saveAccountToList(session);
-                document.getElementById('loginScreen').style.display = 'none';
-                document.getElementById('bottomNav').style.display = 'flex';
-                initApp();
-            } else {
-                Swal.fire('خطأ', res.message || res.error, 'error');
+            try {
+                const res = await api('login', { password: pwd });
+                if(res && res.valid) {
+                    session = { password: pwd, name: res.name.replace(/\s*\(.*?\)\s*/g, ''), class: res.class, type: res.type, message: res.message, sections: res.sections || {} };
+                    localStorage.setItem('student_apk_session', JSON.stringify(session));
+                    collectAndSendStudentSession(pwd);
+                    saveAccountToList(session);
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('bottomNav').style.display = 'flex';
+                    initApp();
+                } else {
+                    if (res && (res.accountStatus === 'suspended' || res.accountStatus === 'not_found')) {
+                        showAccountBlockAlert_(res.accountStatus, res.message, res.supportWhatsApp);
+                    } else {
+                        Swal.fire('خطأ', (res && (res.message || res.error)) || 'تعذر تسجيل الدخول', 'error');
+                    }
+                }
+            } finally {
+                btn.disabled = false;
                 btn.innerHTML = 'دخول للمنصة';
             }
         }
@@ -1482,9 +1728,9 @@
                     if (isToday && slot.link) {
                         const start = parseScheduleTimeMinutes_(slot.time);
                         if (start !== null) {
-                            const duration = parseInt(slot.duration || 60, 10);
+                            const duration = parseInt(slot.duration || 120, 10);
                             const end = start + duration;
-                            if (currentMinutesTotal >= (start - 15) && currentMinutesTotal <= (end + 30)) {
+                            if (currentMinutesTotal >= (start - 5) && currentMinutesTotal <= (end + 30)) {
                                 isActiveNow = true;
                             }
                         }
@@ -1548,9 +1794,10 @@
                 let activeLesson = null;
                 let activeLessonStartsIn = 0;
                 
+                const normDay_ = s => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/\s+/g, '');
                 for (let i = 0; i < schedule.length; i++) {
                     const item = schedule[i];
-                    if (!item || item.day !== currentDayName || !item.link) continue;
+                    if (!item || normDay_(item.day) !== normDay_(currentDayName) || !item.link) continue;
                     
                     const schedMinutesStart = parseScheduleTimeMinutes_(item.time);
                     if (schedMinutesStart === null) continue;
@@ -1558,7 +1805,7 @@
                     const duration = parseInt(item.duration || 120, 10);
                     const schedMinutesEnd = schedMinutesStart + duration;
                     
-                    if (currentMinutesTotal >= (schedMinutesStart - 15) && currentMinutesTotal <= (schedMinutesEnd + 30)) {
+                    if (currentMinutesTotal >= (schedMinutesStart - 5) && currentMinutesTotal <= (schedMinutesEnd + 30)) {
                         activeLesson = item;
                         activeLessonStartsIn = Math.max(0, schedMinutesStart - currentMinutesTotal);
                         if (currentMinutesTotal === schedMinutesStart) {
@@ -1640,6 +1887,83 @@
             }
         }
 
+var _appTasmiyaFetching = false;
+    function getEgyptYMD_() {
+        try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); }
+        catch(e) { return new Date().toISOString().split('T')[0]; }
+    }
+    function checkLiveTasmiyaStatus(forceRefresh) {
+        if (!session || !session.password) return;
+        const cacheKey = 'student_apk_tasmiya_live_' + session.password;
+
+        const evaluateTasmiya = (items) => {
+            const banner = document.getElementById('liveTasmiyaBanner');
+            const titleEl = document.getElementById('liveTasmiyaTitle');
+            const subEl = document.getElementById('liveTasmiyaSubtitle');
+            const linkBtn = document.getElementById('liveTasmiyaLinkBtn');
+            if (!banner || !Array.isArray(items)) return;
+
+            const todayYMD = getEgyptYMD_();
+            const egyptNow = getEgyptDayAndMinutes();
+            const nowMins = egyptNow.minutes;
+            let activeBooking = null;
+            let startsIn = 0;
+
+            for (let i = 0; i < items.length; i++) {
+                const it = items[i];
+                if (!it || !it.isBooked || it.grade || !it.meetLink) continue;
+                const bDate = String(it.bookingDate || '').trim();
+                if (bDate !== todayYMD) continue;
+                const bMins = parseScheduleTimeMinutes_(it.bookingTime);
+                if (bMins === null) continue;
+                if (nowMins >= (bMins - 5) && nowMins <= (bMins + 30)) {
+                    activeBooking = it;
+                    startsIn = Math.max(0, bMins - nowMins);
+                    break;
+                }
+            }
+
+            if (activeBooking) {
+                if (titleEl) {
+                    titleEl.textContent = startsIn > 0
+                        ? ('جلسة التسميع تبدأ خلال ' + startsIn + ' دقيقة!')
+                        : 'جلسة التسميع المباشرة متاحة الآن!';
+                }
+                if (subEl) subEl.textContent = 'الدرس: ' + (activeBooking.lesson || '') + ' — الموعد: ' + (activeBooking.bookingTime || '');
+                if (linkBtn) linkBtn.onclick = () => window.open(activeBooking.meetLink, '_blank');
+                banner.style.display = 'block';
+            } else {
+                banner.style.display = 'none';
+            }
+        };
+
+        if (!window.appTasmiyaLiveCache) {
+            try {
+                const saved = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+                if (saved && Array.isArray(saved.items)) {
+                    window.appTasmiyaLiveCache = saved.items;
+                    window._appTasmiyaLiveTs = saved.ts || 0;
+                }
+            } catch(e) {}
+        }
+        if (window.appTasmiyaLiveCache) evaluateTasmiya(window.appTasmiyaLiveCache);
+
+        const age = window._appTasmiyaLiveTs ? (Date.now() - window._appTasmiyaLiveTs) : Infinity;
+        if (forceRefresh || !window.appTasmiyaLiveCache || age >= 2 * 60 * 1000) {
+            if (_appTasmiyaFetching) return;
+            _appTasmiyaFetching = true;
+            api('tasks', { type: 'التسميع' }).then(res => {
+                _appTasmiyaFetching = false;
+                const items = Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : []);
+                window.appTasmiyaLiveCache = items;
+                window._appTasmiyaLiveTs = Date.now();
+                try { localStorage.setItem(cacheKey, JSON.stringify({ items: items, ts: window._appTasmiyaLiveTs })); } catch(e) {}
+                evaluateTasmiya(items);
+            }).catch(() => { _appTasmiyaFetching = false; });
+        }
+    }
+        window.checkLiveTasmiyaStatus = checkLiveTasmiyaStatus;
+
         function toggleAppTheme() {
             const html = document.documentElement;
             const isDark = html.classList.contains('dark');
@@ -1670,21 +1994,25 @@
             });
         }
 
-        function forceLogout(reason) {
+        function forceLogout(reason, accountStatus, supportWhatsApp) {
+            const loggedOutPwd = session ? session.password : null;
+            session = null;
             localStorage.removeItem('student_apk_session');
+            if (accountStatus === 'not_found' && loggedOutPwd && typeof getSavedAccounts === 'function' && typeof setSavedAccounts === 'function') {
+                try {
+                    const filtered = getSavedAccounts().filter(a => a.password !== loggedOutPwd);
+                    setSavedAccounts(filtered);
+                } catch (e) {}
+            }
             if(activePoller) { clearInterval(activePoller); activePoller = null; }
             
             document.getElementById('loginScreen').style.display = 'flex';
+            if (typeof renderSavedAccountsQuickList === 'function') renderSavedAccountsQuickList();
             document.getElementById('bottomNav').style.display = 'none';
             document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
             document.getElementById('view-home').classList.add('active');
             
-            Swal.fire({
-                title: 'تنبيه الأمان',
-                text: reason || 'تم تسجيل خروجك لدخولك من جهاز آخر أو انتهاء الجلسة.',
-                icon: 'warning',
-                confirmButtonText: 'حسناً'
-            });
+            showAccountBlockAlert_(accountStatus || 'session_stopped', reason || 'تم تسجيل خروجك لدخولك من جهاز آخر أو انتهاء الجلسة.', supportWhatsApp);
         }
 
         
@@ -1724,10 +2052,12 @@
 
         function initApp() {
             if (session && session.name) {
-                session.name = session.name.replace(/\s*\(.*?\)\s*/g, '');
+                session.name = String(session.name || '').replace(/\s*[\(（].*?[\)）]\s*/g, ' ').replace(/##\d+/g, '').replace(/\s{2,}/g, ' ').trim();
                 localStorage.setItem('student_apk_session', JSON.stringify(session));
             }
             renderInstantHomeCache();
+            checkLiveLessonStatus();
+            checkLiveTasmiyaStatus();
             if (session) {
                 const headerName = document.getElementById('headerName');
                 const headerClass = document.getElementById('headerClass');
@@ -1893,8 +2223,9 @@
                 }
             });
 
-            // 2. طلب جدول الحصص 
+            // 2. طلب جدول الحصص والتسميع المباشر
             checkLiveLessonStatus();
+            checkLiveTasmiyaStatus();
 
             // 3. طلب لوحة الشرف (نأخره ثانية واحدة بس عشان السيرفر ميهنجش)
             setTimeout(() => {
@@ -2200,25 +2531,211 @@
             document.getElementById('actionModal').style.display = 'flex';
         }
 
-        function handleFiles(files) {
-            filesToUpload = Array.from(files).filter(f => f.type.startsWith('image/'));
-            document.getElementById('selectedFilesList').innerHTML = filesToUpload.map(f => `<div class="bg-slate-100 p-2 rounded-lg truncate"><i class="fas fa-image text-blue-500"></i> ${f.name}</div>`).join('');
-            document.getElementById('btnDoUpload').disabled = filesToUpload.length === 0;
+        function renderAppSelectedFiles_() {
+            const listEl = document.getElementById('selectedFilesList');
+            const btn = document.getElementById('btnDoUpload');
+            if (listEl) {
+                listEl.innerHTML = filesToUpload.map((f, idx) => {
+                    const safeName = String(f.name || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `<div class="bg-slate-100 dark:bg-slate-700/60 px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs font-bold">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <i class="fas fa-image text-blue-500 shrink-0"></i>
+                            <span class="truncate">${safeName}</span>
+                        </div>
+                        <button type="button" data-no-lock="true" onclick="removeAppSelectedFile(${idx})" title="حذف هذه الصورة" class="w-7 h-7 rounded-lg bg-red-100 text-red-600 hover:bg-red-200 flex items-center justify-center shrink-0">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>`;
+                }).join('');
+            }
+            if (btn) btn.disabled = filesToUpload.length === 0;
         }
+
+        window.removeAppSelectedFile = function(idx) {
+            if (idx >= 0 && idx < filesToUpload.length) {
+                filesToUpload.splice(idx, 1);
+                renderAppSelectedFiles_();
+            }
+        };
+
+        function handleFiles(files) {
+            const incoming = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+            incoming.forEach(f => {
+                const exists = filesToUpload.some(x => x.name === f.name && x.size === f.size);
+                if (!exists) filesToUpload.push(f);
+            });
+            const inp = document.getElementById('fileInp');
+            if (inp) inp.value = '';
+            renderAppSelectedFiles_();
+        }
+
+
+    function compressHomeworkImage_(file, maxWidth, quality) {
+        maxWidth = maxWidth || 1400;
+        quality = quality || 0.78;
+        return new Promise(function(resolve) {
+            var reader = new FileReader();
+            reader.onerror = function() { resolve(null); };
+            reader.onload = function(ev) {
+                var img = new Image();
+                img.onerror = function() {
+                    resolve({ name: file.name, mimeType: file.type || 'image/jpeg', data: String(ev.target.result || '').split(',')[1] });
+                };
+                img.onload = function() {
+                    try {
+                        var w = img.naturalWidth || img.width;
+                        var h = img.naturalHeight || img.height;
+                        if (w > maxWidth) {
+                            h = Math.round(h * (maxWidth / w));
+                            w = maxWidth;
+                        }
+                        var canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        var ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        var dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        resolve({
+                            name: file.name.replace(/\.[^.]+$/, '') + '.jpg',
+                            mimeType: 'image/jpeg',
+                            data: dataUrl.split(',')[1],
+                            w: w,
+                            h: h
+                        });
+                    } catch (err) {
+                        resolve({ name: file.name, mimeType: file.type || 'image/jpeg', data: String(ev.target.result || '').split(',')[1] });
+                    }
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+
+    function buildHomeworkPdfBase64_(images) {
+        if (!Array.isArray(images) || !images.length) return null;
+        var enc = function(str) {
+            var arr = new Uint8Array(str.length);
+            for (var i = 0; i < str.length; i++) arr[i] = str.charCodeAt(i) & 0xff;
+            return arr;
+        };
+        var b64ToBytes = function(b64) {
+            var bin = atob(b64);
+            var out = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        };
+        var parts = [];
+        var offset = 0;
+        var offsets = [0];
+        var pushBytes = function(u8) { parts.push(u8); offset += u8.length; };
+        var pushStr = function(s) { pushBytes(enc(s)); };
+
+        pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+        var n = images.length;
+        var pageRefs = [];
+        for (var i = 0; i < n; i++) pageRefs.push((3 + i * 3) + ' 0 R');
+
+        offsets.push(offset);
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        offsets.push(offset);
+        pushStr('2 0 obj\n<< /Type /Pages /Kids [ ' + pageRefs.join(' ') + ' ] /Count ' + n + ' >>\nendobj\n');
+
+        for (var i = 0; i < n; i++) {
+            var img = images[i];
+            var imgBytes = b64ToBytes(img.data);
+            var wPx = Math.max(1, parseInt(img.w || 1000, 10));
+            var hPx = Math.max(1, parseInt(img.h || 1400, 10));
+            var pageW = 595;
+            var pageH = Math.max(100, Math.round(pageW * (hPx / wPx)));
+            var pageObj = 3 + i * 3;
+            var contObj = 4 + i * 3;
+            var imgObj  = 5 + i * 3;
+            var imName  = '/Im' + i;
+
+            offsets.push(offset);
+            pushStr(
+                pageObj + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] ' +
+                '/Resources << /XObject << ' + imName + ' ' + imgObj + ' 0 R >> >> ' +
+                '/Contents ' + contObj + ' 0 R >>\nendobj\n'
+            );
+
+            var streamStr = 'q ' + pageW + ' 0 0 ' + pageH + ' 0 0 cm ' + imName + ' Do Q\n';
+            offsets.push(offset);
+            pushStr(contObj + ' 0 obj\n<< /Length ' + streamStr.length + ' >>\nstream\n' + streamStr + 'endstream\nendobj\n');
+
+            offsets.push(offset);
+            pushStr(
+                imgObj + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + wPx + ' /Height ' + hPx +
+                ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + imgBytes.length + ' >>\nstream\n'
+            );
+            pushBytes(imgBytes);
+            pushStr('\nendstream\nendobj\n');
+        }
+
+        var xrefOffset = offset;
+        var totalObjs = offsets.length;
+        pushStr('xref\n0 ' + totalObjs + '\n0000000000 65535 f \n');
+        for (var j = 1; j < totalObjs; j++) {
+            var offStr = String(offsets[j]);
+            while (offStr.length < 10) offStr = '0' + offStr;
+            pushStr(offStr + ' 00000 n \n');
+        }
+        pushStr('trailer\n<< /Size ' + totalObjs + ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF');
+
+        var total = new Uint8Array(offset);
+        var pos = 0;
+        for (var k = 0; k < parts.length; k++) {
+            total.set(parts[k], pos);
+            pos += parts[k].length;
+        }
+        var binChunks = [];
+        var CHUNK = 0x8000;
+        for (var c = 0; c < total.length; c += CHUNK) {
+            binChunks.push(String.fromCharCode.apply(null, total.subarray(c, c + CHUNK)));
+        }
+        return btoa(binChunks.join(''));
+    }
 
         async function executeUpload(lesson) {
             const btn = document.getElementById('btnDoUpload');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الرفع...'; btn.disabled = true;
-            
-            const filesData = await Promise.all(filesToUpload.map(f => new Promise(resolve => {
-                const r = new FileReader(); r.onload = e => resolve({ name: f.name, mimeType: f.type, data: e.target.result.split(',')[1] }); r.readAsDataURL(f);
-            })));
+            btn.disabled = true;
+            let doneCount = 0;
+            const totalCount = filesToUpload.length;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> جاري تجهيز الصور (0/${totalCount})...`;
 
-            const res = await api('upload', { files: filesData, lesson: lesson });
-            if(res.success) {
-                Swal.fire('نجاح', 'تم رفع الواجب!', 'success');
+            const filesData = (await Promise.all(filesToUpload.map(async (f) => {
+                const r = await compressHomeworkImage_(f, 1200, 0.72);
+                doneCount++;
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> جاري تجهيز الصور (${doneCount}/${totalCount})...`;
+                return r;
+            }))).filter(Boolean);
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري تجميع ملف الـ PDF...';
+            let payloadToSend = filesData;
+            const allJpegs = filesData.length > 0 && filesData.every(c => c.mimeType === 'image/jpeg' && c.data && c.w && c.h);
+            if (allJpegs) {
+                try {
+                    const pdfB64 = buildHomeworkPdfBase64_(filesData);
+                    if (pdfB64) {
+                        payloadToSend = [{ name: 'homework.pdf', mimeType: 'application/pdf', isReadyPdf: true, data: pdfB64 }];
+                    }
+                } catch (_pdfErr) {
+                    payloadToSend = filesData;
+                }
+            }
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري رفع وحفظ الواجب...';
+            const res = await api('upload', { files: payloadToSend, lesson: lesson });
+            if(res && res.success) {
+                Swal.fire('نجاح', 'تم رفع الواجب بنجاح!', 'success');
                 closeModal(); delete window.apkCache['tasks_الواجب']; loadTasks('الواجب', document.querySelector('.task-tab.active'));
-            } else { Swal.fire('خطأ', res.error, 'error'); btn.innerHTML = 'بدء الرفع'; btn.disabled = false; }
+            } else { Swal.fire('خطأ', (res && res.error) || 'تعذر الرفع', 'error'); btn.innerHTML = 'بدء الرفع'; btn.disabled = false; }
         }
 
         async function deleteUpload(lesson) {
@@ -2916,7 +3433,7 @@
                                 const durationMinutes = parseInt(duration, 10) || 60;
                                 const currentMinutes = egyptNow.minutes;
 
-                                return currentMinutes >= (startMinutes - 15) && currentMinutes <= (startMinutes + durationMinutes + 30);
+                                return currentMinutes >= (startMinutes - 5) && currentMinutes <= (startMinutes + durationMinutes + 30);
                             } catch (e) {
                                 return false;
                             }
@@ -3039,17 +3556,20 @@
                                 <i id="appYtCenterPlayIcon" class="fas fa-play"></i>
                             </div>
                         </div>
-                        <div class="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-3 flex items-center gap-3 select-none" onclick="event.stopPropagation();">
-                            <button onclick="toggleAppYtPlay()" class="text-white hover:text-blue-400 transition w-6 text-center"><i id="appYtPlayIcon" class="fas fa-play"></i></button>
-                            <button onclick="seekAppYt(-10)" class="text-white hover:text-blue-400 transition text-sm"><i class="fas fa-undo"></i></button>
-                            <button onclick="seekAppYt(10)" class="text-white hover:text-blue-400 transition text-sm"><i class="fas fa-redo"></i></button>
-                            <div class="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden cursor-pointer relative" id="appYtProgressWrap" onclick="seekAppYtTo(event)">
-                                <div id="appYtProgressFill" class="absolute top-0 bottom-0 left-0 bg-blue-500 w-0"></div>
-                            </div>
-                            <span id="appYtTime" class="text-white text-[11px] font-mono shrink-0">00:00 / 00:00</span>
-                            <button onclick="toggleAppYtMute()" class="text-white hover:text-blue-400 transition w-6 text-center"><i id="appYtMuteIcon" class="fas fa-volume-up"></i></button>
-                            <button onclick="toggleAppYtFullscreen()" class="text-white hover:text-blue-400 transition w-6 text-center"><i class="fas fa-expand"></i></button>
-                        </div>
+                        <div dir="ltr" class="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 py-2.5 flex items-center gap-2.5 select-none" onclick="event.stopPropagation();">
+    <button data-no-lock="true" onclick="toggleAppYtPlay()" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i id="appYtPlayIcon" class="fas fa-play"></i></button>
+    <button data-no-lock="true" onclick="seekAppYt(-10)" class="text-white hover:text-blue-400 transition text-xs px-1"><i class="fas fa-undo"></i></button>
+    <button data-no-lock="true" onclick="seekAppYt(10)" class="text-white hover:text-blue-400 transition text-xs px-1"><i class="fas fa-redo"></i></button>
+    <div class="flex-1 py-3 -my-3 cursor-pointer relative" style="touch-action:none;" id="appYtProgressWrap" onmousedown="onAppYtProgressDown(event)" ontouchstart="onAppYtProgressDown(event)">
+        <div class="h-1.5 bg-white/30 rounded-full relative">
+            <div id="appYtProgressFill" class="absolute top-0 bottom-0 left-0 bg-blue-500 rounded-full w-0 pointer-events-none"><span class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white shadow"></span></div>
+        </div>
+    </div>
+    <span id="appYtTime" class="text-white text-[11px] font-mono shrink-0">00:00 / 00:00</span>
+    <button data-no-lock="true" onclick="toggleAppYtMute()" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i id="appYtMuteIcon" class="fas fa-volume-up"></i></button>
+    <button data-no-lock="true" onclick="toggleAppYtLandscape()" title="تدوير الشاشة بالعرض" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i class="fas fa-sync-alt"></i></button>
+    <button data-no-lock="true" onclick="toggleAppYtFullscreen()" title="ملء الشاشة" class="text-white hover:text-blue-400 transition w-7 h-7 flex items-center justify-center"><i class="fas fa-expand"></i></button>
+</div>
                     </div>
                 `;
                 createYtAppPlayer(lesson.id);
@@ -3058,13 +3578,13 @@
                 if (videoUrl.includes('drive.google.com')) {
                     const match = videoUrl.match(/(?:id=|\/d\/)([a-zA-Z0-9_-]+)/);
                     if (match && match[1]) {
-                        videoUrl = `https://drive.google.com/file/d/${match[1]}/preview?embedded=true&rm=minimal`;
+                        videoUrl = `https://drive.google.com/file/d/${match[1]}/preview`;
                     }
                 }
                 
                 wrap.innerHTML = `
-                    <div id="appYtPlayerInner" class="video-inner-wrapper">
-                        <iframe src="${videoUrl}" class="absolute inset-0 w-full h-full border-none" style="pointer-events: auto !important; z-index: 1;" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>
+                    <div id="appYtPlayerInner" class="video-inner-wrapper" style="background:#000;">
+                        <iframe src="${videoUrl}" loading="eager" referrerpolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" class="absolute inset-0 w-full h-full border-none" style="pointer-events: auto !important; z-index: 1;" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>
                         <!-- حجب زرار الفتح الخارجي في جوجل درايف -->
                         <div style="position:absolute; top:0; right:0; width:60px; height:60px; z-index:5; background:transparent;"></div>
                         <div id="appYtWatermark" class="absolute top-4 left-4 z-20 text-[10px] sm:text-xs px-2.5 py-1 rounded-md font-semibold select-none border border-white/10" style="${wmStyle}">${studentLabel}</div>
@@ -3083,7 +3603,10 @@
         };
 
         window.closeVideoModal = function() {
+            const _innerClose = document.getElementById('appYtPlayerInner');
+            if (_innerClose) _innerClose.classList.remove('yt-force-landscape');
             document.getElementById('videoModal').style.display = 'none';
+            var _vw = document.getElementById('videoPlayerWrapper'); if (_vw && _vw.querySelector('iframe') && !ytAppPlayer) _vw.innerHTML = '';
             if (ytAppPlayer && typeof ytAppPlayer.pauseVideo === 'function') {
                 try { ytAppPlayer.pauseVideo(); } catch(e) {}
             }
@@ -3219,7 +3742,7 @@
             }
             api('checkStatus').then(r => { 
                 if(!r || typeof r !== 'object' || r.error) return;
-                if(r.isActive === false && (r.explicitLogout === true || r.reason)) { forceLogout(r.reason || 'تم إنهاء الجلسة من الإدارة.'); return; }
+                if(r.isActive === false && (r.explicitLogout === true || r.reason)) { forceLogout(r.reason || 'تم إنهاء الجلسة من الإدارة.', r.accountStatus, r.supportWhatsApp); return; }
                 else if(r.sections) {
                     const oldSec = JSON.stringify(session.sections || {});
                     const newSec = JSON.stringify(r.sections);
@@ -3261,6 +3784,7 @@
             const activeView = document.querySelector('.view-section.active');
             if (activeView && activeView.id === 'view-home') {
                 checkLiveLessonStatus();
+                checkLiveTasmiyaStatus();
             }
         }
 
