@@ -291,6 +291,30 @@
             background: #000 !important;
         }
         .exit-landscape-fab { display: none; }
+        .native-landscape-active .exit-landscape-fab {
+            display: inline-flex !important;
+            position: fixed;
+            top: 10px;
+            left: 12px;
+            z-index: 99999;
+            background: rgba(15, 23, 42, 0.82);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: bold;
+            align-items: center;
+            gap: 6px;
+        }
+        .native-landscape-active #videoModalHeader { display: none !important; }
+        .native-landscape-active #appYtPlayerWrapper {
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-height: none !important;
+            aspect-ratio: auto !important;
+        }
         .yt-force-landscape .exit-landscape-fab {
             display: inline-flex !important;
             position: absolute;
@@ -986,7 +1010,7 @@
 
     <!-- Secure Video Modal -->
     <div id="videoModal" class="fixed inset-0 bg-black z-[300] hidden flex-col">
-        <div class="bg-slate-900 text-white p-4 flex justify-between items-center shrink-0 w-full gap-2" dir="rtl">
+        <div id="videoModalHeader" class="bg-slate-900 text-white p-4 flex justify-between items-center shrink-0 w-full gap-2" dir="rtl">
             <h3 id="videoModalTitle" class="font-bold text-lg truncate text-right flex-1">الدرس</h3>
             <button onclick="toggleAppYtLandscape()" title="تدوير الفيديو بالعرض" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 transition"><i class="fas fa-sync-alt"></i> بالعرض</button>
             <button onclick="closeVideoModal()" class="w-8 h-8 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center shrink-0 transition"><i class="fas fa-times"></i></button>
@@ -1410,8 +1434,24 @@
     }
 
         window.toggleAppYtLandscape = function() {
+            const modal = document.getElementById('videoModal');
             const wrap = document.getElementById('appYtPlayerInner') || document.getElementById('appYtPlayerWrapper');
             if (!wrap) return;
+
+            // ✅ داخل تطبيق الأندرويد: تدوير حقيقي للشاشة بالعرض (بدون قص أو أيقونات عملاقة)
+            if (window.AndroidBridge && typeof window.AndroidBridge.setOrientationLandscape === 'function') {
+                const isNativeLs = modal && modal.classList.contains('native-landscape-active');
+                if (isNativeLs) {
+                    modal.classList.remove('native-landscape-active');
+                    try { window.AndroidBridge.setOrientationPortrait(); } catch (e) {}
+                } else {
+                    if (modal) modal.classList.add('native-landscape-active');
+                    try { window.AndroidBridge.setOrientationLandscape(); } catch (e) {}
+                    pushAppHistoryState('landscape');
+                }
+                return;
+            }
+
             if (wrap.classList.contains('yt-force-landscape')) {
                 wrap.classList.remove('yt-force-landscape');
                 if (ytIsFullscreen()) {
@@ -2260,8 +2300,9 @@ var _appTasmiyaFetching = false;
             window._handlingPopState = true;
             try {
                 // 1. لو الفيديو في وضع التدوير بالعرض -> ارجع للطول أولاً
+                const vidM0 = document.getElementById('videoModal');
                 const innerVid = document.getElementById('appYtPlayerInner');
-                if (innerVid && innerVid.classList.contains('yt-force-landscape')) {
+                if ((vidM0 && vidM0.classList.contains('native-landscape-active')) || (innerVid && innerVid.classList.contains('yt-force-landscape'))) {
                     toggleAppYtLandscape();
                     return;
                 }
@@ -3690,6 +3731,8 @@ var _appTasmiyaFetching = false;
 
             if (lesson.isYoutube) {
                 wrap.className = 'relative w-full aspect-video bg-black overflow-hidden';
+                wrap.style.height = '';
+                wrap.style.minHeight = '';
                 wrap.innerHTML = `
                     <div id="appYtPlayerInner" class="video-inner-wrapper">
                         <div id="videoFrameMount" class="absolute inset-0 w-full h-full"></div>
@@ -3726,14 +3769,16 @@ var _appTasmiyaFetching = false;
                     }
                 }
                 
-                wrap.className = 'relative w-full h-full bg-black overflow-hidden flex-1';
+                wrap.className = 'relative w-full bg-black overflow-hidden';
+                wrap.style.height = 'min(52vh, 310px)';
+                wrap.style.minHeight = '265px';
                 wrap.innerHTML = `
                     <div id="appYtPlayerInner" dir="ltr" class="relative w-full h-full bg-black" style="width:100%; height:100%; aspect-ratio:auto;">
                         <iframe src="${videoUrl}" loading="eager" referrerpolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" class="absolute inset-0 w-full h-full border-none" style="width:100%; height:100%; pointer-events: auto !important; z-index: 1;" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>
                         <!-- حجب زرار الفتح الخارجي في جوجل درايف -->
-                        <div style="position:absolute; top:0; right:0; width:68px; height:68px; z-index:5; background:transparent;"></div>
+                        <div style="position:absolute; top:0; right:0; width:58px; height:58px; z-index:5; background:#000;"></div>
                         <button type="button" onclick="toggleAppYtLandscape()" class="exit-landscape-fab"><i class="fas fa-compress-alt"></i> رجوع للطول</button>
-                        <div id="appYtWatermark" class="absolute top-4 left-4 z-20 text-[10px] sm:text-xs px-2.5 py-1 rounded-md font-semibold select-none border border-white/10" style="${wmStyle}">${studentLabel}</div>
+                        <div id="appYtWatermark" class="absolute top-3 left-3 z-20 text-[10px] sm:text-xs px-2.5 py-1 rounded-md font-semibold select-none border border-white/10" style="${wmStyle}">${studentLabel}</div>
                     </div>
                 `;
                 
@@ -3751,7 +3796,14 @@ var _appTasmiyaFetching = false;
         window.closeVideoModal = function() {
             const _innerClose = document.getElementById('appYtPlayerInner');
             if (_innerClose) _innerClose.classList.remove('yt-force-landscape');
-            document.getElementById('videoModal').style.display = 'none';
+            const _vm = document.getElementById('videoModal');
+            if (_vm) {
+                _vm.classList.remove('native-landscape-active');
+                _vm.style.display = 'none';
+            }
+            if (window.AndroidBridge && typeof window.AndroidBridge.setOrientationPortrait === 'function') {
+                try { window.AndroidBridge.setOrientationPortrait(); } catch (e) {}
+            }
             var _vw = document.getElementById('videoPlayerWrapper'); if (_vw && _vw.querySelector('iframe') && !ytAppPlayer) _vw.innerHTML = '';
             if (ytAppPlayer && typeof ytAppPlayer.pauseVideo === 'function') {
                 try { ytAppPlayer.pauseVideo(); } catch(e) {}
