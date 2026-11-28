@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 
         NotificationHelper.ensureChannels(this)
         requestNotificationPermissionIfNeeded()
@@ -202,7 +203,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun exitLandscapeImmersive() {
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.show(WindowInsetsCompat.Type.systemBars())
     }
@@ -230,7 +231,7 @@ class MainActivity : AppCompatActivity() {
             .build()
         WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
             WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             req
         )
     }
@@ -305,6 +306,19 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setOrientationPortrait() {
             runOnUiThread { exitLandscapeImmersive() }
+        }
+
+        @JavascriptInterface
+        fun seedSeenNotifications(keysJson: String) {
+            try {
+                val arr = org.json.JSONArray(keysJson)
+                for (i in 0 until arr.length()) {
+                    val k = arr.optString(i, "")
+                    if (k.isNotBlank()) NotificationHelper.markKeySeen(applicationContext, k)
+                }
+                val prefs = getSharedPreferences(NotificationHelper.PREFS_NAME, MODE_PRIVATE)
+                prefs.edit().putBoolean(NotificationHelper.KEY_SEEDED, true).apply()
+            } catch (_: Exception) {}
         }
     }
 }
