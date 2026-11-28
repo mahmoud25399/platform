@@ -275,7 +275,7 @@
             max-height: none !important;
             aspect-ratio: auto !important;
         }
-        .video-inner-wrapper.yt-force-landscape {
+        .yt-force-landscape, .video-inner-wrapper.yt-force-landscape {
             position: fixed !important;
             top: 50% !important;
             left: 50% !important;
@@ -289,6 +289,23 @@
             transform-origin: center center !important;
             z-index: 9999 !important;
             background: #000 !important;
+        }
+        .exit-landscape-fab { display: none; }
+        .yt-force-landscape .exit-landscape-fab {
+            display: inline-flex !important;
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.85);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: bold;
+            align-items: center;
+            gap: 6px;
         }
         @media (orientation: landscape) and (max-height: 560px) {
             #videoModal > div:first-child { padding: 6px 12px !important; }
@@ -969,8 +986,9 @@
 
     <!-- Secure Video Modal -->
     <div id="videoModal" class="fixed inset-0 bg-black z-[300] hidden flex-col">
-        <div class="bg-slate-900 text-white p-4 flex justify-between items-center shrink-0 w-full" dir="rtl">
-            <h3 id="videoModalTitle" class="font-bold text-lg truncate text-right w-full ml-4">الدرس</h3>
+        <div class="bg-slate-900 text-white p-4 flex justify-between items-center shrink-0 w-full gap-2" dir="rtl">
+            <h3 id="videoModalTitle" class="font-bold text-lg truncate text-right flex-1">الدرس</h3>
+            <button onclick="toggleAppYtLandscape()" title="تدوير الفيديو بالعرض" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 transition"><i class="fas fa-sync-alt"></i> بالعرض</button>
             <button onclick="closeVideoModal()" class="w-8 h-8 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center shrink-0 transition"><i class="fas fa-times"></i></button>
         </div>
         <div class="flex-1 flex items-center justify-center bg-black w-full h-full p-0">
@@ -1541,7 +1559,7 @@
         function openAccountsModal() {
             document.getElementById('modalTitle').textContent = 'إدارة الحسابات';
             document.getElementById('modalBody').innerHTML = renderAccountsModalBody();
-            document.getElementById('actionModal').style.display = 'flex';
+            document.getElementById('actionModal').style.display = 'flex'; pushAppHistoryState('modal');
         }
 
         function deleteAccount(password) {
@@ -2188,31 +2206,105 @@ var _appTasmiyaFetching = false;
         }
 
         // 2. التنقل بين الصفحات
+        // ═══════ إدارة زر الرجوع في التطبيق (يرجع للصفحة السابقة/الرئيسية، ومرتين للخروج) ═══════
+        window._appNavHistory = ['home'];
+        window._handlingPopState = false;
+
+        function pushAppHistoryState(tag) {
+            try {
+                if (!window._handlingPopState) {
+                    history.pushState({ appTag: tag, ts: Date.now() }, '');
+                }
+            } catch (e) {}
+        }
+
+        function activateAppTab(target, recordHistory) {
+            const navItem = document.querySelector(`.nav-item[data-target="${target}"]`);
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if (navItem) navItem.classList.add('active');
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            const secEl = document.getElementById(`view-${target}`);
+            if (secEl) secEl.classList.add('active');
+
+            if (recordHistory) {
+                const last = window._appNavHistory[window._appNavHistory.length - 1];
+                if (last !== target) {
+                    if (target === 'home') {
+                        window._appNavHistory = ['home'];
+                    } else {
+                        window._appNavHistory.push(target);
+                        pushAppHistoryState('tab:' + target);
+                    }
+                }
+            }
+
+            window.activeSectionRequestId = (window.activeSectionRequestId || 0) + 1;
+            const currentReqId = window.activeSectionRequestId;
+
+            if(target === 'home') loadDashboard(currentReqId);
+            if(target === 'tasks') {
+                const visibleTabs = Array.from(document.querySelectorAll('.task-tab')).filter(t => t.style.display !== 'none');
+                const firstTab = visibleTabs[0] || document.querySelector('.task-tab');
+                let firstType = 'الواجب';
+                if (firstTab) {
+                    if (firstTab.id === 'recTaskTab') firstType = 'التسميع';
+                    else if (firstTab.id === 'examTaskTab') firstType = 'الاختبارات والامتحانات';
+                }
+                loadTasks(firstType, firstTab, currentReqId);
+            }
+            if(target === 'playlist') loadPlaylistData(currentReqId);
+            if(target === 'games') loadGamesHubSection();
+        }
+
+        window.addEventListener('popstate', function() {
+            window._handlingPopState = true;
+            try {
+                // 1. لو الفيديو في وضع التدوير بالعرض -> ارجع للطول أولاً
+                const innerVid = document.getElementById('appYtPlayerInner');
+                if (innerVid && innerVid.classList.contains('yt-force-landscape')) {
+                    toggleAppYtLandscape();
+                    return;
+                }
+                // 2. لو نافذة الفيديو مفتوحة -> اقفلها
+                const vidModal = document.getElementById('videoModal');
+                if (vidModal && vidModal.style.display === 'flex') {
+                    closeVideoModal();
+                    return;
+                }
+                // 3. لو نافذة ملف أو مودال مفتوحة -> اقفلها
+                const docM = document.getElementById('docModal');
+                if (docM && docM.style.display === 'flex') {
+                    if (typeof closeDocModal === 'function') closeDocModal();
+                    else docM.style.display = 'none';
+                    return;
+                }
+                const actM = document.getElementById('actionModal');
+                if (actM && actM.style.display === 'flex') {
+                    if (typeof closeModal === 'function') closeModal();
+                    else actM.style.display = 'none';
+                    return;
+                }
+                // 4. ارجع للتبويب السابق أو الرئيسية
+                if (window._appNavHistory.length > 1) {
+                    window._appNavHistory.pop();
+                    const prevTab = window._appNavHistory[window._appNavHistory.length - 1] || 'home';
+                    activateAppTab(prevTab, false);
+                } else {
+                    const activeSec = document.querySelector('.view-section.active');
+                    if (activeSec && activeSec.id !== 'view-home') {
+                        activateAppTab('home', false);
+                    }
+                }
+            } finally {
+                window._handlingPopState = false;
+            }
+        });
+
         function bindNavigationEvents() {
             document.querySelectorAll('.nav-item').forEach(item => {
                 item.onclick = () => {
-                    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-                    item.classList.add('active');
-                    document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
                     const target = item.dataset.target;
-                    document.getElementById(`view-${target}`).classList.add('active');
-                    
-                    window.activeSectionRequestId = (window.activeSectionRequestId || 0) + 1;
-                    const currentReqId = window.activeSectionRequestId;
-
-                    if(target === 'home') loadDashboard(currentReqId);
-                    if(target === 'tasks') {
-                        const visibleTabs = Array.from(document.querySelectorAll('.task-tab')).filter(t => t.style.display !== 'none');
-                        const firstTab = visibleTabs[0] || document.querySelector('.task-tab');
-                        let firstType = 'الواجب';
-                        if (firstTab) {
-                            if (firstTab.id === 'recTaskTab') firstType = 'التسميع';
-                            else if (firstTab.id === 'examTaskTab') firstType = 'الاختبارات والامتحانات';
-                        }
-                        loadTasks(firstType, firstTab, currentReqId);
-                    }
-                    if(target === 'playlist') loadPlaylistData(currentReqId);
-                    if(target === 'games') loadGamesHubSection();
+                    activateAppTab(target, true);
                 };
             });
         }
@@ -2578,7 +2670,7 @@ var _appTasmiyaFetching = false;
                 <div id="selectedFilesList" class="mb-4 text-xs font-bold text-slate-600 flex flex-col gap-2"></div>
                 <button onclick="executeUpload('${lesson}')" id="btnDoUpload" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl disabled:opacity-50" disabled>بدء الرفع</button>
             `;
-            document.getElementById('actionModal').style.display = 'flex';
+            document.getElementById('actionModal').style.display = 'flex'; pushAppHistoryState('modal');
         }
 
         function renderAppSelectedFiles_() {
@@ -2820,7 +2912,7 @@ var _appTasmiyaFetching = false;
                 <select id="bookTime" onchange="document.getElementById('btnDoBook').disabled = !this.value" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl mb-6 font-bold outline-none focus:border-blue-500"><option value="">التاريخ أولاً...</option></select>
                 <button onclick="executeBooking('${lesson}')" id="btnDoBook" disabled class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl disabled:opacity-50">تأكيد الموعد</button>
             `;
-            document.getElementById('actionModal').style.display = 'flex';
+            document.getElementById('actionModal').style.display = 'flex'; pushAppHistoryState('modal');
         }
 
         async function fetchTimes(date) {
@@ -3431,7 +3523,7 @@ var _appTasmiyaFetching = false;
                 } else {
                     document.getElementById('modalBody').innerHTML = getAppTasksSkeletonHtml();
                 }
-                document.getElementById('actionModal').style.display = 'flex';
+                document.getElementById('actionModal').style.display = 'flex'; pushAppHistoryState('modal');
                 loadChampionsContent(reqId);
                 return;
             }
@@ -3444,7 +3536,7 @@ var _appTasmiyaFetching = false;
             } else {
                 document.getElementById('modalBody').innerHTML = getAppTasksSkeletonHtml();
             }
-            document.getElementById('actionModal').style.display = 'flex';
+            document.getElementById('actionModal').style.display = 'flex'; pushAppHistoryState('modal');
             
             try {
                 const res = await api(type);
@@ -3588,6 +3680,7 @@ var _appTasmiyaFetching = false;
             
             document.getElementById('videoModalTitle').innerText = lesson.title;
             document.getElementById('videoModal').style.display = 'flex';
+            pushAppHistoryState('video');
             
             const wrap = document.getElementById('appYtPlayerWrapper');
             // تنظيف الاسم من أي قوسين قبل العرض
@@ -3596,6 +3689,7 @@ var _appTasmiyaFetching = false;
             const wmStyle = "color:rgba(255,255,255,0.95)!important; text-shadow:0 1px 4px #000; background:rgba(0,0,0,0.5); pointer-events:none;";
 
             if (lesson.isYoutube) {
+                wrap.className = 'relative w-full aspect-video bg-black overflow-hidden';
                 wrap.innerHTML = `
                     <div id="appYtPlayerInner" class="video-inner-wrapper">
                         <div id="videoFrameMount" class="absolute inset-0 w-full h-full"></div>
@@ -3632,11 +3726,13 @@ var _appTasmiyaFetching = false;
                     }
                 }
                 
+                wrap.className = 'relative w-full h-full bg-black overflow-hidden flex-1';
                 wrap.innerHTML = `
-                    <div id="appYtPlayerInner" class="video-inner-wrapper" style="background:#000;">
-                        <iframe src="${videoUrl}" loading="eager" referrerpolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" class="absolute inset-0 w-full h-full border-none" style="pointer-events: auto !important; z-index: 1;" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>
+                    <div id="appYtPlayerInner" dir="ltr" class="relative w-full h-full bg-black" style="width:100%; height:100%; aspect-ratio:auto;">
+                        <iframe src="${videoUrl}" loading="eager" referrerpolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" class="absolute inset-0 w-full h-full border-none" style="width:100%; height:100%; pointer-events: auto !important; z-index: 1;" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>
                         <!-- حجب زرار الفتح الخارجي في جوجل درايف -->
-                        <div style="position:absolute; top:0; right:0; width:60px; height:60px; z-index:5; background:transparent;"></div>
+                        <div style="position:absolute; top:0; right:0; width:68px; height:68px; z-index:5; background:transparent;"></div>
+                        <button type="button" onclick="toggleAppYtLandscape()" class="exit-landscape-fab"><i class="fas fa-compress-alt"></i> رجوع للطول</button>
                         <div id="appYtWatermark" class="absolute top-4 left-4 z-20 text-[10px] sm:text-xs px-2.5 py-1 rounded-md font-semibold select-none border border-white/10" style="${wmStyle}">${studentLabel}</div>
                     </div>
                 `;
@@ -3897,7 +3993,7 @@ var _appTasmiyaFetching = false;
             document.getElementById('notifBadge').style.display = 'none';
             document.getElementById('modalTitle').textContent = 'الإشعارات';
             document.getElementById('modalBody').innerHTML = html;
-            document.getElementById('actionModal').style.display = 'flex';
+            document.getElementById('actionModal').style.display = 'flex'; pushAppHistoryState('modal');
         }
 
         function applyPlatformSettings() {
