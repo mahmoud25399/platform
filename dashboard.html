@@ -1567,6 +1567,12 @@
                 <button type="button" onclick="switchEmpTab('list')" data-emp-tab="list" class="rep-tab-btn active">
                     <i class="fa-solid fa-users"></i> قائمة الموظفين
                 </button>
+                <button type="button" onclick="switchEmpTab('tx')" data-emp-tab="tx" class="rep-tab-btn">
+                    <i class="fa-solid fa-bolt"></i> السلف والمكافآت والجزاءات
+                </button>
+                <button type="button" onclick="switchEmpTab('leaves')" data-emp-tab="leaves" class="rep-tab-btn">
+                    <i class="fa-solid fa-calendar-xmark"></i> الإجازات والرصيد
+                </button>
                 <button type="button" onclick="switchEmpTab('payroll')" data-emp-tab="payroll" class="rep-tab-btn">
                     <i class="fa-solid fa-money-check-dollar"></i> الرواتب والصرف
                 </button>
@@ -1595,13 +1601,58 @@
 
             <div class="bg-white rounded-2xl border-2 border-slate-100 overflow-hidden">
                 <div class="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center flex-wrap gap-2">
-                    <h3 class="font-black text-slate-700 text-sm">قائمة الموظفين</h3>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="font-black text-slate-700 text-sm">قائمة الموظفين</h3>
+                        <select id="emp-status-filter" onchange="renderEmployeesList()" class="field-input text-xs py-1 px-2 w-auto font-bold">
+                            <option value="active">النشطون فقط</option>
+                            <option value="archived">الأرشيف والموقوفون</option>
+                            <option value="all">الكل</option>
+                        </select>
+                    </div>
                     <div class="relative w-full sm:w-64">
                         <input type="text" id="emp-search-input" oninput="renderEmployeesList()" placeholder="بحث بالاسم أو الوظيفة..." class="w-full pl-8 pr-3 py-1.5 border-2 border-slate-200 rounded-lg text-xs font-bold focus:border-orange-500 outline-none">
                         <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
                     </div>
                 </div>
                 <div id="employees-list" class="p-4 space-y-3"></div>
+            </div>
+        </div>
+
+        <div id="emp-tab-tx" class="emp-tab-content hidden space-y-4">
+            <div class="bg-white rounded-2xl border-2 border-slate-100 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 flex-wrap">
+                <div class="flex gap-2 items-center flex-wrap">
+                    <select id="emp-tx-filter-emp" onchange="renderEmployeeTxList()" class="field-input text-xs w-auto font-bold"><option value="all">كل الموظفين</option></select>
+                    <select id="emp-tx-filter-type" onchange="renderEmployeeTxList()" class="field-input text-xs w-auto font-bold">
+                        <option value="all">كل الحركات</option>
+                        <option value="سلفة">سلف</option>
+                        <option value="مكافأة">مكافآت</option>
+                        <option value="جزاء">جزاءات</option>
+                    </select>
+                </div>
+                <button onclick="openModal('employee_tx', -1)" class="btn-primary text-xs"><i class="fa-solid fa-plus"></i> تسجيل سلفة / مكافأة / جزاء</button>
+            </div>
+            <div id="emp-tx-summary" class="grid grid-cols-3 gap-3"></div>
+            <div class="bg-white rounded-2xl border-2 border-slate-100 overflow-hidden">
+                <div id="emp-tx-list" class="p-4 space-y-2.5"></div>
+            </div>
+        </div>
+
+        <div id="emp-tab-leaves" class="emp-tab-content hidden space-y-4">
+            <div class="bg-white rounded-2xl border-2 border-slate-100 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 flex-wrap">
+                <div class="flex gap-2 items-center flex-wrap">
+                    <select id="emp-leave-filter-emp" onchange="renderEmployeeLeavesList()" class="field-input text-xs w-auto font-bold"><option value="all">كل الموظفين</option></select>
+                    <select id="emp-leave-filter-type" onchange="renderEmployeeLeavesList()" class="field-input text-xs w-auto font-bold">
+                        <option value="all">كل الأنواع</option>
+                        <option value="من الرصيد">مدفوعة (من الرصيد)</option>
+                        <option value="بدون أجر">بدون أجر (بخصم)</option>
+                        <option value="مرضية مدفوعة">مرضية مدفوعة</option>
+                        <option value="مرضية بخصم">مرضية بخصم</option>
+                    </select>
+                </div>
+                <button onclick="openModal('employee_leave', -1)" class="btn-primary text-xs"><i class="fa-solid fa-calendar-plus"></i> تسجيل إجازة</button>
+            </div>
+            <div class="bg-white rounded-2xl border-2 border-slate-100 overflow-hidden">
+                <div id="emp-leaves-list" class="p-4 space-y-2.5"></div>
             </div>
         </div>
 
@@ -1621,13 +1672,16 @@
                     </select>
                 </div>
                 <div class="flex gap-2 flex-wrap">
+                    <button onclick="generateMonthlySalariesForAll()" class="btn-secondary text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50"><i class="fa-solid fa-wand-magic-sparkles"></i> توليد رواتب الشهر للنشطين</button>
                     <button onclick="printPayrollReport()" class="btn-secondary text-xs"><i class="fa-solid fa-print"></i> طباعة التقرير</button>
                     <button onclick="openModal('employee_salary', -1)" class="btn-primary text-xs"><i class="fa-solid fa-plus"></i> إنشاء سجل راتب جديد</button>
                 </div>
             </div>
 
+            <div id="payroll-summary-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
             <div class="bg-white rounded-2xl border-2 border-slate-100 overflow-hidden">
-                <div id="payroll-list" class="p-4"></div>
+                <div id="payroll-list" class="p-4 space-y-3"></div>
             </div>
         </div>
     </div>
@@ -3767,7 +3821,7 @@ async function fetchInitialDataWithRetry(url, adminKey, hardRefresh) {
     for (let i = 0; i < delays.length; i++) {
         if (delays[i]) await new Promise(r => setTimeout(r, delays[i]));
         try {
-            const data = await fetchInitialDataJSONP(url, adminKey, hardRefresh && i === 0);
+            const data = await fetchInitialDataJSONP(url, adminKey, !!hardRefresh);
             if (data && data.result === 'success') return data;
             if (data && data.error && String(data.error).includes('غير مصرح')) return data; // مفيش فايدة من الإعادة
             lastErr = new Error((data && data.error) || 'bad response');
@@ -3796,6 +3850,8 @@ function applySystemData(data) {
     if (Array.isArray(data.jobExamSubmissions)) window._jobExamSubmissionsCache = data.jobExamSubmissions;
     if (Array.isArray(data.employees)) window._employeesCache = data.employees;
     if (Array.isArray(data.salaries)) window._salariesCache = data.salaries;
+    if (Array.isArray(data.employeeLeaves)) window._empLeavesCache = data.employeeLeaves;
+    if (Array.isArray(data.employeeTransactions)) window._empTxCache = data.employeeTransactions;
 
     if (data.stats) {
         window._serverDashStats = data.stats;
@@ -3819,7 +3875,8 @@ function applySystemData(data) {
     if (currentSection === 'attendance') safe(refreshAttendanceGroups);
     if (currentSection === 'finance') {
         safe(renderExpensesTable);
-        safe(renderPotentialExpensesList);
+        safe(renderFinanceOverview);
+        safe(updateFinanceExtras);
     }
     if (currentSection === 'dashboard') safe(renderDashboardSummary);
     if (currentSection === 'commitments') safe(renderCommitmentsStats);
@@ -3839,9 +3896,11 @@ function applySystemData(data) {
 }
 
 async function loadAllSystemData(forceRefresh = false) {
+    const wantsHard = (forceRefresh === true || forceRefresh === 'hard');
     if (isFetchingData) {
         // طلب جه أثناء التحميل: نكرره مرة واحدة بعد ما ينتهي بدل ما نتجاهله
-        if (forceRefresh) window._reloadQueued = true;
+        if (wantsHard) window._reloadQueued = 'hard';
+        else if (forceRefresh && !window._reloadQueued) window._reloadQueued = true;
         return;
     }
     isFetchingData = true;
@@ -3863,7 +3922,7 @@ async function loadAllSystemData(forceRefresh = false) {
     }
 
     try {
-        const data = await fetchInitialDataWithRetry(url, adminKey, forceRefresh === 'hard');
+        const data = await fetchInitialDataWithRetry(url, adminKey, wantsHard);
 
         if (data && data.result === 'success') {
             applySystemData(data);
@@ -3891,8 +3950,9 @@ async function loadAllSystemData(forceRefresh = false) {
         const bLoading = document.getElementById('bookings-loading');
         if (bLoading) bLoading.classList.add('hidden');
         if (window._reloadQueued) {
+            const nextForce = window._reloadQueued;
             window._reloadQueued = false;
-            setTimeout(() => loadAllSystemData(true), 300);
+            setTimeout(() => loadAllSystemData(nextForce), 250);
         }
     }
 }
@@ -6756,11 +6816,32 @@ function openModal(type, index, defaultKind) {
                     <input id="m-emp-hourly-rate" type="number" class="field-input font-bold text-purple-700" value="${emp.hourlyRate || ''}" placeholder="0">
                 </div>
             </div>
-            <div class="field-group">
-                <label class="flex items-center gap-2 cursor-pointer bg-slate-50 p-3 rounded-xl border-2 border-slate-200">
-                    <input type="checkbox" id="m-emp-active" ${emp.active !== 'لا' ? 'checked' : ''} class="w-4 h-4 text-orange-600 rounded">
-                    <span class="text-xs font-bold text-slate-700">الموظف نشط</span>
-                </label>
+            <div class="grid-2">
+                <div class="field-group"><label>الإجازة الأسبوعية الطبيعية</label>
+                    <select id="m-emp-weekly-off" class="field-input font-bold">
+                        <option value="الجمعة" ${(!emp.weeklyOff || emp.weeklyOff === 'الجمعة') ? 'selected' : ''}>الجمعة فقط</option>
+                        <option value="لا يوجد" ${emp.weeklyOff === 'لا يوجد' ? 'selected' : ''}>لا يوجد (يعمل الجمعة عادي)</option>
+                        <option value="السبت" ${emp.weeklyOff === 'السبت' ? 'selected' : ''}>السبت فقط</option>
+                        <option value="الجمعة والسبت" ${emp.weeklyOff === 'الجمعة والسبت' ? 'selected' : ''}>الجمعة والسبت</option>
+                    </select>
+                </div>
+                <div class="field-group"><label>رصيد الإجازات الشهري (أيام/شهر)</label>
+                    <input id="m-emp-leave-balance" type="number" min="0" step="0.5" class="field-input font-bold text-sky-700" value="${emp.leaveBalance !== undefined && emp.leaveBalance !== '' ? emp.leaveBalance : 2}">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="field-group">
+                    <label>تاريخ بدء العمل (التعيين)</label>
+                    <input id="m-emp-hire-date" type="date" class="field-input font-bold" value="${esc((emp.createdAt || '').toString().substring(0, 10) || new Date().toISOString().split('T')[0])}">
+                </div>
+                <div class="field-group">
+                    <label>حالة الموظف</label>
+                    <select id="m-emp-status" class="field-input font-bold">
+                    <option value="نعم" ${(!emp.active || emp.active === 'نعم') ? 'selected' : ''}>نشط (يعمل حالياً ويُحجز راتبه)</option>
+                    <option value="لا" ${emp.active === 'لا' ? 'selected' : ''}>موقوف مؤقتاً (لا يُحجز راتبه)</option>
+                    <option value="مؤرشف" ${emp.active === 'مؤرشف' ? 'selected' : ''}>مؤرشف / خرج من العمل (مع حفظ تاريخه)</option>
+                    </select>
+                </div>
             </div>
             <div class="field-group"><label>ملاحظات</label><textarea id="m-emp-notes" class="field-input" rows="2">${esc(emp.notes || '')}</textarea></div>
         </div>`;
@@ -6779,10 +6860,11 @@ function openModal(type, index, defaultKind) {
                 </select>
                 <input type="hidden" id="m-sal-employee-id" value="${esc(sal.employeeId || '')}">
                 <input type="hidden" id="m-sal-employee-name" value="${esc(sal.employeeName || '')}">
+                <div id="m-sal-emp-meta" class="text-[11px] font-bold text-slate-500 mt-1 hidden"></div>
             </div>
-            <div class="grid-2">
+            <div class="grid-3">
                 <div class="field-group"><label>الشهر</label>
-                    <select id="m-sal-month" class="field-input font-bold">
+                    <select id="m-sal-month" class="field-input font-bold" onchange="recalcEmployeeSalaryModal(true)">
                         <option value="1" ${String(sal.month) === '1' || (!sal.month && today.getMonth() === 0) ? 'selected' : ''}>يناير</option>
                         <option value="2" ${String(sal.month) === '2' || (!sal.month && today.getMonth() === 1) ? 'selected' : ''}>فبراير</option>
                         <option value="3" ${String(sal.month) === '3' || (!sal.month && today.getMonth() === 2) ? 'selected' : ''}>مارس</option>
@@ -6798,19 +6880,114 @@ function openModal(type, index, defaultKind) {
                     </select>
                 </div>
                 <div class="field-group"><label>السنة</label>
-                    <input type="number" id="m-sal-year" class="field-input font-bold" value="${sal.year || today.getFullYear()}" min="2020" max="2099">
+                    <input type="number" id="m-sal-year" class="field-input font-bold" value="${sal.year || today.getFullYear()}" min="2020" max="2099" oninput="recalcEmployeeSalaryModal(true)">
+                </div>
+                <div class="field-group"><label>أساس الحسبة</label>
+                    <select id="m-sal-basis" class="field-input font-bold text-xs" onchange="recalcEmployeeSalaryModal(true)">
+                        <option value="workdays" selected>أيام عمل الموظف بالشهر</option>
+                        <option value="month">أيام الشهر كاملة (28-31)</option>
+                        <option value="30">30 يوم قياسي</option>
+                    </select>
                 </div>
             </div>
             <div class="grid-2">
-                <div class="field-group"><label>أيام العمل</label><input type="number" id="m-sal-workdays" class="field-input font-bold" value="${sal.workDays || 30}" min="0" max="31"></div>
-                <div class="field-group"><label>الراتب الأساسي (ج.م)</label><input type="number" id="m-sal-basic" class="field-input font-black text-indigo-700" value="${sal.basicSalary || ''}"></div>
+                <div class="field-group">
+                    <label id="m-sal-workdays-label">أيام العمل</label>
+                    <input type="number" step="0.5" id="m-sal-workdays" class="field-input font-black text-indigo-700" value="${sal.workDays !== undefined && sal.workDays !== '' ? sal.workDays : 30}" min="0" max="310" oninput="recalcEmployeeSalaryModal(true)">
+                </div>
+                <div class="field-group">
+                    <label class="flex items-center justify-between">
+                        <span>الراتب الأساسي المستحق (ج.م)</span>
+                        <button type="button" onclick="recalcEmployeeSalaryModal(true)" class="text-[10px] text-indigo-600 hover:underline font-black">إعادة حساب</button>
+                    </label>
+                    <input type="number" step="any" id="m-sal-basic" class="field-input font-black text-indigo-700" value="${sal.basicSalary !== undefined && sal.basicSalary !== '' ? sal.basicSalary : ''}" oninput="recalcEmployeeSalaryModal(false)">
+                </div>
             </div>
             <div class="grid-3">
-                <div class="field-group"><label>المكافآت (+)</label><input type="number" id="m-sal-bonuses" class="field-input font-bold text-emerald-700" value="${sal.bonuses || 0}"></div>
-                <div class="field-group"><label>السلفيات (-)</label><input type="number" id="m-sal-advances" class="field-input font-bold text-amber-700" value="${sal.advances || 0}"></div>
-                <div class="field-group"><label>الجزاءات (-)</label><input type="number" id="m-sal-deductions" class="field-input font-bold text-rose-700" value="${sal.deductions || 0}"></div>
+                <div class="field-group"><label>المكافآت (+)</label><input type="number" step="any" id="m-sal-bonuses" class="field-input font-bold text-emerald-700" value="${sal.bonuses || 0}" oninput="recalcEmployeeSalaryModal(false)"></div>
+                <div class="field-group"><label>السلفيات (-)</label><input type="number" step="any" id="m-sal-advances" class="field-input font-bold text-amber-700" value="${sal.advances || 0}" oninput="recalcEmployeeSalaryModal(false)"></div>
+                <div class="field-group"><label>الجزاءات (-)</label><input type="number" step="any" id="m-sal-deductions" class="field-input font-bold text-rose-700" value="${sal.deductions || 0}" oninput="recalcEmployeeSalaryModal(false)"></div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-indigo-50 border-2 border-indigo-200 flex items-center justify-between flex-wrap gap-2">
+                <div>
+                    <div class="text-[11px] font-bold text-indigo-600">صافي الراتب (يُحسب تلقائياً)</div>
+                    <div id="m-sal-formula-hint" class="text-[10px] text-slate-500 font-bold mt-0.5">اختر الموظف وأدخل أيام العمل للحساب التلقائي</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <input type="number" step="any" id="m-sal-net" readonly class="w-32 text-center font-black text-lg text-indigo-800 bg-white border-2 border-indigo-300 rounded-xl py-1 px-2 outline-none" value="${sal.netSalary !== undefined && sal.netSalary !== '' ? Number(sal.netSalary).toFixed(2) : '0.00'}">
+                    <span class="text-xs font-black text-indigo-700">ج.م</span>
+                </div>
             </div>
             <div class="field-group"><label>ملاحظات</label><input type="text" id="m-sal-notes" class="field-input" value="${esc(sal.notes || '')}"></div>
+        </div>`;
+        setTimeout(() => recalcEmployeeSalaryModal(false), 0);
+    } else if (type === 'employee_tx') {
+        const preEmpId = (typeof index === 'string' && index) ? index : '';
+        const today = new Date().toISOString().split('T')[0];
+        const empOptions = (window._employeesCache || []).filter(e => e.active !== 'مؤرشف').map(e => `<option value="${esc(e.employeeId)}" data-name="${esc(e.name)}" ${preEmpId === e.employeeId ? 'selected' : ''}>${esc(e.name)} - ${esc(e.jobTitle || '')}</option>`).join('');
+        title.innerHTML = `<span class="text-pink-700"><i class="fa-solid fa-bolt"></i> تسجيل سلفة / مكافأة / جزاء</span>`;
+        body.innerHTML = `
+        <div class="space-y-4">
+            <div class="field-group">
+                <label>الموظف</label>
+                <select id="m-etx-emp" class="field-input font-bold">
+                    <option value="">اختر موظف...</option>
+                    ${empOptions}
+                </select>
+            </div>
+            <div class="grid-2">
+                <div class="field-group"><label>نوع الحركة</label>
+                    <select id="m-etx-type" class="field-input font-bold">
+                        <option value="سلفة">سلفة (تُصرف الآن وتُخصم من الراتب)</option>
+                        <option value="مكافأة">مكافأة (+ تُضاف للراتب)</option>
+                        <option value="جزاء">جزاء / خصم (− يُخصم من الراتب)</option>
+                    </select>
+                </div>
+                <div class="field-group"><label>المبلغ (ج.م)</label>
+                    <input type="number" step="any" min="1" id="m-etx-amount" class="field-input font-black text-lg text-center text-indigo-700" placeholder="0">
+                </div>
+            </div>
+            <div class="field-group"><label>تاريخ الحركة</label>
+                <input type="date" id="m-etx-date" class="field-input font-bold" value="${today}">
+            </div>
+            <div class="field-group"><label>السبب / التفاصيل (مهم للتوثيق)</label>
+                <input type="text" id="m-etx-reason" class="field-input" placeholder="مثال: مكافأة التزام هذا الأسبوع / سلفة طارئة / تأخير...">
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                <i class="fa-solid fa-circle-info ml-1"></i>
+                تُسجل الحركة فوراً في ملف الموظف وتُخصم/تُضاف تلقائياً في سجل راتب الشهر ده (والسلفة تُسجل كمصروف فوري وتُخصم من محجوز الراتب).
+            </div>
+        </div>`;
+    } else if (type === 'employee_leave') {
+        const preEmpId = (typeof index === 'string' && index) ? index : '';
+        const today = new Date().toISOString().split('T')[0];
+        const empOptions = (window._employeesCache || []).filter(e => e.active !== 'مؤرشف').map(e => `<option value="${esc(e.employeeId)}" data-name="${esc(e.name)}" ${preEmpId === e.employeeId ? 'selected' : ''}>${esc(e.name)} (متبقي رصيد: ${getEmployeeRemainingLeave(e.employeeId)} يوم)</option>`).join('');
+        title.innerHTML = `<span class="text-sky-700"><i class="fa-solid fa-calendar-xmark"></i> تسجيل إجازة موظف</span>`;
+        body.innerHTML = `
+        <div class="space-y-4">
+            <div class="field-group">
+                <label>الموظف</label>
+                <select id="m-elv-emp" class="field-input font-bold">
+                    <option value="">اختر موظف...</option>
+                    ${empOptions}
+                </select>
+            </div>
+            <div class="field-group"><label>نوع الإجازة</label>
+                <select id="m-elv-type" class="field-input font-bold">
+                    <option value="من الرصيد">إجازة مدفوعة (من رصيد الإجازات — بدون خصم من الراتب)</option>
+                    <option value="بدون أجر">إجازة بدون أجر (برة الرصيد — تُخصم من أيام العمل والراتب)</option>
+                    <option value="مرضية مدفوعة">إجازة مرضية مدفوعة (بدون خصم)</option>
+                    <option value="مرضية بخصم">إجازة مرضية بخصم (تُخصم من أيام العمل)</option>
+                </select>
+            </div>
+            <div class="grid-3">
+                <div class="field-group"><label>من تاريخ</label><input type="date" id="m-elv-from" class="field-input font-bold" value="${today}" onchange="autoCalcLeaveDays()"></div>
+                <div class="field-group"><label>إلى تاريخ</label><input type="date" id="m-elv-to" class="field-input font-bold" value="${today}" onchange="autoCalcLeaveDays()"></div>
+                <div class="field-group"><label>عدد الأيام</label><input type="number" step="0.5" min="0.5" id="m-elv-days" class="field-input font-black text-center text-sky-700" value="1"></div>
+            </div>
+            <div class="field-group"><label>السبب / ملاحظة</label>
+                <input type="text" id="m-elv-reason" class="field-input" placeholder="مثال: ظروف عائلية / إجازة شهرية...">
+            </div>
         </div>`;
     } else if (type === 'pay_employee_salary') {
         const sal = (index >= 0 && window._salariesCache[index]) || {};
@@ -6832,6 +7009,7 @@ function openModal(type, index, defaultKind) {
                 <label>نوع العملية</label>
                 <select id="pay-action-type" class="field-input font-bold" onchange="updatePayActionUI()">
                     <option value="full">صرف كامل المتبقي (${remaining.toFixed(2)} ج)</option>
+                    <option value="partial">صرف دفعة جزئية من الراتب</option>
                     <option value="advance">سلفية</option>
                     <option value="bonus">مكافأة</option>
                     <option value="deduction">جزاء</option>
@@ -7330,7 +7508,10 @@ function saveModal() {
             fd.append('salaryType', salaryType);
             fd.append('salaryAmount', gv('m-emp-salary-amount'));
             fd.append('hourlyRate', gv('m-emp-hourly-rate'));
-            fd.append('active', document.getElementById('m-emp-active')?.checked ? 'نعم' : 'لا');
+            fd.append('active', gv('m-emp-status') || 'نعم');
+            fd.append('weeklyOff', gv('m-emp-weekly-off') || 'الجمعة');
+            fd.append('leaveBalance', gv('m-emp-leave-balance') || '2');
+            fd.append('hireDate', gv('m-emp-hire-date'));
             fd.append('notes', gv('m-emp-notes'));
 
             closeModal();
@@ -7339,6 +7520,71 @@ function saveModal() {
                 onSuccess: () => {
                     renderEmployeesSection();
                     if (typeof loadLivePotentialExpenses === 'function') loadLivePotentialExpenses();
+                }
+            });
+            return;
+        } else if (type === 'employee_tx') {
+            const sel = document.getElementById('m-etx-emp');
+            const empId = sel ? sel.value : '';
+            const empName = (sel && sel.selectedIndex >= 0) ? (sel.options[sel.selectedIndex].getAttribute('data-name') || '') : '';
+            const txType = gv('m-etx-type') || 'سلفة';
+            const amount = parseFloat(gv('m-etx-amount')) || 0;
+            const date = gv('m-etx-date') || new Date().toISOString().split('T')[0];
+            const reason = gv('m-etx-reason');
+            if (!empId) { showToast('اختر الموظف أولاً', 'error'); return; }
+            if (amount <= 0) { showToast('أدخل مبلغاً صالحاً', 'error'); return; }
+
+            const url = (config.booking && config.booking.scriptURL) || '';
+            const fd = new FormData();
+            fd.append('action', 'saveEmployeeTransaction');
+            fd.append('adminKey', getAuthKey());
+            fd.append('employeeId', empId);
+            fd.append('employeeName', empName);
+            fd.append('type', txType);
+            fd.append('amount', amount);
+            fd.append('date', date);
+            fd.append('reason', reason);
+
+            closeModal();
+            sendInBackground(url, fd, {
+                successMsg: 'تم تسجيل ' + txType + ' في ملف ' + empName + ' ✓',
+                isFinancial: true,
+                onSuccess: () => {
+                    renderEmployeesSection();
+                    if (typeof loadAllSystemData === 'function') loadAllSystemData('hard');
+                }
+            });
+            return;
+        } else if (type === 'employee_leave') {
+            const sel = document.getElementById('m-elv-emp');
+            const empId = sel ? sel.value : '';
+            const empName = (sel && sel.selectedIndex >= 0) ? (sel.options[sel.selectedIndex].getAttribute('data-name') || '') : '';
+            const leaveType = gv('m-elv-type') || 'من الرصيد';
+            const fromDate = gv('m-elv-from') || new Date().toISOString().split('T')[0];
+            const toDate = gv('m-elv-to') || fromDate;
+            const daysCount = parseFloat(gv('m-elv-days')) || 1;
+            const reason = gv('m-elv-reason');
+            if (!empId) { showToast('اختر الموظف أولاً', 'error'); return; }
+            if (daysCount <= 0) { showToast('أدخل عدد أيام صالح', 'error'); return; }
+
+            const url = (config.booking && config.booking.scriptURL) || '';
+            const fd = new FormData();
+            fd.append('action', 'saveEmployeeLeave');
+            fd.append('adminKey', getAuthKey());
+            fd.append('employeeId', empId);
+            fd.append('employeeName', empName);
+            fd.append('leaveType', leaveType);
+            fd.append('fromDate', fromDate);
+            fd.append('toDate', toDate);
+            fd.append('daysCount', daysCount);
+            fd.append('reason', reason);
+
+            closeModal();
+            sendInBackground(url, fd, {
+                successMsg: 'تم تسجيل الإجازة لـ ' + empName + ' ✓',
+                onSuccess: () => {
+                    renderEmployeesSection();
+                    if (typeof loadAllSystemData === 'function') loadAllSystemData('hard');
                 }
             });
             return;
@@ -7394,8 +7640,7 @@ function saveModal() {
                 successMsg: 'تم تنفيذ عملية الصرف ✓',
                 onSuccess: () => {
                     renderEmployeesSection();
-                    if (typeof loadLivePotentialExpenses === 'function') loadLivePotentialExpenses();
-                    if (typeof loadAllSystemData === 'function') loadAllSystemData(true);
+                    if (typeof loadAllSystemData === 'function') loadAllSystemData('hard');
                 }
             });
             return;
@@ -7500,8 +7745,18 @@ function saveModal() {
             const amount = parseFloat(gv('m-exp-amount')) || 0;
             const date = gv('m-exp-date'); const category = gv('m-exp-category');
             const note = gv('m-exp-note'); const receipt = gv('m-renew-receipt-b64');
-            const rowIndex = idx >= 0 && config.expenses[idx].__rowIndex ? config.expenses[idx].__rowIndex : -1;
-            
+            const rowIndex = idx >= 0 && config.expenses[idx] && config.expenses[idx].__rowIndex ? config.expenses[idx].__rowIndex : -1;
+            if (!category || amount <= 0) { showToast('يرجى إدخال البند ومبلغ صالح', 'error'); return; }
+
+            // ⚡ تحديث فوري للواجهة (Optimistic UI) لمنع أي تأخير أو تعليق
+            if (!Array.isArray(config.expenses)) config.expenses = [];
+            if (idx >= 0 && config.expenses[idx]) {
+                config.expenses[idx] = Object.assign({}, config.expenses[idx], { date, category, amount, note, receipt: receipt || config.expenses[idx].receipt || '' });
+            } else {
+                config.expenses.unshift({ __rowIndex: -1, date, category, amount, note, receipt });
+            }
+            refreshFinanceAndCommitmentsUI();
+
             const url = (config.booking && config.booking.scriptURL) || '';
             const fd = new FormData();
             fd.append('action', 'saveExpense'); fd.append('adminKey', getAuthKey());
@@ -7512,7 +7767,9 @@ function saveModal() {
             closeModal();
             sendInBackground(url, fd, {
                 successMsg: 'تم حفظ المصروف ✓',
-                onSuccess: () => loadLiveExpenses()
+                isFinancial: true,
+                onSuccess: () => loadAllSystemData('hard'),
+                onFail: () => { showToast('تعذر حفظ المصروف، جاري المزامنة...', 'error'); loadAllSystemData('hard'); }
             });
             return;
         } else if (type === 'renew_subscription') {
@@ -7627,10 +7884,67 @@ function saveModal() {
             const p = config.potentialExpenses[modalEditIndex];
             if (!p) { closeModal(); return; }
             const disburseAmount = parseFloat(gv('m-disb-amount')) || 0;
-            const disburseDate = gv('m-disb-date');
+            const disburseDate = gv('m-disb-date') || new Date().toISOString().split('T')[0];
             const disburseNote = gv('m-disb-note');
+            const closeCycle = !!(document.getElementById('m-disb-close-cycle') && document.getElementById('m-disb-close-cycle').checked);
+            const closeCommitment = !!(document.getElementById('m-disb-close-forever') && document.getElementById('m-disb-close-forever').checked);
 
             if (disburseAmount <= 0) { showToast('يرجى إدخال مبلغ صالح', 'error'); return; }
+
+            // ⚡ تحديث فوري للالتزام + المصروفات + المتاح للسحب الآن قبل انتظار السيرفر
+            const stBefore = computeSingleObligationState(p);
+            const nowObj = new Date();
+            const curMonthKey = nowObj.getFullYear() + '-' + String(nowObj.getMonth() + 1).padStart(2, '0');
+            const sourceLabel = p.type === 'بند' ? '(مسحوب شخصي من بند)' : '(مرحّل من مصروف محتمل)';
+            const finalExpNote = (disburseNote ? disburseNote + ' ' : '') + (p.note ? p.note + ' ' : '') + sourceLabel;
+
+            if (!Array.isArray(config.expenses)) config.expenses = [];
+            config.expenses.unshift({
+                __rowIndex: -1,
+                date: disburseDate,
+                category: p.category,
+                amount: disburseAmount,
+                note: finalExpNote,
+                receipt: ''
+            });
+
+            const newSpentMonth = (parseFloat(stBefore.spentThisMonth) || 0) + disburseAmount;
+            const newTotalSpent = (parseFloat(p.totalSpent) || 0) + disburseAmount;
+            const origAmt = parseFloat(p.amount) || 0;
+            const capM = parseInt(p.accumulationCap, 10) || 0;
+
+            if (closeCommitment) {
+                if (stBefore.mode === 'once') {
+                    config.potentialExpenses.splice(modalEditIndex, 1);
+                } else {
+                    p.active = 'لا';
+                    p.spentThisMonth = Math.max(origAmt, newSpentMonth);
+                    p.totalSpent = newTotalSpent;
+                    p.cycleMonth = curMonthKey;
+                }
+            } else if (stBefore.mode === 'once') {
+                const remAfter = origAmt - newSpentMonth;
+                if (remAfter > 0.01) {
+                    p.amount = remAfter;
+                    p.spentThisMonth = 0;
+                    p.totalSpent = newTotalSpent;
+                } else {
+                    config.potentialExpenses.splice(modalEditIndex, 1);
+                }
+            } else {
+                p.spentThisMonth = newSpentMonth;
+                p.totalSpent = newTotalSpent;
+                p.cycleMonth = curMonthKey;
+                const capReached = (capM > 0 && newTotalSpent >= origAmt * capM - 0.01);
+                if (capReached) {
+                    p.active = 'لا';
+                } else if (closeCycle || newSpentMonth >= origAmt - 0.01) {
+                    p.active = 'مدفوع_الشهر';
+                }
+            }
+
+            refreshFinanceAndCommitmentsUI();
+
             const url = (config.booking && config.booking.scriptURL) || '';
             const fd = new FormData();
             fd.append('action', 'disbursePotentialExpense');
@@ -7639,15 +7953,15 @@ function saveModal() {
             fd.append('disburseAmount', disburseAmount);
             fd.append('date', disburseDate);
             fd.append('note', disburseNote);
+            if (closeCycle) fd.append('closeCycle', 'true');
+            if (closeCommitment) fd.append('closeCommitment', 'true');
 
             closeModal();
             sendInBackground(url, fd, {
-                successMsg: 'تم صرف المبلغ ✓',
-                onSuccess: () => {
-                    loadLivePotentialExpenses();
-                    loadLiveExpenses();
-                    if (typeof updateExecutiveDashboard === 'function') updateExecutiveDashboard();
-                }
+                successMsg: 'تم صرف المبلغ وتحديث البند والمتاح للسحب ✓',
+                isFinancial: true,
+                onSuccess: () => loadAllSystemData('hard'),
+                onFail: () => { showToast('تعذر تأكيد الصرف، جاري المزامنة...', 'error'); loadAllSystemData('hard'); }
             });
             return;
         } else if (type === 'quick_attendance') {
@@ -7806,36 +8120,52 @@ function deleteItem(type,i){
         else if(type==='faq')         {config.faq.items.splice(i,1);renderFaqList();}
         else if(type==='discount')    {config.pricing.discountCodes.splice(i,1);renderDiscountsList();renderCurriculaTabs();}
         else if(type==='potexp') {
-            const rowIndex = config.potentialExpenses[i].__rowIndex;
+            const item = config.potentialExpenses && config.potentialExpenses[i];
+            if (!item) return;
+            const rowIndex = item.__rowIndex;
             const url = (config.booking && config.booking.scriptURL) || '';
 
-            showToast('جاري الحذف من الشيت...', 'info');
+            // ⚡ حذف فوري من الواجهة لمنع التعليق
+            config.potentialExpenses.splice(i, 1);
+            refreshFinanceAndCommitmentsUI();
+
             const fd = new FormData();
             fd.append('action', 'deletePotentialExpense'); fd.append('adminKey', getAuthKey()); fd.append('rowIndex', rowIndex);
 
-            fetch(url, { method: 'POST', body: fd }).then(r=>r.json()).then(d => {
-                if (d && d.result === 'success') {
-                    showToast('تم الحذف بنجاح ✓');
-                    loadLivePotentialExpenses();
-                } else showToast('خطأ: ' + (d.error||''), 'error');
+            sendInBackground(url, fd, {
+                successMsg: 'تم حذف البند بنجاح ✓',
+                isFinancial: true,
+                onSuccess: () => loadAllSystemData('hard'),
+                onFail: () => { showToast('تعذر الحذف، جاري إعادة المزامنة...', 'error'); loadAllSystemData('hard'); }
             });
             return;
         }
         else if(type==='expense') {
-            const rowIndex = config.expenses[i].__rowIndex;
+            const item = config.expenses && config.expenses[i];
+            if (!item) return;
+            const rowIndex = item.__rowIndex;
             const url = (config.booking && config.booking.scriptURL) || '';
-            
-            showToast('جاري الحذف من الشيت...', 'info');
+
+            // ⚡ حذف فوري من الواجهة وتحديث المتاح للسحب فوراً
+            config.expenses.splice(i, 1);
+            refreshFinanceAndCommitmentsUI();
+
             const fd = new FormData();
-            fd.append('action', 'deleteExpense'); fd.append('adminKey', getAuthKey()); fd.append('rowIndex', rowIndex);
-            
-            fetch(url, { method: 'POST', body: fd }).then(r=>r.json()).then(d => {
-                if (d && d.result === 'success') {
-                    showToast('تم الحذف بنجاح ✓');
-                    loadLiveExpenses(); // جلب الداتا بعد الحذف
-                } else showToast('خطأ: ' + (d.error||''), 'error');
+            fd.append('action', 'deleteExpense');
+            fd.append('adminKey', getAuthKey());
+            fd.append('rowIndex', rowIndex);
+            fd.append('expectedDate', item.date || '');
+            fd.append('expectedCategory', item.category || '');
+            fd.append('expectedAmount', item.amount !== undefined ? item.amount : '');
+            fd.append('expectedNote', item.note || '');
+
+            sendInBackground(url, fd, {
+                successMsg: 'تم حذف المصروف بنجاح ✓',
+                isFinancial: true,
+                onSuccess: () => loadAllSystemData('hard'),
+                onFail: () => { showToast('تعذر الحذف، جاري إعادة المزامنة...', 'error'); loadAllSystemData('hard'); }
             });
-            return; // إنهاء هنا عشان ميكملش للحفظ بالطريقة القديمة
+            return;
         }
         
         syncConfigToServerSilent(); // المزامنة الصامتة لباقي الأقسام
@@ -10084,12 +10414,12 @@ function computeSingleObligationState(p, forDate) {
 
     let spentThisMonth = parseFloat(p.spentThisMonth) || 0;
 
-    if (mode === 'monthly') {
+    if (mode === 'monthly' || (mode === 'continuous' && rawActive === 'مدفوع_الشهر')) {
         if (rowCycleMonth && rowCycleMonth !== currentMonthKey) {
-            const wasAutoPaidLastMonth = (rawActive === 'مدفوع_الشهر') || (rawActive === 'لا' && spentThisMonth >= amount - 0.01 && amount > 0);
+            const wasAutoPaidLastMonth = (rawActive === 'مدفوع_الشهر') || (mode === 'monthly' && rawActive === 'لا' && spentThisMonth >= amount - 0.01 && amount > 0);
             spentThisMonth = 0;
             if (wasAutoPaidLastMonth) rawActive = 'نعم';
-        } else if (!rowCycleMonth && spentThisMonth > 0 && !String(p.createdAt || '').startsWith(currentMonthKey)) {
+        } else if (mode === 'monthly' && !rowCycleMonth && spentThisMonth > 0 && !String(p.createdAt || '').startsWith(currentMonthKey)) {
             let actualMonthExp = 0;
             (config.expenses || []).forEach(function(ex) {
                 const exDate = parseAnyDate(ex.date);
@@ -10103,14 +10433,18 @@ function computeSingleObligationState(p, forDate) {
         }
     }
 
+    let empStartDateRaw = '';
     if (isSalaryItem && empId) {
         const empObj = (window._employeesCache || []).find(function(e) { return String(e.employeeId) === empId; });
         if (empObj) {
-            if (empObj.active === 'لا' || empObj.salaryType !== 'شهري') {
+            if (empObj.active === 'لا' || empObj.active === 'مؤرشف' || empObj.salaryType !== 'شهري') {
                 rawActive = 'لا';
             }
             if (parseFloat(empObj.salaryAmount) > 0) {
                 amount = parseFloat(empObj.salaryAmount);
+            }
+            if (empObj.createdAt) {
+                empStartDateRaw = empObj.createdAt;
             }
         }
         const salRec = (window._salariesCache || []).find(function(s) {
@@ -10118,13 +10452,14 @@ function computeSingleObligationState(p, forDate) {
                    parseInt(s.month, 10) === (month + 1) &&
                    parseInt(s.year, 10) === year;
         });
-        if (salRec) {
+        if (salRec && rawActive !== 'لا') {
             const netSal = parseFloat(salRec.netSalary) || amount;
             const paidAmt = parseFloat(salRec.paidAmount) || 0;
             const advAmt = parseFloat(salRec.advances) || 0;
             const dedAmt = parseFloat(salRec.deductions) || 0;
             if (salRec.status === 'مدفوع' || (netSal > 0 && paidAmt >= netSal - 0.01)) {
-                spentThisMonth = amount;
+                rawActive = 'مدفوع_الشهر';
+                spentThisMonth = paidAmt > 0 ? paidAmt : netSal;
             } else {
                 spentThisMonth = Math.max(spentThisMonth, paidAmt + advAmt + dedAmt);
             }
@@ -10143,12 +10478,29 @@ function computeSingleObligationState(p, forDate) {
     let capReached = isCapCompleted;
 
     if (mode === 'monthly' || mode === 'once') {
-        daysCounted = dayOfMonth;
-        accrued = amount * (dayOfMonth / daysInMonth);
-        if (spentThisMonth >= amount - 0.01 || rawActive === 'مدفوع_الشهر') {
+        // ✅ احترام تاريخ بدء العمل / تاريخ الإضافة إذا كان داخل نفس الشهر الحالي
+        const startRaw = empStartDateRaw || p.createdAt || '';
+        const parsedStart = startRaw ? parseAnyDate(startRaw) : null;
+        if (parsedStart && parsedStart.getFullYear() === year && parsedStart.getMonth() === month) {
+            const startDay = parsedStart.getDate();
+            if (startDay > dayOfMonth) {
+                daysCounted = 0;
+            } else {
+                daysCounted = Math.max(1, dayOfMonth - startDay + 1);
+            }
+        } else if (parsedStart && (parsedStart.getFullYear() > year || (parsedStart.getFullYear() === year && parsedStart.getMonth() > month))) {
+            daysCounted = 0;
+        } else {
+            daysCounted = dayOfMonth;
+        }
+        accrued = amount * (daysCounted / daysInMonth);
+        if (!isActive) {
+            isPaidThisMonth = false;
+            reserved = 0;
+        } else if (spentThisMonth >= amount - 0.01 || rawActive === 'مدفوع_الشهر') {
             isPaidThisMonth = true;
             reserved = 0;
-        } else if (isActive) {
+        } else {
             reserved = Math.max(0, accrued - spentThisMonth);
         }
     } else {
@@ -10172,14 +10524,19 @@ function computeSingleObligationState(p, forDate) {
                 capReached = true;
             }
         }
-        if (isActive) {
+        if (rawActive === 'مدفوع_الشهر' || (amount > 0 && spentThisMonth >= Math.max(accrued, amount) - 0.01)) {
+            isPaidThisMonth = true;
+            reserved = 0;
+        } else if (isActive) {
             reserved = Math.max(0, accrued - spentThisMonth);
         }
     }
 
-    const remainingToDisburse = mode === 'continuous'
-        ? Math.max(0, Math.max(accrued, amount) - spentThisMonth)
-        : Math.max(0, amount - spentThisMonth);
+    const remainingToDisburse = isPaidThisMonth
+        ? 0
+        : (mode === 'continuous'
+            ? Math.max(0, Math.max(accrued, amount) - spentThisMonth)
+            : Math.max(0, amount - spentThisMonth));
 
     const modeBadge = isSalaryItem
         ? 'راتب شهري (مرتبط بالموظفين)'
@@ -10479,6 +10836,18 @@ function disbursePotential(i) {
             <div class="field-group"><label>تاريخ الصرف</label><input type="date" id="m-disb-date" class="field-input font-bold text-sm" value="${today}"></div>
             <div class="field-group"><label>ملاحظة (اختياري)</label><input type="text" id="m-disb-note" class="field-input text-sm" placeholder="مثال: دفعة أولى من الدين"></div>
         </div>
+
+        ${isRecurring ? `
+        <div class="space-y-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs font-bold text-slate-700">
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="m-disb-close-cycle" class="w-4 h-4 accent-emerald-600">
+                <span>إغلاق البند لهذه الدورة بعد الصرف (لا يُحجز منه شيء حتى الشهر الجديد)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-rose-700">
+                <input type="checkbox" id="m-disb-close-forever" class="w-4 h-4 accent-rose-600">
+                <span>إنهاء وإيقاف البند نهائياً بعد الصرف (عدم تكراره)</span>
+            </label>
+        </div>` : ''}
     </div>`;
 
     overlay.classList.add('active');
@@ -11820,12 +12189,24 @@ function filterQuickViewRows() {
 // ==========================================
 // المحرك المركزي الجديد للواجهة الأمامية
 // ==========================================
-// توجيه كل زراير "تحديث" للمحرك المركزي ده
-function loadLiveGroupsData() { loadAllSystemData(true); }
-function loadLiveWallets() { loadAllSystemData(true); }
-function loadLiveExpenses() { loadAllSystemData(true); }
-function loadLivePotentialExpenses() { loadAllSystemData(true); }
-function loadDashboard(force = false) { loadAllSystemData(force); }
+// دالة موحدة لتحديث كل شاشات المصروفات والالتزامات والمتاح للسحب فوراً
+function refreshFinanceAndCommitmentsUI() {
+    const safeRun = (fn) => { try { if (typeof fn === 'function') fn(); } catch (e) { console.error(e); } };
+    safeRun(renderExpensesTable);
+    safeRun(renderPotentialBoard);
+    safeRun(renderCommitmentsStats);
+    safeRun(renderFinanceOverview);
+    safeRun(updateFinanceExtras);
+    safeRun(renderDashboardSummary);
+    safeRun(updateExecutiveDashboard);
+}
+
+// توجيه كل زراير "تحديث" للمحرك المركزي ده (مع تحديث إجباري من الشيت)
+function loadLiveGroupsData() { loadAllSystemData('hard'); }
+function loadLiveWallets() { loadAllSystemData('hard'); }
+function loadLiveExpenses() { loadAllSystemData('hard'); }
+function loadLivePotentialExpenses() { loadAllSystemData('hard'); }
+function loadDashboard(force = false) { loadAllSystemData(force ? 'hard' : false); }
 // ══════════════════════════════════════════════════
 //  🔍 Global Search — بحث شامل في كل البيانات
 // ══════════════════════════════════════════════════
@@ -14673,7 +15054,35 @@ function switchEmpTab(tabName) {
     const target = document.getElementById('emp-tab-' + tabName);
     if (target) target.classList.remove('hidden');
     if (tabName === 'list') renderEmployeesList();
+    if (tabName === 'tx') renderEmployeeTxList();
+    if (tabName === 'leaves') renderEmployeeLeavesList();
     if (tabName === 'payroll') renderPayrollList();
+}
+
+async function loadEmpLeavesFromServer() {
+    const url = (config.booking && config.booking.scriptURL) || '';
+    if (!url) return [];
+    try {
+        const d = await sendActionViaJSONP(url, { action: 'getEmployeeLeaves', adminKey: getAuthKey() });
+        if (d && d.result === 'success') {
+            window._empLeavesCache = d.employeeLeaves || [];
+            return window._empLeavesCache;
+        }
+    } catch(e) { console.error('loadEmpLeaves error:', e); }
+    return [];
+}
+
+async function loadEmpTxFromServer() {
+    const url = (config.booking && config.booking.scriptURL) || '';
+    if (!url) return [];
+    try {
+        const d = await sendActionViaJSONP(url, { action: 'getEmployeeTransactions', adminKey: getAuthKey() });
+        if (d && d.result === 'success') {
+            window._empTxCache = d.employeeTransactions || [];
+            return window._empTxCache;
+        }
+    } catch(e) { console.error('loadEmpTx error:', e); }
+    return [];
 }
 
 async function loadEmployeesFromServer() {
@@ -14724,13 +15133,106 @@ async function renderEmployeesSection() {
         payContainer.innerHTML = loadingHtml;
     }
 
-    // 🎯 خطوة 2: نحدّث من السيرفر في الخلفية
-    await loadEmployeesFromServer();
-    await loadSalariesFromServer();
+    // 🎯 خطوة 2: نحدّث من السيرفر في الخلفية بالتوازي
+    await Promise.all([
+        loadEmployeesFromServer(),
+        loadSalariesFromServer(),
+        loadEmpLeavesFromServer(),
+        loadEmpTxFromServer()
+    ]);
 
     // 🎯 خطوة 3: نرسم بالبيانات الجديدة
     renderEmployeesList();
     renderPayrollList();
+    if (typeof renderEmployeeTxList === 'function') renderEmployeeTxList();
+    if (typeof renderEmployeeLeavesList === 'function') renderEmployeeLeavesList();
+}
+
+function getEmployeeUsedPaidLeave(empId, month, year) {
+    const now = new Date();
+    const targetM = String(parseInt(month || (now.getMonth() + 1), 10));
+    const targetY = String(parseInt(year || now.getFullYear(), 10));
+    return (window._empLeavesCache || [])
+        .filter(function(l) {
+            return String(l.employeeId) === String(empId) &&
+                   String(parseInt(l.month, 10)) === targetM &&
+                   String(parseInt(l.year, 10)) === targetY &&
+                   l.leaveType === 'من الرصيد';
+        })
+        .reduce(function(sum, l) { return sum + (parseFloat(l.daysCount) || 0); }, 0);
+}
+
+function getEmployeeRemainingLeave(empId, month, year) {
+    const now = new Date();
+    const m = month || (now.getMonth() + 1);
+    const y = year || now.getFullYear();
+    const emp = (window._employeesCache || []).find(function(e) { return String(e.employeeId) === String(empId); });
+    const total = emp && emp.leaveBalance !== undefined && emp.leaveBalance !== '' ? (parseFloat(emp.leaveBalance) || 0) : 2;
+    const used = getEmployeeUsedPaidLeave(empId, m, y);
+    return Math.max(0, total - used);
+}
+
+function calcEmployeeMonthWorkDays(year, month, weeklyOff, hireDateStr) {
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const offSpec = (weeklyOff || 'الجمعة').toString().trim();
+    const offDaysSet = new Set();
+    if (offSpec === 'الجمعة') offDaysSet.add(5);
+    else if (offSpec === 'السبت') offDaysSet.add(6);
+    else if (offSpec === 'الجمعة والسبت') { offDaysSet.add(5); offDaysSet.add(6); }
+
+    let startDay = 1;
+    if (hireDateStr) {
+        const hd = parseAnyDate(hireDateStr);
+        if (hd && hd.getFullYear() === year && (hd.getMonth() + 1) === month) {
+            startDay = Math.max(1, Math.min(daysInMonth, hd.getDate()));
+        }
+    }
+
+    let offCount = 0;
+    let totalOffInMonth = 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+        const dow = new Date(year, month - 1, d).getDay();
+        if (offDaysSet.has(dow)) {
+            totalOffInMonth++;
+            if (d >= startDay) offCount++;
+        }
+    }
+    const fullMonthWorkDays = Math.max(1, daysInMonth - totalOffInMonth);
+    const activeCalendarDays = Math.max(0, daysInMonth - startDay + 1);
+    const requiredWorkDays = Math.max(0, activeCalendarDays - offCount);
+    return {
+        daysInMonth: daysInMonth,
+        offCount: totalOffInMonth,
+        fullMonthWorkDays: fullMonthWorkDays,
+        requiredWorkDays: requiredWorkDays,
+        startDay: startDay,
+        offSpec: offSpec
+    };
+}
+
+function getEmployeeMonthActivitySummary(empId, month, year) {
+    const mStr = String(parseInt(month, 10));
+    const yStr = String(parseInt(year, 10));
+    let advances = 0, bonuses = 0, deductions = 0, unpaidLeaveDays = 0, paidLeaveDays = 0;
+
+    (window._empTxCache || []).forEach(function(t) {
+        if (String(t.employeeId) === String(empId) && String(parseInt(t.month, 10)) === mStr && String(parseInt(t.year, 10)) === yStr) {
+            const amt = parseFloat(t.amount) || 0;
+            if (t.type === 'سلفة') advances += amt;
+            else if (t.type === 'مكافأة') bonuses += amt;
+            else if (t.type === 'جزاء') deductions += amt;
+        }
+    });
+
+    (window._empLeavesCache || []).forEach(function(l) {
+        if (String(l.employeeId) === String(empId) && String(parseInt(l.month, 10)) === mStr && String(parseInt(l.year, 10)) === yStr) {
+            const d = parseFloat(l.daysCount) || 0;
+            if (l.leaveType === 'بدون أجر' || l.leaveType === 'مرضية بخصم') unpaidLeaveDays += d;
+            else paidLeaveDays += d;
+        }
+    });
+
+    return { advances, bonuses, deductions, unpaidLeaveDays, paidLeaveDays };
 }
 
 function renderEmployeesList() {
@@ -14739,9 +15241,9 @@ function renderEmployeesList() {
     const emps = window._employeesCache || [];
 
     const total = emps.length;
-    const active = emps.filter(function(e) { return e.active !== 'لا'; }).length;
-    const monthly = emps.filter(function(e) { return e.salaryType === 'شهري'; }).length;
-    const hourly = emps.filter(function(e) { return e.salaryType === 'ساعات'; }).length;
+    const active = emps.filter(function(e) { return e.active === 'نعم' || !e.active; }).length;
+    const monthly = emps.filter(function(e) { return (e.active === 'نعم' || !e.active) && e.salaryType === 'شهري'; }).length;
+    const hourly = emps.filter(function(e) { return (e.active === 'نعم' || !e.active) && e.salaryType === 'ساعات'; }).length;
     const setTxt = function(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
     setTxt('emp-stat-total', total);
     setTxt('emp-stat-active', active);
@@ -14753,49 +15255,318 @@ function renderEmployeesList() {
         return;
     }
 
+    const statusFilter = document.getElementById('emp-status-filter')?.value || 'active';
     const q = (document.getElementById('emp-search-input')?.value || '').toLowerCase().trim();
-    let filtered = emps;
-    if (q) {
-        filtered = emps.filter(function(e) {
+    let filtered = emps.filter(function(e) {
+        const isAct = (e.active === 'نعم' || !e.active);
+        if (statusFilter === 'active' && !isAct) return false;
+        if (statusFilter === 'archived' && isAct) return false;
+        if (q) {
             return (e.name || '').toLowerCase().includes(q) || (e.jobTitle || '').toLowerCase().includes(q);
-        });
-    }
+        }
+        return true;
+    });
 
     if (filtered.length === 0) {
-        container.innerHTML = '<div class="text-center py-6 text-slate-400 font-bold">لا توجد نتائج مطابقة</div>';
+        container.innerHTML = '<div class="text-center py-6 text-slate-400 font-bold">لا توجد نتائج مطابقة لهذا الفلتر</div>';
         return;
     }
 
     container.innerHTML = filtered.map(function(emp) {
         const idx = emps.indexOf(emp);
-        const isActive = emp.active !== 'لا';
+        const isActive = emp.active === 'نعم' || !emp.active;
+        const isArchived = emp.active === 'مؤرشف';
         const salaryLabel = emp.salaryType === 'شهري'
             ? (emp.salaryAmount || 0).toFixed(0) + ' ج/شهر'
             : (emp.hourlyRate || 0).toFixed(0) + ' ج/ساعة';
+        const remLeave = getEmployeeRemainingLeave(emp.employeeId);
+        const totalLeave = emp.leaveBalance !== undefined && emp.leaveBalance !== '' ? emp.leaveBalance : 2;
+        const offLabel = emp.weeklyOff || 'الجمعة';
+
         let cleanWa = (emp.whatsapp || '').toString().replace(/\D/g, '');
         if (cleanWa.length === 10 && /^(10|11|12|15)/.test(cleanWa)) cleanWa = '20' + cleanWa;
         else if (cleanWa.length === 11 && /^0(10|11|12|15)/.test(cleanWa)) cleanWa = '2' + cleanWa;
 
-        return '<div class="card-item">' +
-            '<div class="w-12 h-12 rounded-xl ' + (isActive ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-400') + ' flex items-center justify-center flex-shrink-0 text-lg"><i class="fa-solid fa-user-tie"></i></div>' +
-            '<div class="flex-1 min-w-0">' +
-                '<div class="font-black text-slate-800 flex items-center gap-2 flex-wrap">' + esc(emp.name) +
-                    (!isActive ? ' <span class="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">موقوف</span>' : '') +
+        const statusBadge = isArchived
+            ? ' <span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-black">مؤرشف' + (emp.archivedAt ? ' (' + esc(emp.archivedAt) + ')' : '') + '</span>'
+            : (!isActive ? ' <span class="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-black">موقوف</span>' : '');
+
+        return '<div class="card-item flex-col sm:flex-row items-stretch sm:items-center gap-3">' +
+            '<div class="flex items-center gap-3 flex-1 min-w-0">' +
+                '<div class="w-12 h-12 rounded-xl ' + (isActive ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-400') + ' flex items-center justify-center flex-shrink-0 text-lg"><i class="fa-solid fa-user-tie"></i></div>' +
+                '<div class="flex-1 min-w-0">' +
+                    '<div class="font-black text-slate-800 flex items-center gap-1.5 flex-wrap">' + esc(emp.name) + statusBadge + '</div>' +
+                    '<div class="text-xs text-slate-500 font-bold">' + esc(emp.jobTitle || 'بدون وظيفة') + ' • إجازة: <span class="text-indigo-600">' + esc(offLabel) + '</span> • رصيد إجازات الشهر: <span class="text-sky-700">' + remLeave + '/' + totalLeave + ' يوم</span></div>' +
+                    '<div class="text-[10px] text-slate-400 font-mono mt-0.5">' + esc(emp.whatsapp || '—') + ' • محفظة: ' + esc(emp.wallet || '—') + (emp.archiveReason ? ' • سبب الترك: ' + esc(emp.archiveReason) : '') + '</div>' +
                 '</div>' +
-                '<div class="text-xs text-slate-500 font-bold">' + esc(emp.jobTitle || 'بدون وظيفة') + '</div>' +
-                '<div class="text-[10px] text-slate-400 font-mono mt-0.5">' + esc(emp.whatsapp || '—') + ' • محفظة: ' + esc(emp.wallet || '—') + '</div>' +
             '</div>' +
-            '<div class="text-left flex-shrink-0 mr-2">' +
-                '<div class="font-black text-sm ' + (emp.salaryType === 'شهري' ? 'text-emerald-700' : 'text-purple-700') + '">' + salaryLabel + '</div>' +
-                '<div class="text-[10px] text-slate-500 font-bold">' + (emp.salaryType || 'شهري') + '</div>' +
-            '</div>' +
-            '<div class="flex gap-1.5 flex-shrink-0">' +
-                (cleanWa ? '<a href="https://wa.me/' + cleanWa + '" target="_blank" class="w-8 h-8 rounded-lg bg-green-50 text-green-600 hover:bg-green-600 hover:text-white flex items-center justify-center transition-colors text-xs" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>' : '') +
-                '<button onclick="openModal(\'employee\', ' + idx + ')" class="btn-edit text-xs px-2 py-1"><i class="fa-solid fa-pen"></i></button>' +
-                '<button onclick="deleteEmployee(' + idx + ')" class="btn-danger text-xs px-2 py-1"><i class="fa-solid fa-trash"></i></button>' +
+            '<div class="flex items-center justify-between sm:justify-end gap-2 flex-wrap">' +
+                '<div class="text-left mr-1">' +
+                    '<div class="font-black text-sm ' + (emp.salaryType === 'شهري' ? 'text-emerald-700' : 'text-purple-700') + '">' + salaryLabel + '</div>' +
+                    '<div class="text-[10px] text-slate-500 font-bold">' + (emp.salaryType || 'شهري') + '</div>' +
+                '</div>' +
+                '<div class="flex gap-1 flex-wrap">' +
+                    '<button onclick="openEmployeeProfile(' + idx + ')" class="btn-secondary text-[11px] px-2 py-1" title="ملف الموظف والسجل الكامل"><i class="fa-solid fa-id-card"></i> الملف</button>' +
+                    (isActive ? '<button onclick="openModal(\'employee_tx\', \'' + esc(emp.employeeId) + '\')" class="btn-secondary text-[11px] px-2 py-1 text-pink-700 border-pink-200 hover:bg-pink-50" title="سلفة / مكافأة / جزاء"><i class="fa-solid fa-bolt"></i> حركة</button>' : '') +
+                    (isActive ? '<button onclick="openModal(\'employee_leave\', \'' + esc(emp.employeeId) + '\')" class="btn-secondary text-[11px] px-2 py-1 text-sky-700 border-sky-200 hover:bg-sky-50" title="تسجيل إجازة"><i class="fa-solid fa-calendar-xmark"></i> إجازة</button>' : '') +
+                    (cleanWa ? '<a href="https://wa.me/' + cleanWa + '" target="_blank" class="w-8 h-8 rounded-lg bg-green-50 text-green-600 hover:bg-green-600 hover:text-white flex items-center justify-center transition-colors text-xs" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>' : '') +
+                    '<button onclick="openModal(\'employee\', ' + idx + ')" class="btn-edit text-xs px-2 py-1" title="تعديل"><i class="fa-solid fa-pen"></i></button>' +
+                    (isActive
+                        ? '<button onclick="archiveEmployeePrompt(' + idx + ', false)" class="btn-secondary text-xs px-2 py-1 text-amber-700 border-amber-200 hover:bg-amber-50" title="أرشفة / إنهاء خدمة (مع حفظ التاريخ)"><i class="fa-solid fa-box-archive"></i></button>'
+                        : '<button onclick="archiveEmployeePrompt(' + idx + ', true)" class="btn-success text-xs px-2 py-1" title="إعادة تفعيل الموظف"><i class="fa-solid fa-rotate-left"></i></button>') +
+                '</div>' +
             '</div>' +
         '</div>';
     }).join('');
+}
+
+function autoCalcLeaveDays() {
+    const f = document.getElementById('m-elv-from')?.value;
+    const t = document.getElementById('m-elv-to')?.value;
+    const dInput = document.getElementById('m-elv-days');
+    if (!f || !t || !dInput) return;
+    const d1 = new Date(f + 'T00:00:00');
+    const d2 = new Date(t + 'T00:00:00');
+    if (!isNaN(d1.getTime()) && !isNaN(d2.getTime()) && d2 >= d1) {
+        const diff = Math.round((d2 - d1) / 86400000) + 1;
+        dInput.value = diff;
+    }
+}
+
+function archiveEmployeePrompt(idx, isRestore) {
+    const emp = (window._employeesCache || [])[idx];
+    if (!emp) return;
+    if (isRestore) {
+        showConfirm('إعادة تفعيل الموظف', 'هل تريد إعادة تفعيل "' + emp.name + '" وإرجاعه للقائمة النشطة وتفعيل حجز راتبه؟', function() {
+            const url = (config.booking && config.booking.scriptURL) || '';
+            const fd = new FormData();
+            fd.append('action', 'archiveEmployee');
+            fd.append('adminKey', getAuthKey());
+            fd.append('rowIndex', emp.__rowIndex);
+            fd.append('restore', 'true');
+            sendInBackground(url, fd, {
+                successMsg: 'تم إعادة تفعيل ' + emp.name + ' ✓',
+                onSuccess: () => { renderEmployeesSection(); loadAllSystemData('hard'); }
+            });
+        });
+    } else {
+        const reason = prompt('سبب إنهاء الخدمة / الأرشفة للموظف "' + emp.name + '" (اختياري):', 'ترك العمل') || '';
+        const url = (config.booking && config.booking.scriptURL) || '';
+        const fd = new FormData();
+        fd.append('action', 'archiveEmployee');
+        fd.append('adminKey', getAuthKey());
+        fd.append('rowIndex', emp.__rowIndex);
+        fd.append('restore', 'false');
+        fd.append('reason', reason);
+        sendInBackground(url, fd, {
+            successMsg: 'تم نقل ' + emp.name + ' للأرشيف وإيقاف حجز راتبه ✓',
+            onSuccess: () => { renderEmployeesSection(); loadAllSystemData('hard'); }
+        });
+    }
+}
+
+function renderEmployeeTxList() {
+    const container = document.getElementById('emp-tx-list');
+    const sumEl = document.getElementById('emp-tx-summary');
+    if (!container) return;
+
+    const empSel = document.getElementById('emp-tx-filter-emp');
+    if (empSel) {
+        const prev = empSel.value || 'all';
+        empSel.innerHTML = '<option value="all">كل الموظفين</option>' +
+            (window._employeesCache || []).map(function(e) { return '<option value="' + esc(e.employeeId) + '">' + esc(e.name) + '</option>'; }).join('');
+        empSel.value = prev;
+    }
+
+    const fEmp = empSel ? empSel.value : 'all';
+    const fType = document.getElementById('emp-tx-filter-type')?.value || 'all';
+    const list = (window._empTxCache || []).filter(function(t) {
+        if (fEmp !== 'all' && String(t.employeeId) !== fEmp) return false;
+        if (fType !== 'all' && t.type !== fType) return false;
+        return true;
+    });
+
+    if (sumEl) {
+        let sAdv = 0, sBon = 0, sDed = 0;
+        list.forEach(function(t) {
+            const a = parseFloat(t.amount) || 0;
+            if (t.type === 'سلفة') sAdv += a;
+            else if (t.type === 'مكافأة') sBon += a;
+            else if (t.type === 'جزاء') sDed += a;
+        });
+        sumEl.innerHTML =
+            '<div class="bg-amber-50 border-2 border-amber-100 rounded-2xl p-3 text-center"><div class="text-[11px] font-bold text-amber-600">إجمالي السلف</div><div class="text-lg font-black text-amber-800" dir="ltr">' + sAdv.toFixed(0) + ' ج</div></div>' +
+            '<div class="bg-emerald-50 border-2 border-emerald-100 rounded-2xl p-3 text-center"><div class="text-[11px] font-bold text-emerald-600">إجمالي المكافآت</div><div class="text-lg font-black text-emerald-800" dir="ltr">+' + sBon.toFixed(0) + ' ج</div></div>' +
+            '<div class="bg-rose-50 border-2 border-rose-100 rounded-2xl p-3 text-center"><div class="text-[11px] font-bold text-rose-600">إجمالي الجزاءات</div><div class="text-lg font-black text-rose-800" dir="ltr">-' + sDed.toFixed(0) + ' ج</div></div>';
+    }
+
+    if (!list.length) {
+        container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold"><i class="fa-solid fa-bolt text-3xl mb-2 opacity-30"></i><p>لا توجد سلف أو مكافآت أو جزاءات مسجلة بعد</p></div>';
+        return;
+    }
+
+    container.innerHTML = list.map(function(t) {
+        const badgeCls = t.type === 'مكافأة' ? 'bg-emerald-100 text-emerald-700' : (t.type === 'جزاء' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700');
+        const sign = t.type === 'مكافأة' ? '+' : '-';
+        return '<div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-xs">' +
+            '<div class="flex-1 min-w-0">' +
+                '<div class="font-black text-slate-800 flex items-center gap-2 flex-wrap">' +
+                    '<span>' + esc(t.employeeName) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black ' + badgeCls + '">' + esc(t.type) + '</span>' +
+                    '<span class="text-[10px] text-slate-400 font-mono">' + esc(t.date) + '</span>' +
+                '</div>' +
+                '<div class="text-[11px] text-slate-600 font-bold mt-1">' + esc(t.reason || 'بدون سبب مسجل') + '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 flex-shrink-0">' +
+                '<span class="font-black text-sm ' + (t.type === 'مكافأة' ? 'text-emerald-700' : 'text-rose-700') + '" dir="ltr">' + sign + (parseFloat(t.amount) || 0).toFixed(0) + ' ج</span>' +
+                '<button onclick="deleteEmployeeTx(' + t.__rowIndex + ')" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 flex items-center justify-center" title="حذف"><i class="fa-solid fa-trash text-[10px]"></i></button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function deleteEmployeeTx(rowIndex) {
+    showConfirm('حذف حركة', 'هل تريد حذف هذه الحركة من سجل الموظف؟', function() {
+        const url = (config.booking && config.booking.scriptURL) || '';
+        const fd = new FormData();
+        fd.append('action', 'deleteEmployeeTransaction');
+        fd.append('adminKey', getAuthKey());
+        fd.append('rowIndex', rowIndex);
+        sendInBackground(url, fd, {
+            successMsg: 'تم حذف الحركة ✓',
+            onSuccess: () => { renderEmployeesSection(); loadAllSystemData('hard'); }
+        });
+    }, true);
+}
+
+function renderEmployeeLeavesList() {
+    const container = document.getElementById('emp-leaves-list');
+    if (!container) return;
+
+    const empSel = document.getElementById('emp-leave-filter-emp');
+    if (empSel) {
+        const prev = empSel.value || 'all';
+        empSel.innerHTML = '<option value="all">كل الموظفين</option>' +
+            (window._employeesCache || []).map(function(e) { return '<option value="' + esc(e.employeeId) + '">' + esc(e.name) + '</option>'; }).join('');
+        empSel.value = prev;
+    }
+
+    const fEmp = empSel ? empSel.value : 'all';
+    const fType = document.getElementById('emp-leave-filter-type')?.value || 'all';
+    const list = (window._empLeavesCache || []).filter(function(l) {
+        if (fEmp !== 'all' && String(l.employeeId) !== fEmp) return false;
+        if (fType !== 'all' && l.leaveType !== fType) return false;
+        return true;
+    });
+
+    if (!list.length) {
+        container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold"><i class="fa-solid fa-calendar-xmark text-3xl mb-2 opacity-30"></i><p>لا توجد إجازات مسجلة بعد</p></div>';
+        return;
+    }
+
+    container.innerHTML = list.map(function(l) {
+        const isDeducted = (l.leaveType === 'بدون أجر' || l.leaveType === 'مرضية بخصم');
+        const badgeCls = isDeducted ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700';
+        return '<div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-xs">' +
+            '<div class="flex-1 min-w-0">' +
+                '<div class="font-black text-slate-800 flex items-center gap-2 flex-wrap">' +
+                    '<span>' + esc(l.employeeName) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black ' + badgeCls + '">' + esc(l.leaveType) + '</span>' +
+                    '<span class="text-[10px] text-slate-500 font-mono">' + esc(l.fromDate) + (l.toDate && l.toDate !== l.fromDate ? ' ← ' + esc(l.toDate) : '') + '</span>' +
+                '</div>' +
+                '<div class="text-[11px] text-slate-600 font-bold mt-1">' + esc(l.reason || 'بدون ملاحظة') + '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 flex-shrink-0">' +
+                '<span class="font-black text-sm ' + (isDeducted ? 'text-rose-700' : 'text-sky-700') + '">' + (parseFloat(l.daysCount) || 1) + ' يوم</span>' +
+                '<button onclick="deleteEmployeeLeave(' + l.__rowIndex + ')" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 flex items-center justify-center" title="حذف"><i class="fa-solid fa-trash text-[10px]"></i></button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function deleteEmployeeLeave(rowIndex) {
+    showConfirm('حذف إجازة', 'هل تريد حذف سجل الإجازة هذا؟', function() {
+        const url = (config.booking && config.booking.scriptURL) || '';
+        const fd = new FormData();
+        fd.append('action', 'deleteEmployeeLeave');
+        fd.append('adminKey', getAuthKey());
+        fd.append('rowIndex', rowIndex);
+        sendInBackground(url, fd, {
+            successMsg: 'تم حذف الإجازة ✓',
+            onSuccess: () => { renderEmployeesSection(); loadAllSystemData('hard'); }
+        });
+    }, true);
+}
+
+function openEmployeeProfile(idx) {
+    const emp = (window._employeesCache || [])[idx];
+    if (!emp) return;
+    const overlay = document.getElementById('modal-overlay');
+    const title = document.getElementById('modal-title');
+    const body = document.getElementById('modal-body');
+    const saveBtn = document.getElementById('modal-save-btn');
+    if (!overlay || !title || !body) return;
+
+    const nowDate = new Date();
+    const curM = nowDate.getMonth() + 1;
+    const curY = nowDate.getFullYear();
+    const totalLeave = emp.leaveBalance !== undefined && emp.leaveBalance !== '' ? (parseFloat(emp.leaveBalance) || 0) : 2;
+    const usedLeave = getEmployeeUsedPaidLeave(emp.employeeId, curM, curY);
+    const remLeave = Math.max(0, totalLeave - usedLeave);
+    const txs = (window._empTxCache || []).filter(t => String(t.employeeId) === String(emp.employeeId));
+    const lvs = (window._empLeavesCache || []).filter(l => String(l.employeeId) === String(emp.employeeId));
+    const sals = (window._salariesCache || []).filter(s => String(s.employeeId) === String(emp.employeeId));
+
+    title.innerHTML = '<span class="text-orange-700"><i class="fa-solid fa-id-card"></i> ملف الموظف: ' + esc(emp.name) + '</span>';
+    if (saveBtn) saveBtn.classList.add('hidden');
+
+    body.innerHTML = `
+    <div class="space-y-4 text-xs">
+        <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-bold">
+            <div><div class="text-[10px] text-slate-500">الوظيفة</div><div class="text-slate-800 font-black">${esc(emp.jobTitle || '—')}</div></div>
+            <div><div class="text-[10px] text-slate-500">الإجازة الأسبوعية</div><div class="text-indigo-700 font-black">${esc(emp.weeklyOff || 'الجمعة')}</div></div>
+            <div><div class="text-[10px] text-slate-500">رصيد إجازات الشهر (${curM}/${curY})</div><div class="text-sky-700 font-black">متبقي ${remLeave} من ${totalLeave} يوم</div></div>
+            <div><div class="text-[10px] text-slate-500">الراتب</div><div class="text-emerald-700 font-black">${emp.salaryType === 'شهري' ? (emp.salaryAmount || 0) + ' ج/شهر' : (emp.hourlyRate || 0) + ' ج/ساعة'}</div></div>
+        </div>
+
+        <div class="flex gap-2 flex-wrap">
+            <button onclick="openModal('employee_tx', '${esc(emp.employeeId)}')" class="btn-secondary text-xs text-pink-700 border-pink-200"><i class="fa-solid fa-bolt"></i> + سلفة / مكافأة / جزاء</button>
+            <button onclick="openModal('employee_leave', '${esc(emp.employeeId)}')" class="btn-secondary text-xs text-sky-700 border-sky-200"><i class="fa-solid fa-calendar-plus"></i> + تسجيل إجازة</button>
+            <button onclick="openModal('employee', ${idx})" class="btn-edit text-xs"><i class="fa-solid fa-pen"></i> تعديل البيانات</button>
+        </div>
+
+        <div>
+            <h4 class="font-black text-slate-700 mb-2"><i class="fa-solid fa-bolt text-pink-500 ml-1"></i> السلف والمكافآت والجزاءات (${txs.length})</h4>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                ${txs.length ? txs.map(t => `<div class="flex justify-between items-center p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div><span class="font-black">${esc(t.type)}</span> <span class="text-slate-400 font-mono text-[10px]">${esc(t.date)}</span><div class="text-[11px] text-slate-600">${esc(t.reason || '—')}</div></div>
+                    <span class="font-black ${t.type === 'مكافأة' ? 'text-emerald-700' : 'text-rose-700'}" dir="ltr">${t.type === 'مكافأة' ? '+' : '-'}${t.amount} ج</span>
+                </div>`).join('') : '<div class="text-slate-400 font-bold text-center py-2">لا توجد حركات مسجلة</div>'}
+            </div>
+        </div>
+
+        <div>
+            <h4 class="font-black text-slate-700 mb-2"><i class="fa-solid fa-calendar-xmark text-sky-500 ml-1"></i> سجل الإجازات (${lvs.length})</h4>
+            <div class="space-y-1.5 max-h-36 overflow-y-auto">
+                ${lvs.length ? lvs.map(l => `<div class="flex justify-between items-center p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div><span class="font-black">${esc(l.leaveType)}</span> <span class="text-slate-400 font-mono text-[10px]">${esc(l.fromDate)}</span><div class="text-[11px] text-slate-600">${esc(l.reason || '—')}</div></div>
+                    <span class="font-black text-sky-700">${l.daysCount} يوم</span>
+                </div>`).join('') : '<div class="text-slate-400 font-bold text-center py-2">لا توجد إجازات مسجلة</div>'}
+            </div>
+        </div>
+
+        <div>
+            <h4 class="font-black text-slate-700 mb-2"><i class="fa-solid fa-money-check-dollar text-indigo-500 ml-1"></i> سجل الرواتب (${sals.length})</h4>
+            <div class="space-y-1.5 max-h-36 overflow-y-auto">
+                ${sals.length ? sals.map(s => `<div class="flex justify-between items-center p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div><span class="font-black">شهر ${s.month}/${s.year}</span> • ${s.workDays} يوم • <span class="text-indigo-700">${esc(s.status || 'معلق')}</span></div>
+                    <span class="font-black text-indigo-800" dir="ltr">الصافي: ${(s.netSalary || 0).toFixed(0)} ج</span>
+                </div>`).join('') : '<div class="text-slate-400 font-bold text-center py-2">لا توجد سجلات رواتب</div>'}
+            </div>
+        </div>
+    </div>`;
+
+    overlay.classList.add('active');
 }
 
 function deleteEmployee(idx) {
@@ -14840,6 +15611,24 @@ function renderPayrollList() {
     if (monthFilt !== 'all') list = list.filter(function(s) { return String(s.month) === monthFilt; });
     if (yearFilt !== 'all') list = list.filter(function(s) { return String(s.year) === yearFilt; });
 
+    // شريط ملخص الرواتب للفترة المعروضة
+    const sumBar = document.getElementById('payroll-summary-bar');
+    if (sumBar) {
+        let sumNet = 0, sumPaid = 0, sumRem = 0;
+        list.forEach(function(s) {
+            const n = parseFloat(s.netSalary) || 0;
+            const p = parseFloat(s.paidAmount) || 0;
+            sumNet += n;
+            sumPaid += p;
+            sumRem += Math.max(0, n - p);
+        });
+        sumBar.innerHTML =
+            '<div class="bg-white rounded-2xl border-2 border-slate-100 p-3 text-center"><div class="text-[11px] font-bold text-slate-400">عدد السجلات</div><div class="text-lg font-black text-slate-800">' + list.length + '</div></div>' +
+            '<div class="bg-indigo-50 rounded-2xl border-2 border-indigo-100 p-3 text-center"><div class="text-[11px] font-bold text-indigo-600">إجمالي الصافي</div><div class="text-lg font-black text-indigo-800" dir="ltr">' + sumNet.toFixed(0) + ' ج</div></div>' +
+            '<div class="bg-emerald-50 rounded-2xl border-2 border-emerald-100 p-3 text-center"><div class="text-[11px] font-bold text-emerald-600">إجمالي المدفوع</div><div class="text-lg font-black text-emerald-800" dir="ltr">' + sumPaid.toFixed(0) + ' ج</div></div>' +
+            '<div class="bg-amber-50 rounded-2xl border-2 border-amber-100 p-3 text-center"><div class="text-[11px] font-bold text-amber-600">إجمالي المتبقي</div><div class="text-lg font-black text-amber-800" dir="ltr">' + sumRem.toFixed(0) + ' ج</div></div>';
+    }
+
     if (list.length === 0) {
         container.innerHTML = '<div class="text-center py-8 text-slate-400 font-bold"><i class="fa-solid fa-money-check-dollar text-4xl mb-2 opacity-30"></i><p>لا توجد سجلات رواتب</p></div>';
         return;
@@ -14855,16 +15644,17 @@ function renderPayrollList() {
 
     container.innerHTML = list.map(function(sal) {
         const idx = window._salariesCache.indexOf(sal);
-        const remaining = (sal.netSalary || 0) - (sal.paidAmount || 0);
-        const isPaid = sal.status === 'مدفوع';
-        const statusColor = isPaid ? 'bg-emerald-50 text-emerald-700' : (remaining > 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600');
+        const remaining = Math.max(0, (sal.netSalary || 0) - (sal.paidAmount || 0));
+        const isPaid = sal.status === 'مدفوع' || (sal.netSalary > 0 && remaining <= 0.01);
+        const statusColor = isPaid ? 'bg-emerald-50 text-emerald-700' : (sal.paidAmount > 0 ? 'bg-sky-50 text-sky-700' : (remaining > 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'));
+        const daysBadge = (sal.workDays !== undefined && sal.workDays !== '') ? (' • <span class="text-indigo-600">' + sal.workDays + ' يوم/ساعة</span>') : '';
         return '<div class="card-item flex-col items-stretch gap-2">' +
             '<div class="flex items-center justify-between flex-wrap gap-2">' +
                 '<div class="flex items-center gap-2">' +
                     '<div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-file-invoice-dollar"></i></div>' +
                     '<div>' +
                         '<div class="font-black text-slate-800">' + esc(sal.employeeName) + '</div>' +
-                        '<div class="text-[11px] text-slate-500 font-bold">' + (monthNames[parseInt(sal.month)] || '') + ' ' + sal.year + '</div>' +
+                        '<div class="text-[11px] text-slate-500 font-bold">' + (monthNames[parseInt(sal.month)] || '') + ' ' + sal.year + daysBadge + '</div>' +
                     '</div>' +
                 '</div>' +
                 '<span class="px-2 py-1 rounded-lg text-xs font-black ' + statusColor + '">' + (sal.status || 'معلق') + '</span>' +
@@ -14874,13 +15664,14 @@ function renderPayrollList() {
                 '<div><div class="text-emerald-500 text-[9px]">مكافآت</div><div class="text-emerald-700" dir="ltr">+' + (sal.bonuses || 0).toFixed(0) + '</div></div>' +
                 '<div><div class="text-amber-500 text-[9px]">السلفيات</div><div class="text-amber-700" dir="ltr">-' + (sal.advances || 0).toFixed(0) + '</div></div>' +
                 '<div><div class="text-rose-500 text-[9px]">الجزاءات</div><div class="text-rose-700" dir="ltr">-' + (sal.deductions || 0).toFixed(0) + '</div></div>' +
-                '<div><div class="text-indigo-500 text-[9px]">الصافي</div><div class="text-indigo-700" dir="ltr">' + (sal.netSalary || 0).toFixed(0) + '</div></div>' +
-                '<div><div class="text-slate-500 text-[9px]">المتبقي</div><div class="text-slate-800" dir="ltr">' + remaining.toFixed(0) + '</div></div>' +
+                '<div><div class="text-indigo-500 text-[9px]">الصافي</div><div class="text-indigo-700 font-black" dir="ltr">' + (sal.netSalary || 0).toFixed(0) + '</div></div>' +
+                '<div><div class="text-slate-500 text-[9px]">المتبقي</div><div class="text-slate-800 font-black" dir="ltr">' + remaining.toFixed(0) + '</div></div>' +
             '</div>' +
             '<div class="flex gap-1.5 justify-end flex-wrap">' +
                 '<button onclick="printEmployeeSalaryRecord(' + idx + ')" class="btn-secondary text-xs px-2 py-1"><i class="fa-solid fa-print"></i> طباعة</button>' +
                 '<button onclick="openModal(\'employee_salary\', ' + idx + ')" class="btn-edit text-xs px-2 py-1"><i class="fa-solid fa-pen"></i> تعديل</button>' +
                 (remaining > 0.01 ? '<button onclick="openModal(\'pay_employee_salary\', ' + idx + ')" class="btn-success text-xs px-2 py-1"><i class="fa-solid fa-money-bill-transfer"></i> صرف</button>' : '') +
+                '<button onclick="deleteEmployeeSalary(' + idx + ')" class="btn-danger text-xs px-2 py-1" title="حذف سجل الراتب"><i class="fa-solid fa-trash"></i></button>' +
             '</div>' +
         '</div>';
     }).join('');
@@ -14900,29 +15691,213 @@ function toggleEmpSalaryFields() {
     }
 }
 
+function getSelectedSalaryEmployeeMeta() {
+    const empId = (document.getElementById('m-sal-employee-id')?.value || document.getElementById('m-sal-employee')?.value || '').trim();
+    const sel = document.getElementById('m-sal-employee');
+    const opt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+    const empObj = (window._employeesCache || []).find(function(e) { return String(e.employeeId) === empId; });
+    if (empObj) {
+        return {
+            employeeId: empObj.employeeId,
+            name: empObj.name || '',
+            salaryType: empObj.salaryType || 'شهري',
+            salaryAmount: parseFloat(empObj.salaryAmount) || 0,
+            hourlyRate: parseFloat(empObj.hourlyRate) || 0,
+            weeklyOff: empObj.weeklyOff || 'الجمعة',
+            createdAt: empObj.createdAt || ''
+        };
+    }
+    if (opt && opt.value) {
+        return {
+            employeeId: opt.value,
+            name: opt.getAttribute('data-name') || '',
+            salaryType: opt.getAttribute('data-type') || 'شهري',
+            salaryAmount: parseFloat(opt.getAttribute('data-amount')) || 0,
+            hourlyRate: parseFloat(opt.getAttribute('data-hourly')) || 0,
+            weeklyOff: 'الجمعة'
+        };
+    }
+    return null;
+}
+
 function onSalaryEmployeeChange() {
     const sel = document.getElementById('m-sal-employee');
     if (!sel || sel.selectedIndex < 0) return;
     const opt = sel.options[sel.selectedIndex];
     if (!opt || !opt.value) return;
 
-    const empId = opt.value;
-    const empName = opt.getAttribute('data-name') || '';
-    const empType = opt.getAttribute('data-type') || 'شهري';
-    const empAmount = parseFloat(opt.getAttribute('data-amount')) || 0;
-    const empHourly = parseFloat(opt.getAttribute('data-hourly')) || 0;
-
     const idHidden = document.getElementById('m-sal-employee-id');
     const nameHidden = document.getElementById('m-sal-employee-name');
-    if (idHidden) idHidden.value = empId;
-    if (nameHidden) nameHidden.value = empName;
+    if (idHidden) idHidden.value = opt.value;
+    if (nameHidden) nameHidden.value = opt.getAttribute('data-name') || '';
 
-    const basicInput = document.getElementById('m-sal-basic');
-    if (basicInput && !basicInput.value) {
-        basicInput.value = empType === 'ساعات'
-            ? (empHourly > 0 ? (empHourly * 8).toFixed(0) : '')
-            : (empAmount > 0 ? empAmount.toFixed(0) : '');
+    // سحب تلقائي لأيام العمل المطلوبة + الإجازات بدون أجر + السلف والمكافآت والجزاءات المسجلة خلال الشهر
+    const meta = getSelectedSalaryEmployeeMeta();
+    const monthVal = parseInt(document.getElementById('m-sal-month')?.value, 10) || (new Date().getMonth() + 1);
+    const yearVal = parseInt(document.getElementById('m-sal-year')?.value, 10) || (new Date().getFullYear());
+    if (meta) {
+        const act = getEmployeeMonthActivitySummary(meta.employeeId, monthVal, yearVal);
+        const workInput = document.getElementById('m-sal-workdays');
+        const bonInput = document.getElementById('m-sal-bonuses');
+        const advInput = document.getElementById('m-sal-advances');
+        const dedInput = document.getElementById('m-sal-deductions');
+        if (meta.salaryType !== 'ساعات' && workInput) {
+            const cal = calcEmployeeMonthWorkDays(yearVal, monthVal, meta.weeklyOff, meta.createdAt);
+            workInput.value = Math.max(0, cal.requiredWorkDays - act.unpaidLeaveDays);
+        }
+        if (bonInput) bonInput.value = act.bonuses || 0;
+        if (advInput) advInput.value = act.advances || 0;
+        if (dedInput) dedInput.value = act.deductions || 0;
     }
+
+    recalcEmployeeSalaryModal(true);
+}
+
+function recalcEmployeeSalaryModal(recalcBasicFromWorkDays) {
+    const meta = getSelectedSalaryEmployeeMeta();
+    const workInput = document.getElementById('m-sal-workdays');
+    const workLabel = document.getElementById('m-sal-workdays-label');
+    const basicInput = document.getElementById('m-sal-basic');
+    const bonusesInput = document.getElementById('m-sal-bonuses');
+    const advancesInput = document.getElementById('m-sal-advances');
+    const deductionsInput = document.getElementById('m-sal-deductions');
+    const netInput = document.getElementById('m-sal-net');
+    const hintEl = document.getElementById('m-sal-formula-hint');
+    const metaEl = document.getElementById('m-sal-emp-meta');
+    const basisSel = document.getElementById('m-sal-basis');
+    const monthVal = parseInt(document.getElementById('m-sal-month')?.value, 10) || (new Date().getMonth() + 1);
+    const yearVal = parseInt(document.getElementById('m-sal-year')?.value, 10) || (new Date().getFullYear());
+
+    if (!basicInput || !netInput) return;
+
+    const workUnits = Math.max(0, parseFloat(workInput?.value) || 0);
+    const cal = calcEmployeeMonthWorkDays(yearVal, monthVal, meta ? meta.weeklyOff : 'الجمعة', meta ? meta.createdAt : '');
+    const basisMode = basisSel ? basisSel.value : 'workdays';
+    const basisDays = basisMode === '30' ? 30 : (basisMode === 'month' ? cal.daysInMonth : cal.fullMonthWorkDays);
+
+    if (meta) {
+        const isHourly = meta.salaryType === 'ساعات';
+        const act = getEmployeeMonthActivitySummary(meta.employeeId, monthVal, yearVal);
+        if (workLabel) workLabel.textContent = isHourly ? 'ساعات العمل' : 'أيام العمل المستحقة';
+        if (metaEl) {
+            metaEl.classList.remove('hidden');
+            if (isHourly) {
+                metaEl.textContent = 'نظام الحساب: بالساعة • سعر الساعة: ' + meta.hourlyRate.toFixed(2) + ' ج.م';
+            } else {
+                const daily = basisDays > 0 ? (meta.salaryAmount / basisDays) : 0;
+                const leaveNote = act.unpaidLeaveDays > 0 ? (' • إجازة بدون أجر: ' + act.unpaidLeaveDays + ' يوم') : (act.paidLeaveDays > 0 ? (' • إجازة من الرصيد: ' + act.paidLeaveDays + ' يوم') : '');
+                metaEl.textContent = 'الشهر: ' + cal.daysInMonth + ' يوم • إجازة (' + cal.offSpec + '): ' + cal.offCount + ' يوم • أيام العمل المطلوبة: ' + cal.requiredWorkDays + ' يوم • قيمة اليوم: ' + daily.toFixed(2) + ' ج' + leaveNote;
+            }
+        }
+        if (recalcBasicFromWorkDays) {
+            if (isHourly && meta.hourlyRate > 0) {
+                basicInput.value = (meta.hourlyRate * workUnits).toFixed(2);
+            } else if (!isHourly && meta.salaryAmount > 0) {
+                const prorated = (meta.salaryAmount / basisDays) * workUnits;
+                basicInput.value = prorated.toFixed(2);
+            }
+        }
+    } else if (metaEl) {
+        metaEl.classList.add('hidden');
+    }
+
+    const basic = parseFloat(basicInput.value) || 0;
+    const bonuses = parseFloat(bonusesInput?.value) || 0;
+    const advances = parseFloat(advancesInput?.value) || 0;
+    const deductions = parseFloat(deductionsInput?.value) || 0;
+    const net = basic + bonuses - advances - deductions;
+
+    netInput.value = net.toFixed(2);
+    netInput.className = 'w-32 text-center font-black text-lg bg-white border-2 rounded-xl py-1 px-2 outline-none ' +
+        (net < 0 ? 'text-rose-700 border-rose-300' : 'text-indigo-800 border-indigo-300');
+
+    if (hintEl) {
+        hintEl.textContent = basic.toFixed(0) + ' أساسي + ' + bonuses.toFixed(0) + ' مكافآت − ' + advances.toFixed(0) + ' سلف − ' + deductions.toFixed(0) + ' جزاءات';
+    }
+}
+
+function deleteEmployeeSalary(salIndex) {
+    const sal = (window._salariesCache || [])[salIndex];
+    if (!sal || !sal.__rowIndex) { showToast('تعذر تحديد السجل', 'error'); return; }
+    showConfirm('حذف سجل راتب', 'هل أنت متأكد من حذف سجل راتب "' + sal.employeeName + '"؟', () => {
+        const url = (config.booking && config.booking.scriptURL) || '';
+        window._salariesCache.splice(salIndex, 1);
+        renderPayrollList();
+        const fd = new FormData();
+        fd.append('action', 'deleteEmployeeSalary');
+        fd.append('adminKey', getAuthKey());
+        fd.append('rowIndex', sal.__rowIndex);
+        sendInBackground(url, fd, {
+            successMsg: 'تم حذف سجل الراتب ✓',
+            isFinancial: true,
+            onSuccess: () => renderEmployeesSection(),
+            onFail: () => { showToast('تعذر الحذف، جاري المزامنة...', 'error'); renderEmployeesSection(); }
+        });
+    }, true);
+}
+
+function generateMonthlySalariesForAll() {
+    const emps = (window._employeesCache || []).filter(function(e) { return (e.active === 'نعم' || !e.active) && e.salaryType !== 'ساعات' && (parseFloat(e.salaryAmount) || 0) > 0; });
+    if (!emps.length) { showToast('لا يوجد موظفون نشطون براتب شهري محدد', 'warn'); return; }
+
+    const today = new Date();
+    const monthFilt = document.getElementById('payroll-filter-month')?.value;
+    const yearFilt = document.getElementById('payroll-filter-year')?.value;
+    const targetMonth = (monthFilt && monthFilt !== 'all') ? parseInt(monthFilt, 10) : (today.getMonth() + 1);
+    const targetYear = (yearFilt && yearFilt !== 'all') ? parseInt(yearFilt, 10) : today.getFullYear();
+
+    const existingSet = new Set(
+        (window._salariesCache || [])
+            .filter(function(s) { return parseInt(s.month, 10) === targetMonth && parseInt(s.year, 10) === targetYear; })
+            .map(function(s) { return String(s.employeeId); })
+    );
+
+    const toCreate = emps.filter(function(e) { return !existingSet.has(String(e.employeeId)); });
+    if (!toCreate.length) {
+        showToast('كل الموظفين النشطين لديهم سجلات رواتب بالفعل لهذا الشهر ✓', 'info');
+        return;
+    }
+
+    const monthNames = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    showConfirm(
+        'توليد رواتب شهر ' + (monthNames[targetMonth] || targetMonth) + ' ' + targetYear,
+        'سيتم إنشاء ' + toCreate.length + ' سجل راتب للموظفين النشطين (30 يوم عمل، بالراتب الأساسي المسجل لكل موظف). هل تريد المتابعة؟',
+        async () => {
+            const url = (config.booking && config.booking.scriptURL) || '';
+            showToast('جاري إنشاء ' + toCreate.length + ' سجل راتب...', 'info');
+            for (let i = 0; i < toCreate.length; i++) {
+                const emp = toCreate[i];
+                const cal = calcEmployeeMonthWorkDays(targetYear, targetMonth, emp.weeklyOff || 'الجمعة', emp.createdAt || '');
+                const act = getEmployeeMonthActivitySummary(emp.employeeId, targetMonth, targetYear);
+                const effWorkDays = Math.max(0, cal.requiredWorkDays - act.unpaidLeaveDays);
+                const fullSal = parseFloat(emp.salaryAmount) || 0;
+                const effBasic = cal.fullMonthWorkDays > 0 ? ((fullSal / cal.fullMonthWorkDays) * effWorkDays) : fullSal;
+
+                const fd = new FormData();
+                fd.append('action', 'saveEmployeeSalary');
+                fd.append('adminKey', getAuthKey());
+                fd.append('rowIndex', -1);
+                fd.append('employeeId', emp.employeeId);
+                fd.append('employeeName', emp.name);
+                fd.append('month', targetMonth);
+                fd.append('year', targetYear);
+                fd.append('workDays', effWorkDays);
+                fd.append('basicSalary', effBasic.toFixed(2));
+                fd.append('bonuses', act.bonuses || 0);
+                fd.append('deductions', act.deductions || 0);
+                fd.append('advances', act.advances || 0);
+                fd.append('notes', 'توليد تلقائي (' + effWorkDays + '/' + cal.requiredWorkDays + ' يوم عمل)');
+                try {
+                    await fetch(url, { method: 'POST', body: fd });
+                } catch (err) {
+                    console.error('bulk salary create err:', err);
+                }
+            }
+            showToast('تم توليد ' + toCreate.length + ' سجل راتب بنجاح ✓');
+            await renderEmployeesSection();
+            if (typeof loadAllSystemData === 'function') loadAllSystemData('hard');
+        }
+    );
 }
 
 function updatePayActionUI() {
