@@ -1490,7 +1490,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         <div id="sidebarOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:90;"></div>
         
         <div id="welcomeSection" class="welcome-section">
-          <h1 class="welcome-title">مرحباً، <span id="welcomeName" style="color: var(--primary);">الطالب</span> 👋</h1>
+          <h1 class="welcome-title">مرحباً، <span id="welcomeName" style="color: var(--primary);">الطالب</span></h1>
           <p class="motivational-message" id="motivationalMessage"></p>
           
           <!-- Live Lesson Zoom Banner -->
@@ -2993,7 +2993,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 <div style="background: #fee2e2; color: #991b1b; padding: 15px; border-radius: 8px; margin-top: 15px; font-weight: bold; border: 1px solid #f87171; text-align: right; line-height: 1.6;">
                     <i class="fas fa-exclamation-triangle" style="font-size: 1.2rem; margin-bottom: 5px;"></i><br>
                     يا ${firstName}، أنت خارج تشكيلة الأبطال حالياً لأن نسبة قوتك (${data.myStats.percentage}%) أقل من المطلوب!<br>
-                    <span style="font-size: 0.95rem; font-weight: normal;">شد حيلك وخلص المهام المتأخرة عشان ترفع نسبتك لـ 50% أو أكتر وتنزل الملعب مع الفرسان. إحنا واثقين فيك! 💪</span>
+                    <span style="font-size: 0.95rem; font-weight: normal;">أكمل مهامك المتأخرة لرفع نسبتك فوق 50% والدخول في قائمة المتفوقين.</span>
                 </div>`;
             } else {
                 let titleMsg = "أنت الآن من أبطال الدوري!";
@@ -3004,7 +3004,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 html += `
                 <div style="background: #f0fdf4; color: #166534; padding: 15px; border-radius: 8px; margin-top: 15px; font-weight: bold; border: 1px solid #bbf7d0; text-align: right; line-height: 1.6;">
                     <i class="fas fa-fire" style="font-size: 1.2rem; color: #f59e0b; margin-bottom: 5px;"></i> أداء ممتاز يا ${firstName}!<br>
-                    ${titleMsg} قوة أدائك (${data.myStats.percentage}%) مكنتك من التواجد في التشكيلة الأساسية، استمر عشان توصل لأعلى الألقاب! 🚀
+                    ${titleMsg} قوة أدائك (${data.myStats.percentage}%) مكنتك من التواجد في التشكيلة الأساسية، استمر في نفس المستوى للحفاظ على تقدمك.
                 </div>`;
             }
 
@@ -3039,9 +3039,9 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             
             let encouragement = "واصل يا بطل! يمكنك تحقيق المزيد.";
             if (percent === 100 && totalTasks > 0) {
-                encouragement = "أنت خارق! لقد أكملت جميع مهامك الأسبوعية بالكامل. 🌟";
+                encouragement = "ممتاز! أكملت جميع مهامك الأسبوعية بالكامل.";
             } else if (percent >= 75) {
-                encouragement = "إنجاز رائع! اقتربت من إنهاء جميع المهام الأسبوعية. 🔥";
+                encouragement = "أداء رائع، اقتربت من إنهاء جميع المهام الأسبوعية.";
             } else if (percent >= 50) {
                 encouragement = "مجهود ممتاز! لقد قطعت نصف الطريق.";
             }
@@ -4149,7 +4149,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         google.script.run.withSuccessHandler(res => {
             if(res.success) {
                 if(res.message) showNotify('warning', res.message);
-                else showNotify('success', 'عاش يا بطل! تم حفظ درجتك بنجاح 🚀');
+                else showNotify('success', 'تم حفظ درجتك بنجاح.');
                 showSection('exams'); 
             } else showNotify('error', res.error || 'حدث خطأ أثناء حفظ الدرجة');
         }).saveIkhtibaratGradeCustom(studentCode, examTitle, grade);
@@ -4338,7 +4338,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                     submitCustomExam(true);
                 } else {
                     Swal.fire({
-                        title: 'تحذير منع الغش! ⚠️',
+                        title: 'تنبيه: نظام المراقبة',
                         text: `لقد خرجت من شاشة الاختبار. هذا التحذير رقم ${cheatWarningsCount} من 3. في المرة الثالثة سيتم سحب الورقة تلقائياً.`,
                         icon: 'warning',
                         allowOutsideClick: false
@@ -4549,7 +4549,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                             localStorage.removeItem(`exam_progress_${pwd}_${currentExamTitleGlobal}`);
                             
                             Swal.fire({
-                                title: 'أحسنت يا بطل! 🎉',
+                                title: 'تم تسليم الاختبار بنجاح',
                                 html: `نتيجتك: <br><strong style="font-size:2.5rem; color:#2563eb;">${finalGradeString}</strong><br><br><span style="font-size:0.9rem; color:#64748b;">${res.message || ''}</span>`,
                                 icon: 'success',
                                 confirmButtonText: 'مشاهدة أخطائي والتصحيح'
@@ -6051,7 +6051,7 @@ var _tasmiyaBannerFetching = false;
         // 2. Show native notification
         if (window.Notification && Notification.permission === 'granted') {
             navigator.serviceWorker.ready.then(reg => {
-                reg.showNotification("بدء الحصة المباشرة الآن! ⚠️", {
+                reg.showNotification("بدء الحصة المباشرة الآن", {
                     body: `حصتك المباشرة بدأت الآن. انقر هنا للانضمام فوراً.`,
                     icon: "https://g.top4top.io/p_3313pmxec1.png",
                     vibrate: [200, 100, 200, 100, 200, 100, 200],
@@ -6064,7 +6064,7 @@ var _tasmiyaBannerFetching = false;
         
         // 3. Show SweetAlert2 Dialog
         Swal.fire({
-            title: 'بدء الحصة المباشرة الآن! ⚠️',
+            title: 'بدء الحصة المباشرة الآن',
             text: `حصتك المباشرة بدأت الآن. انضم فوراً لتسجيل حضورك.`,
             icon: 'warning',
             showCancelButton: true,
@@ -6457,7 +6457,7 @@ document.addEventListener('visibilitychange', function() {
                     if (res && res.success) {
                         localStorage.removeItem(`exam_progress_${pwd}_${currentExamTitleGlobal}`);
                         Swal.fire({
-                            title: 'أحسنت يا بطل! 🎉',
+                            title: 'تم تسليم الاختبار بنجاح',
                             html: `نتيجتك: <br><strong style="font-size:2.5rem; color:#2563eb;">${finalGradeString}</strong><br><br><span style="font-size:0.9rem; color:#64748b;">${res.message || ''}</span>`,
                             icon: 'success', confirmButtonText: 'مشاهدة أخطائي والتصحيح'
                         }).then(() => {
@@ -6496,19 +6496,42 @@ document.addEventListener('visibilitychange', function() {
   body.dashboard-mode .footer-links a[onclick*="loginBtn"] {
     display: none !important;
   }
-  /* Ensure Light & Dark Mode stat cards & 78% weekly progress never invert */
-  :root:not([data-theme="dark"]) .stat-card:not(#weeklyProgressDashboardCard) {
+  /* Bulletproof Light & Dark Mode for the 3 stat cards (never invert) */
+  html:not([data-theme="dark"]) #assignmentStatCard,
+  html:not([data-theme="dark"]) #recitationStatCard,
+  html:not([data-theme="dark"]) #examStatCard {
     background: #ffffff !important;
+    background-color: #ffffff !important;
     color: #0f172a !important;
-    border-color: #e2e8f0 !important;
+    border: 1px solid #e2e8f0 !important;
   }
-  [data-theme="dark"] .stat-card:not(#weeklyProgressDashboardCard) {
+  html:not([data-theme="dark"]) #assignmentStatCard .stat-title,
+  html:not([data-theme="dark"]) #recitationStatCard .stat-title,
+  html:not([data-theme="dark"]) #examStatCard .stat-title {
+    color: #475569 !important;
+  }
+  html:not([data-theme="dark"]) #assignmentStatCard .stat-value,
+  html:not([data-theme="dark"]) #recitationStatCard .stat-value,
+  html:not([data-theme="dark"]) #examStatCard .stat-value {
+    color: #0f172a !important;
+  }
+  html[data-theme="dark"] #assignmentStatCard,
+  html[data-theme="dark"] #recitationStatCard,
+  html[data-theme="dark"] #examStatCard {
     background: #1e293b !important;
+    background-color: #1e293b !important;
     color: #f8fafc !important;
-    border-color: #334155 !important;
+    border: 1px solid #334155 !important;
   }
-  :root:not([data-theme="dark"]) .stat-value:not(#progressPercent) {
-    color: #0f172a !important;
+  html[data-theme="dark"] #assignmentStatCard .stat-title,
+  html[data-theme="dark"] #recitationStatCard .stat-title,
+  html[data-theme="dark"] #examStatCard .stat-title {
+    color: #cbd5e1 !important;
+  }
+  html[data-theme="dark"] #assignmentStatCard .stat-value,
+  html[data-theme="dark"] #recitationStatCard .stat-value,
+  html[data-theme="dark"] #examStatCard .stat-value {
+    color: #ffffff !important;
   }
   #weeklyProgressDashboardCard,
   #weeklyProgressDashboardCard .stat-title,
