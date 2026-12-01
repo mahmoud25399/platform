@@ -9,6 +9,43 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#0B6E4F">
+    <script>
+        (function(){
+            try {
+                document.documentElement.classList.add('eh-booting');
+                var th = localStorage.getItem('admin-theme');
+                if (th === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    var m = document.querySelector('meta[name="theme-color"]');
+                    if (m) m.content = '#071A14';
+                }
+                if (localStorage.getItem('adminCode')) {
+                    document.documentElement.classList.add('eh-has-session');
+                }
+            } catch(_e) {}
+        })();
+    </script>
+    <style id="eh-boot-zero-flash">
+        html.eh-booting, html.eh-booting * { transition: none !important; animation: none !important; }
+        html.eh-has-session #loginScreen { display: none !important; }
+        html.eh-booting #mainApp { opacity: 0 !important; visibility: hidden !important; }
+        .eh-dash-hero, #dashboardWelcomeBanner.eh-dash-hero {
+            background: linear-gradient(135deg, #1E6146 0%, #154733 100%) !important;
+            border: 1px solid rgba(230, 180, 80, 0.25) !important;
+            border-radius: 18px !important;
+            min-height: 158px !important;
+            padding: 32px 34px !important;
+            margin-bottom: 34px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 24px !important;
+            flex-wrap: wrap !important;
+            box-shadow: 0 10px 28px rgba(20, 59, 43, 0.12) !important;
+            position: relative;
+            overflow: hidden;
+        }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -1236,6 +1273,11 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
         #pcDailySummaryStrip {
             grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important;
         }
+        /* 7. Bulletproof hide for sensitive admin-only buttons */
+        #btnResetAllDevices.eh-hidden-nonadmin {
+            display: none !important;
+            visibility: hidden !important;
+        }
     </style>
 </head>
 <body>
@@ -1258,16 +1300,62 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
  </div>
     <script>
         (function(){
-            try {
-                if (localStorage.getItem('adminCode')) {
+            function revealBootUI_() {
+                requestAnimationFrame(function() {
+                    document.documentElement.classList.remove('eh-booting');
+                });
+            }
+            window.__ehRevealBootUI = revealBootUI_;
+            document.addEventListener('DOMContentLoaded', function() {
+                try {
+                    var code = localStorage.getItem('adminCode');
+                    if (!code) {
+                        document.documentElement.classList.remove('eh-has-session');
+                        revealBootUI_();
+                        return;
+                    }
+                    // 1. Apply target hash section immediately so #dashboardSection NEVER flashes on refresh
+                    var rawHash = (window.location.hash || '').replace(/^#\/?/, '').trim();
+                    var targetSec = rawHash || 'dashboard';
+                    var targetSecEl = document.getElementById(targetSec + 'Section');
+                    if (!targetSecEl) { targetSec = 'dashboard'; targetSecEl = document.getElementById('dashboardSection'); }
+                    document.querySelectorAll('.content > div[id$="Section"]').forEach(function(sec) {
+                        sec.classList.add('hidden');
+                    });
+                    if (targetSecEl) targetSecEl.classList.remove('hidden');
+                    document.querySelectorAll('.sidebar .menu-item').forEach(function(mi) { mi.classList.remove('active'); });
+                    var activeNav = document.getElementById('nav-' + targetSec);
+                    if (activeNav) activeNav.classList.add('active');
+
+                    // 2. Apply cached role permissions & sidebar order immediately so sidebar items never pop in late
+                    var cKey = 'staff_v2_' + encodeURIComponent(code) + '_cachedAdminEmp';
+                    var cachedEmp = JSON.parse(localStorage.getItem(cKey) || 'null');
+                    if (cachedEmp && typeof cachedEmp === 'object') {
+                        window.currentEmployee = cachedEmp;
+                        if (typeof applyEmployeePermissions === 'function') applyEmployeePermissions();
+                        var uNameEl = document.getElementById('userName'); if (uNameEl) uNameEl.innerText = cachedEmp.name || '';
+                        var wNameEl = document.getElementById('dashWelcomeEmpName'); if (wNameEl) wNameEl.innerText = cachedEmp.name || '';
+                        var wRoleEl = document.getElementById('dashWelcomeEmpRole'); if (wRoleEl) wRoleEl.innerText = cachedEmp.role || '';
+                        var sbN = document.getElementById('sidebarUserName'); if (sbN) sbN.textContent = cachedEmp.name || '';
+                        var sbR = document.getElementById('sidebarUserRoleSub'); if (sbR) sbR.textContent = cachedEmp.role || '';
+                        var sbRT = document.getElementById('sidebarRoleValue'); if (sbRT) sbRT.textContent = cachedEmp.role || 'لوحة الإدارة';
+                        var sbI = document.getElementById('sidebarUserInitial'); if (sbI) sbI.textContent = (cachedEmp.name || 'م').trim().charAt(0);
+                    }
+                    var sKey = 'staff_v2_' + encodeURIComponent(code) + '_cachedAdminPlatformSettings_v1';
+                    var cachedSet = JSON.parse(localStorage.getItem(sKey) || 'null');
+                    if (cachedSet && typeof cachedSet === 'object') {
+                        window.currentPlatformSettings = cachedSet;
+                        if (typeof applyAdminMenuOrderToSidebar === 'function') applyAdminMenuOrderToSidebar();
+                    }
+
                     var ls = document.getElementById('loginScreen');
                     if (ls) ls.style.display = 'none';
-                    document.addEventListener('DOMContentLoaded', function() {
-                        var ma = document.getElementById('mainApp');
-                        if (ma && localStorage.getItem('adminCode')) ma.style.display = 'block';
-                    });
-                }
-            } catch(_e) {}
+                    var ma = document.getElementById('mainApp');
+                    if (ma) ma.style.display = 'block';
+                } catch(_e) {}
+                revealBootUI_();
+            });
+            setTimeout(revealBootUI_, 1200);
         })();
     </script>
 
@@ -1384,7 +1472,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <div style="display:flex; flex-direction:column; gap:10px; max-width:680px; flex:1; min-width:240px;">
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                                 <span style="color:#E6B450; font-size:0.84rem; font-weight:800; display:inline-flex; align-items:center; gap:6px;">
-                                    <i class="fas fa-sparkles"></i> مِنَصَّةُ الهِلِّيهِي التَّعْلِيمِيَّة
+                                    <i class="fas fa-graduation-cap"></i> مِنَصَّةُ الهِلِّيهِي التَّعْلِيمِيَّة
                                 </span>
                                 <span style="background:rgba(230,180,80,0.18); border:1px solid rgba(230,180,80,0.38); padding:3px 12px; border-radius:99px; font-weight:800; font-size:0.75rem; color:#F5D487; display:inline-flex; align-items:center; gap:5px;">
                                     <i class="fas fa-user-tag"></i> <span id="dashWelcomeEmpRole">...</span>
@@ -1493,7 +1581,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <button class="btn btn-primary btn-sm" onclick="openAddStudentModal(this)">
                                 <i class="fas fa-plus"></i> إضافة
  </button>
-                            <button id="btnResetAllDevices" class="btn btn-sm admin-only-btn" onclick="resetAllStudentsDevices(this)" style="display:none; background:#1A563E; color:#fff; font-weight:bold;" title="تسجيل خروج كل الطلاب ومسح كل الأجهزة والجلسات المتصلة">
+                            <button id="btnResetAllDevices" class="btn btn-sm admin-only-btn eh-hidden-nonadmin" onclick="resetAllStudentsDevices(this)" style="background:#1A563E; color:#fff; font-weight:bold;" title="تسجيل خروج كل الطلاب ومسح كل الأجهزة والجلسات المتصلة">
                                 <i class="fas fa-sync-alt"></i> ريستارت أجهزة كل الطلاب
  </button>
                             
@@ -2309,11 +2397,11 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <!-- المسار الأول: التوليد التلقائي بالذكاء الاصطناعي (يتحكم فيه المدير من صلاحيات الموظف) -->
                                 <div class="ai-exam-gen-wrap" style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:12px; padding:14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
                                     <div>
-                                        <div style="font-weight:800; color:#14532D; font-size:0.95rem;"><i class="fas fa-robot"></i> المسار السريع: التوليد التلقائي من كتب جوجل درايف (AI)</div>
+                                        <div style="font-weight:800; color:#14532D; font-size:0.95rem;"><i class="fas fa-robot"></i> التوليد التلقائي من كتب جوجل درايف</div>
                                         <div style="font-size:0.8rem; color:#166534; margin-top:2px;">يقرأ كتاب الصف تلقائياً ويولّد الأسئلة ويفتحلك المعاينة للتعديل والنشر مباشرة.</div>
                                     </div>
                                     <button type="button" class="btn btn-success ai-exam-gen-btn" onclick="generateRegularExamAutoAI(this)" style="padding:11px 22px; font-weight:800; min-width:240px;">
-                                        <i class="fas fa-wand-magic-sparkles"></i> توليد الاختبار تلقائياً (AI)
+                                        <i class="fas fa-sync-alt"></i> توليد الاختبار تلقائياً
                                     </button>
                                 </div>
 
@@ -3316,6 +3404,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadCustomerServiceUI(true)"><i class="fas fa-sync-alt"></i> تحديث</button>
                             <button type="button" class="btn btn-sm btn-success" onclick="openCsManualTicketModal()"><i class="fas fa-plus"></i> تذكرة جديدة</button>
+                            <button type="button" id="csToggleAlertsBtn" class="btn btn-sm btn-outline-secondary hidden" onclick="toggleCsSlaAlertsQuick_(this)" title="تفعيل أو تعطيل رسائل تنبيه تأخير الرد عبر واتساب"><i class="fas fa-bell"></i> <span>تنبيهات التأخير: مفعّلة</span></button>
                             <button type="button" id="csSettingsBtn" class="btn btn-sm btn-secondary hidden" onclick="openCsSettingsModal()"><i class="fas fa-cog"></i> الإعدادات</button>
                         </div>
                     </div>
@@ -4205,7 +4294,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <input type="checkbox" id="csCfgEnabled"> <span>تفعيل النظام</span>
                     </label>
                     <label style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.86rem; cursor:pointer;">
-                        <input type="checkbox" id="csCfgAiEnabled"> <span>التصنيف التلقائي بالذكاء الاصطناعي (داخلي فقط)</span>
+                        <input type="checkbox" id="csCfgAiEnabled"> <span>التصنيف التلقائي للمحادثات</span>
                     </label>
                 </div>
 
@@ -4220,13 +4309,18 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     </div>
                 </div>
 
-                <div style="display:flex; gap:16px; flex-wrap:wrap;">
-                    <label style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.84rem; cursor:pointer;">
-                        <input type="checkbox" id="csCfgAlertEmp"> <span>تنبيه الموظف عبر واتساب</span>
+                <div style="background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.28); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:10px;">
+                    <label style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:0.86rem; cursor:pointer; color:var(--dark);">
+                        <input type="checkbox" id="csCfgSlaAlertsEnabled"> <span>تفعيل إرسال رسائل تنبيه تأخير الرد عبر واتساب</span>
                     </label>
-                    <label style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.84rem; cursor:pointer;">
-                        <input type="checkbox" id="csCfgAlertMgr"> <span>تصعيد للمدير عبر واتساب</span>
-                    </label>
+                    <div style="display:flex; gap:16px; flex-wrap:wrap; padding-right:22px;">
+                        <label style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.82rem; cursor:pointer;">
+                            <input type="checkbox" id="csCfgAlertEmp"> <span>تنبيه الموظف عبر واتساب</span>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.82rem; cursor:pointer;">
+                            <input type="checkbox" id="csCfgAlertMgr"> <span>تصعيد للمدير عبر واتساب</span>
+                        </label>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -5331,9 +5425,17 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     window.currentEmployee = res.employee;
                     try { applyEmployeePermissions(); } catch (_pe) { console.error('applyEmployeePermissions error:', _pe); }
                     try { if (typeof syncFooterWhiteboardAndSectionButtons_ === 'function') syncFooterWhiteboardAndSectionButtons_(); } catch (_se) {}
+                    if (window.pendingRedirect) {
+                        const target = window.pendingRedirect;
+                        window.pendingRedirect = null;
+                        window.location.hash = '/' + target;
+                    }
+                    try { handleHashRouting(); } catch (_he0) { console.error('handleHashRouting error:', _he0); }
                     var _sp1 = document.getElementById('autoAuthSplash'); if (_sp1) _sp1.style.display = 'none';
+                    document.documentElement.classList.add('eh-has-session');
                     document.getElementById('loginScreen').style.display = 'none';
                     document.getElementById('mainApp').style.display = 'block';
+                    if (typeof window.__ehRevealBootUI === 'function') window.__ehRevealBootUI();
                     if(!isAuto) {
                         showNotify('success', 'تم تسجيل الدخول بنجاح');
                     }
@@ -5365,15 +5467,10 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
 
                     try { loadInitialData(); } catch (_le) { console.error('loadInitialData error:', _le); }
                     
-                    if (window.pendingRedirect) {
-                        const target = window.pendingRedirect;
-                        window.pendingRedirect = null;
-                        window.location.hash = '/' + target;
-                    }
-                    try { handleHashRouting(); } catch (_he) { console.error('handleHashRouting error:', _he); }
+                    /* handleHashRouting already executed before #mainApp reveal */
                 } else {
                     if(isAuto) {
-                        localStorage.removeItem('adminCode');
+                        localStorage.removeItem('adminCode'); document.documentElement.classList.remove('eh-has-session');
                         var _sp2 = document.getElementById('autoAuthSplash'); if (_sp2) _sp2.style.display = 'none';
                         document.getElementById('mainApp').style.display = 'none';
                         document.getElementById('loginScreen').style.display = 'flex';
@@ -5407,7 +5504,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 if (result.isConfirmed) {
                     clearStaffCache_();
                     try { resetSessionUIState_(true); } catch (_re2) {}
-                    localStorage.removeItem('adminCode');
+                    localStorage.removeItem('adminCode'); document.documentElement.classList.remove('eh-has-session');
                     localStorage.removeItem(adminCacheKey_('cachedAdminEmp'));
                     localStorage.removeItem(adminCacheKey_('cachedAdminStats'));
                     window.pendingRedirect = null;
@@ -22660,6 +22757,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 }
                 window._csState.tickets = Array.isArray(res.tickets) ? res.tickets : [];
                 window._csState.config = res.config || {};
+                if (typeof syncCsAlertsToggleBtn_ === 'function') syncCsAlertsToggleBtn_();
                 renderCsCategorySelects_(window._csState.config.categories || []);
                 renderCsStats_(res.stats || {});
                 renderCsTicketList_();
@@ -22806,7 +22904,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     '</div>' +
                     '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
                         '<button type="button" class="btn btn-sm btn-outline-primary" onclick="openCsLinkStudentModal_(\'' + csEscape_(t.id) + '\')"><i class="fas fa-link"></i> ربط بطالب</button>' +
-                        '<button type="button" class="btn btn-sm btn-outline-success" onclick="reclassifyCsTicket_(\'' + csEscape_(t.id) + '\', this)"><i class="fas fa-wand-magic-sparkles"></i> تصنيف ذكي</button>' +
+                        '<button type="button" class="btn btn-sm btn-outline-success" onclick="reclassifyCsTicket_(\'' + csEscape_(t.id) + '\', this)"><i class="fas fa-sync-alt"></i> تصنيف ذكي</button>' +
                         '<button type="button" class="btn btn-sm btn-warning" onclick="claimCsTicket_(\'' + csEscape_(t.id) + '\', this)"><i class="fas fa-hand-paper"></i> استلام</button>' +
                     '</div>' +
                 '</div>' +
@@ -23093,12 +23191,48 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             });
         }
 
+        function syncCsAlertsToggleBtn_() {
+            var btn = document.getElementById('csToggleAlertsBtn');
+            if (!btn) return;
+            var isAdmin = (typeof isPlatformAdmin === 'function') && isPlatformAdmin(window.currentEmployee);
+            btn.classList.toggle('hidden', !isAdmin);
+            if (!isAdmin) return;
+            var cfg = (window._csState && window._csState.config) || {};
+            var isOn = cfg.slaAlertsEnabled !== false;
+            btn.innerHTML = isOn
+                ? '<i class="fas fa-bell" style="color:#15803d;"></i> <span>تنبيهات التأخير: مفعّلة</span>'
+                : '<i class="fas fa-bell-slash" style="color:#dc2626;"></i> <span>تنبيهات التأخير: متوقفة</span>';
+            btn.style.borderColor = isOn ? 'rgba(21,128,61,0.35)' : 'rgba(220,38,38,0.35)';
+            btn.style.color = isOn ? '#15803d' : '#dc2626';
+        }
+
+        function toggleCsSlaAlertsQuick_(btn) {
+            var cfg = (window._csState && window._csState.config) || {};
+            var nextVal = (cfg.slaAlertsEnabled === false);
+            if (btn) toggleLoading(btn, true);
+            runGS('toggleCustomerServiceAlertsGS', nextVal).then(function(res) {
+                if (btn) toggleLoading(btn, false);
+                if (res && res.success) {
+                    window._csState.config = res.config || Object.assign({}, cfg, { slaAlertsEnabled: nextVal });
+                    syncCsAlertsToggleBtn_();
+                    showNotify('success', res.message || (nextVal ? 'تم تفعيل تنبيهات التأخير' : 'تم إيقاف تنبيهات التأخير'));
+                } else {
+                    showNotify('error', (res && res.message) || 'تعذر تحديث الحالة');
+                }
+            }).catch(function(err) {
+                if (btn) toggleLoading(btn, false);
+                showNotify('error', err.message || 'خطأ في الاتصال');
+            });
+        }
+
         // --- Admin Settings Modal ---
         function openCsSettingsModal() {
             var cfg = window._csState.config || {};
             var defCats = ['اشتراكات وماليات', 'دعم فني ومنصة', 'استفسار طالب جديد', 'واجبات وحصص وتسميع واختبارات', 'شكاوى', 'أخرى'];
             document.getElementById('csCfgEnabled').checked = cfg.enabled !== false;
             document.getElementById('csCfgAiEnabled').checked = cfg.aiEnabled !== false;
+            var slaEl = document.getElementById('csCfgSlaAlertsEnabled');
+            if (slaEl) slaEl.checked = cfg.slaAlertsEnabled !== false;
             document.getElementById('csCfgSlaMins').value = cfg.replySlaMinutes || 30;
             document.getElementById('csCfgEscalateMins').value = cfg.escalateAfterMinutes || 60;
             document.getElementById('csCfgAlertEmp').checked = cfg.whatsappAlertEmployee !== false;
@@ -23126,6 +23260,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 .split('\n').map(function(x) { return x.trim(); }).filter(Boolean);
             var csSettings = {
                 enabled: !!document.getElementById('csCfgEnabled').checked,
+                slaAlertsEnabled: !!(document.getElementById('csCfgSlaAlertsEnabled') ? document.getElementById('csCfgSlaAlertsEnabled').checked : true),
                 aiEnabled: !!document.getElementById('csCfgAiEnabled').checked,
                 replySlaMinutes: Math.max(5, Number(document.getElementById('csCfgSlaMins').value) || 30),
                 escalateAfterMinutes: Math.max(10, Number(document.getElementById('csCfgEscalateMins').value) || 60),
@@ -23139,6 +23274,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 if (btn) toggleLoading(btn, false);
                 if (res && res.success) {
                     window._csState.config = res.config || csSettings;
+                    if (typeof syncCsAlertsToggleBtn_ === 'function') syncCsAlertsToggleBtn_();
                     closeModal('csSettingsModal');
                     showNotify('success', res.message || 'تم حفظ إعدادات خدمة العملاء وتفعيل المراقبة التلقائية');
                     loadCustomerServiceUI(true);
@@ -23160,7 +23296,15 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     var rStr = emp && emp.role ? String(emp.role).trim() : '';
                     var isAdm = !!(rStr === 'مدير' || rStr === 'مالك' || rStr === 'مالك المنصة' || rStr === 'معلم' || rStr.indexOf('مدير') !== -1 || rStr.indexOf('مالك') !== -1);
                     var resetBtn = document.getElementById('btnResetAllDevices');
-                    if (resetBtn) resetBtn.style.display = isAdm ? 'inline-flex' : 'none';
+                    if (resetBtn) {
+                        if (isAdm) {
+                            resetBtn.classList.remove('eh-hidden-nonadmin');
+                            resetBtn.style.setProperty('display', 'inline-flex', 'important');
+                        } else {
+                            resetBtn.classList.add('eh-hidden-nonadmin');
+                            resetBtn.style.setProperty('display', 'none', 'important');
+                        }
+                    }
                 } catch (_e) {}
             }
             document.addEventListener('click', function(ev) {
