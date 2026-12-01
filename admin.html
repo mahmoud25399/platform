@@ -1151,8 +1151,18 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
         /* 1. Dark Mode Contrast Fixes (Wajib, Tasmiya, Skeletons) */
         body.dark-mode #wajib h3,
         body.dark-mode #tasmiya h3,
+        body.dark-mode #wajib h3 i,
+        body.dark-mode #tasmiya h3 i,
         body.dark-mode .section-title {
             color: #A7F3D0 !important;
+        }
+        body.dark-mode #tasmiyaReserveList td span,
+        body.dark-mode #tasmiya td span[style*="1A563E"],
+        body.dark-mode #tasmiya td span[style*="134230"],
+        body.dark-mode #tasmiya td span[style*="166534"] {
+            color: #ECFDF5 !important;
+            background-color: #14532D !important;
+            border-color: #22C55E !important;
         }
         body.dark-mode .eh-skel-row {
             background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%) !important;
@@ -1457,7 +1467,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <button class="btn btn-primary btn-sm" onclick="openAddStudentModal(this)">
                                 <i class="fas fa-plus"></i> إضافة
  </button>
-                            <button id="btnResetAllDevices" class="btn btn-sm admin-only-btn" onclick="resetAllStudentsDevices(this)" style="background:#1A563E; color:#fff; font-weight:bold;" title="تسجيل خروج كل الطلاب ومسح كل الأجهزة والجلسات المتصلة">
+                            <button id="btnResetAllDevices" class="btn btn-sm admin-only-btn" onclick="resetAllStudentsDevices(this)" style="display:none; background:#1A563E; color:#fff; font-weight:bold;" title="تسجيل خروج كل الطلاب ومسح كل الأجهزة والجلسات المتصلة">
                                 <i class="fas fa-sync-alt"></i> ريستارت أجهزة كل الطلاب
  </button>
                             
@@ -1469,7 +1479,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <span style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--gray);">
                             <i class="fas fa-search"></i>
  </span>
-                        <input type="text" id="studentSearchInput" oninput="filterStudents()" placeholder="بحث سريع باسم الطالب، الصف، المجموعة، الواتساب، الكود، أو نوع الدراسة..." style="width: 100%; padding: 12px 45px 12px 15px; border-radius: var(--radius-md); border: 1.5px solid var(--border); background: var(--surface); color: var(--dark); font-size: 0.95rem; font-weight: 500; outline: none; transition: var(--transition);" onfocus="this.style.borderColor='var(--primary)'; this.style.boxShadow='0 0 0 3px var(--primary-glow)'" onblur="this.style.borderColor='var(--border)'; this.style.boxShadow='none'">
+                        <input type="text" id="studentSearchInput" oninput="filterStudents(); if(typeof window._repaginateStudents_==='function') window._repaginateStudents_();" placeholder="بحث سريع باسم الطالب، الصف، المجموعة، الواتساب، الكود، أو نوع الدراسة..." style="width: 100%; padding: 12px 45px 12px 15px; border-radius: var(--radius-md); border: 1.5px solid var(--border); background: var(--surface); color: var(--dark); font-size: 0.95rem; font-weight: 500; outline: none; transition: var(--transition);" onfocus="this.style.borderColor='var(--primary)'; this.style.boxShadow='0 0 0 3px var(--primary-glow)'" onblur="this.style.borderColor='var(--border)'; this.style.boxShadow='none'">
  </div>
 
                     <div id="studentsList" class="table-responsive">
@@ -20969,6 +20979,10 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
         (function() {
             var PAGE_SIZE = 20;
 
+            window._repaginateStudents_ = function() {
+                var tbl = document.querySelector('#students table');
+                if (tbl) { tbl.setAttribute('data-eh-page', '1'); paginateTable_(tbl); }
+            };
             function paginateTable_(table) {
                 if (!table || table.getAttribute('data-no-paginate') === 'true') return;
                 var tbody = table.tBodies && table.tBodies[0];
@@ -23020,9 +23034,10 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             function applyAdminOnlyGuards_() {
                 try {
                     var emp = window.currentEmployee;
-                    var isAdm = emp && typeof isPlatformAdmin === 'function' ? isPlatformAdmin(emp) : false;
+                    var rStr = emp && emp.role ? String(emp.role).trim() : '';
+                    var isAdm = !!(rStr === 'مدير' || rStr === 'مالك' || rStr === 'مالك المنصة' || rStr === 'معلم' || rStr.indexOf('مدير') !== -1 || rStr.indexOf('مالك') !== -1);
                     var resetBtn = document.getElementById('btnResetAllDevices');
-                    if (resetBtn) resetBtn.style.display = isAdm ? '' : 'none';
+                    if (resetBtn) resetBtn.style.display = isAdm ? 'inline-flex' : 'none';
                 } catch (_e) {}
             }
             document.addEventListener('click', function(ev) {
