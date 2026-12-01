@@ -3497,10 +3497,15 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 }
 
                 if (isCompleted) {
-                    if (row.correctionLink) {
-                        html += downloadBtn + `<button class="btn btn-secondary" onclick="window.open('${row.correctionLink}', '_blank')" style="background: var(--secondary); color: white; border: none; width:100%; justify-content:center;"><i class="fas fa-eye"></i> عرض التصحيح</button>`;
+                    const viewCorrUrl = row.correctionLink || row.uploadedLink || '';
+                    const cleanNotes = String(row.notes || '').trim();
+                    const notesBtn = cleanNotes
+                        ? `<button class="btn btn-outline" onclick="showTeacherNotesModal_('ملاحظات التصحيح', decodeURIComponent('${encodeURIComponent(String(row.lesson || ''))}'), decodeURIComponent('${encodeURIComponent(cleanNotes)}'))" style="margin-top:6px; border-color:var(--primary); color:var(--primary); width:100%; justify-content:center;"><i class="fas fa-comment-dots"></i> ملاحظات التصحيح</button>`
+                        : '';
+                    if (viewCorrUrl) {
+                        html += downloadBtn + `<button class="btn btn-secondary" onclick="window.open('${viewCorrUrl}', '_blank')" style="background: var(--secondary); color: white; border: none; width:100%; justify-content:center;"><i class="fas fa-eye"></i> مشاهدة التصحيح</button>` + notesBtn;
                     } else {
-                        html += downloadBtn + `<button class="btn btn-outline" disabled style="border-color:var(--secondary); color:var(--secondary); width:100%; justify-content:center;"><i class="fas fa-check-circle"></i> تم تصحيح الواجب</button>`;
+                        html += downloadBtn + `<button class="btn btn-outline" disabled style="border-color:var(--secondary); color:var(--secondary); width:100%; justify-content:center;"><i class="fas fa-check-circle"></i> تم تصحيح الواجب</button>` + notesBtn;
                     }
                 } else {
                     if (isExpired && !row.isUploaded) {
@@ -3513,7 +3518,13 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 }
             }
             else if(type === 'التسميع') {
-                if(row.grade) html += `<button class="btn btn-outline" disabled style="border-color:var(--secondary); color:var(--secondary); width:100%; justify-content:center;"><i class="fas fa-check-circle"></i> تم التسميع</button>`;
+                if(row.grade) {
+                    const cleanTasNotes = String(row.notes || '').trim();
+                    const tasNotesBtn = cleanTasNotes
+                        ? `<button class="btn btn-outline" onclick="showTeacherNotesModal_('ملاحظات التسميع', decodeURIComponent('${encodeURIComponent(String(row.lesson || ''))}'), decodeURIComponent('${encodeURIComponent(cleanTasNotes)}'))" style="margin-top:6px; border-color:var(--primary); color:var(--primary); width:100%; justify-content:center;"><i class="fas fa-comment-dots"></i> ملاحظات التسميع</button>`
+                        : '';
+                    html += `<button class="btn btn-outline" disabled style="border-color:var(--secondary); color:var(--secondary); width:100%; justify-content:center;"><i class="fas fa-check-circle"></i> تم التسميع</button>` + tasNotesBtn;
+                }
                 else if(row.isBooked) {
                     const safeLesson = row.lesson ? row.lesson.replace(/'/g, "\\'") : '';
                     const safeDate = row.bookingDate ? row.bookingDate.replace(/'/g, "\\'") : '';
@@ -5345,6 +5356,19 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             }
         });
         showSection(section);
+    }
+
+    function showTeacherNotesModal_(title, lesson, notesText) {
+        var esc = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); };
+        var bodyHtml = '<div style="text-align:right; direction:rtl; line-height:1.8;">' +
+            (lesson ? '<div style="font-size:0.85rem; color:#64748b; margin-bottom:8px; font-weight:700;">الدرس: ' + esc(lesson) + '</div>' : '') +
+            '<div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); border-radius:12px; padding:14px; font-size:0.95rem; font-weight:600; white-space:pre-wrap;">' + esc(notesText) + '</div>' +
+            '</div>';
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({ title: title || 'الملاحظات', html: bodyHtml, confirmButtonText: 'حسناً', confirmButtonColor: '#0B6E4F' });
+        } else {
+            alert((title ? title + '\n' : '') + (lesson ? 'الدرس: ' + lesson + '\n' : '') + notesText);
+        }
     }
 
     function openBookingModal(lesson, pages) {
