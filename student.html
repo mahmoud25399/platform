@@ -1701,7 +1701,11 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         <form id="loginForm">
           <div class="form-group">
             <label class="form-label">كود الطالب</label>
-            <input type="password" id="passwordInput" class="form-input" placeholder="أدخل الكود الخاص بك" required>
+            <div style="position:relative;">
+              <input type="password" id="passwordInput" class="form-input" placeholder="أدخل الكود الخاص بك" style="padding-left:42px;" required>
+              <button type="button" data-no-lock="true" onclick="(function(b){var i=document.getElementById('passwordInput');if(!i)return;var s=i.type==='password';i.type=s?'text':'password';b.innerHTML=s?'<i class=\'fas fa-eye-slash\'></i>':'<i class=\'fas fa-eye\'></i>';})(this)" aria-label="إظهار أو إخفاء الكود" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:#64748b; padding:4px 6px;"><i class="fas fa-eye"></i></button>
+            </div>
+            <div style="font-size:0.78rem; color:var(--gray); margin-top:6px;">نسيت الكود؟ تواصل مع الإدارة على واتساب: <a href="https://wa.me/201558251686" target="_blank" rel="noopener" style="color:var(--primary); font-weight:700;">01558251686</a></div>
           </div>
           <button type="submit" class="btn" style="width: 100%; justify-content: center; padding: 0.8rem;">
             دخول للمنصة
@@ -1729,7 +1733,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             <div class="modal-header" style="flex-shrink: 0; border-radius: 16px 16px 0 0; padding: 1rem 1.5rem; display: flex; justify-content: space-between;">
                 <div>
                     <h3 id="customExamModalTitle" style="margin: 0; font-size: 1.2rem; font-weight: 800;"><i class="fas fa-laptop-code"></i> اختبار تفاعلي</h3>
-                    <div id="customExamProgressText" style="font-size: 0.85rem; opacity: 0.9; margin-top: 5px;">السؤال 1 من 10</div>
+                    <div id="customExamProgressText" style="font-size: 0.85rem; opacity: 0.9; margin-top: 5px;">جاري التحميل...</div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 15px;">
                     <div id="examTimerDisplay" style="background: rgba(0,0,0,0.2); padding: 5px 12px; border-radius: 8px; font-family: monospace; font-size: 1.2rem; font-weight: bold; display: none;">
@@ -1771,6 +1775,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 <button id="btnNextSlide" class="btn btn-primary" onclick="navigateCustomExam(1)" style="border-radius: 10px; width: 120px;" data-no-lock="true">التالي <i class="fas fa-arrow-left"></i></button>
                 <button id="btnReviewExam" class="btn btn-warning" onclick="showReviewScreen()" style="border-radius: 10px; display: none; color: white;" data-no-lock="true"><i class="fas fa-search"></i> مراجعة الإجابات</button>
                 <button id="btnSubmitCustomExam" class="btn btn-success" onclick="submitCustomExam()" style="border-radius: 10px; display: none; font-weight: 900;"><i class="fas fa-paper-plane"></i> تأكيد وتسليم</button>
+                <button id="btnCloseCorrection" class="btn btn-danger" onclick="closeCustomJsonExam()" style="border-radius: 10px; display: none;" data-no-lock="true"><i class="fas fa-times"></i> إغلاق التصحيح</button>
             </div>
         </div>
     </div>
@@ -1804,11 +1809,11 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         
         <div id="dropZone" style="border: 2px dashed #cbd5e1; border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; margin-bottom: 1rem; transition: all 0.3s ease;">
           <i class="fas fa-images" style="font-size: 2.5rem; color: var(--primary-light); margin-bottom: 1rem;"></i>
-          <p>اضغط لاختيار صور الواجب</p>
-          <small style="color: var(--gray);">يسمح برفع الصور فقط (JPG, PNG)</small>
+          <p>اضغط لاختيار صور الواجب أو ملف PDF</p>
+          <small style="color: var(--gray);">يدعم الصور (JPG, PNG) وملفات PDF</small>
         </div>
         
-        <input type="file" id="fileInput" multiple accept="image/*" style="display: none;">
+        <input type="file" id="fileInput" multiple accept="image/*,application/pdf" style="display: none;">
         <div id="fileList" style="margin-bottom: 1rem; max-height: 150px; overflow-y: auto;"></div>
         
         <button id="uploadBtn" class="btn" style="width: 100%; justify-content: center;" disabled>
@@ -2081,12 +2086,16 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                       if (successHandler) successHandler(null);
                       return;
                     }
+                    const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                    const _tMs = (funcName === 'processFiles') ? 45000 : 15000;
+                    const _tmr = _ctrl ? setTimeout(() => _ctrl.abort(), _tMs) : null;
                     fetch(window.GAS_API_URL, {
                       method: 'POST',
                       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                      body: JSON.stringify({ action: funcName, params: args })
+                      body: JSON.stringify({ action: funcName, params: args }),
+                      signal: _ctrl ? _ctrl.signal : undefined
                     })
-                    .then(res => res.json())
+                    .then(res => { if (_tmr) clearTimeout(_tmr); if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
                     .then(res => {
                       if (res && res.success) {
                         if (successHandler) successHandler(res.data);
@@ -2634,7 +2643,8 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
          dashboard: 'لوحة التحكم', library: 'المكتبة (بنك الملفات)', assignments: 'الواجبات',
          recitations: 'التسميع', exams: 'الاختبارات والامتحانات', lessons: 'الحصص المسجلة', reports: 'التقارير الأسبوعية',
          champions: 'دوري الأبطال',
-         games: 'العب وتعلّم'
+         games: 'العب وتعلّم',
+         accounts: 'إدارة الحسابات'
        };
        document.getElementById('contentTitle').textContent = titles[section] || section;
        
@@ -3167,9 +3177,9 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                     <div class="lib-icon ${iconClass}"><i class="fas ${iconName}"></i></div>
                     <div class="lib-title">${file.fileName}</div>
                     <div class="lib-type">${file.type}</div>
-                    <button onclick="window.open('${file.link}', '_blank')" class="btn btn-outline" style="border-radius:20px; font-size:0.8rem; margin-top: 15px;">
+                    <a href="${file.link}" target="_blank" rel="noopener noreferrer" data-no-lock="true" class="btn btn-outline" style="border-radius:20px; font-size:0.8rem; margin-top: 15px;">
                         <i class="fas fa-download"></i> تحميل
-                    </button>
+                    </a>
                 </div>`;
             });
             html += `</div>`;
@@ -3348,7 +3358,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                 <div id="weeklyReportsArchive" class="report-archive-grid">
             `;
             if(!data.reports || data.reports.length === 0) {
-                html += '<p style="color:var(--gray); font-size:0.9rem; width:100%; text-align:center;">لا توجد تقارير أسبوعية مؤرشفة بعد.</p>';
+                html += '<p style="color:var(--gray); font-size:0.9rem; grid-column:1 / -1; width:100%; text-align:center; padding:1.5rem 0;">لا توجد تقارير أسبوعية مؤرشفة بعد.</p>';
             } else {
                 data.reports.forEach(report => {
                     html += `
@@ -4615,7 +4625,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
     };
 
     function handleFileSelect(files) {
-        const incoming = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+        const incoming = Array.from(files || []).filter(f => f.type.startsWith('image/') || f.type === 'application/pdf');
         incoming.forEach(f => {
             const exists = selectedFiles.some(x => x.name === f.name && x.size === f.size);
             if (!exists) selectedFiles.push(f);
@@ -4786,29 +4796,43 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         const stopCreep = () => { if (creepTimer) { clearInterval(creepTimer); creepTimer = null; } };
 
         try {
-            let doneCount = 0;
-            const totalCount = selectedFiles.length;
-            const compressed = (await Promise.all(selectedFiles.map(async (f) => {
-                const res = await compressHomeworkImage_(f, 1200, 0.72);
-                doneCount++;
-                const pct = 8 + Math.round((doneCount / totalCount) * 37);
-                progressBar.style.width = pct + '%';
-                status.textContent = 'تم تجهيز ' + doneCount + ' من ' + totalCount + ' صورة...';
-                return res;
-            }))).filter(Boolean);
+            const directPdf = selectedFiles.find(f => f.type === 'application/pdf');
+            let payloadToSend = [];
+            if (directPdf) {
+                progressBar.style.width = '45%';
+                status.textContent = 'جاري تجهيز ملف الـ PDF...';
+                const pdfObj = await new Promise(resolve => {
+                    const fr = new FileReader();
+                    fr.onload = ev => resolve({ name: directPdf.name || 'homework.pdf', mimeType: 'application/pdf', isReadyPdf: true, data: String(ev.target.result || '').split(',')[1] });
+                    fr.onerror = () => resolve(null);
+                    fr.readAsDataURL(directPdf);
+                });
+                if (pdfObj) payloadToSend = [pdfObj];
+            } else {
+                let doneCount = 0;
+                const totalCount = selectedFiles.length;
+                const compressed = (await Promise.all(selectedFiles.map(async (f) => {
+                    const res = await compressHomeworkImage_(f, 1200, 0.72);
+                    doneCount++;
+                    const pct = 8 + Math.round((doneCount / totalCount) * 37);
+                    progressBar.style.width = pct + '%';
+                    status.textContent = 'تم تجهيز ' + doneCount + ' من ' + totalCount + ' صورة...';
+                    return res;
+                }))).filter(Boolean);
 
-            progressBar.style.width = '55%';
-            status.textContent = 'جاري تجميع ملف الـ PDF...';
-            let payloadToSend = compressed;
-            const allJpegs = compressed.length > 0 && compressed.every(c => c.mimeType === 'image/jpeg' && c.data && c.w && c.h);
-            if (allJpegs) {
-                try {
-                    const pdfB64 = buildHomeworkPdfBase64_(compressed);
-                    if (pdfB64) {
-                        payloadToSend = [{ name: 'homework.pdf', mimeType: 'application/pdf', isReadyPdf: true, data: pdfB64 }];
+                progressBar.style.width = '55%';
+                status.textContent = 'جاري تجميع ملف الـ PDF...';
+                payloadToSend = compressed;
+                const allJpegs = compressed.length > 0 && compressed.every(c => c.mimeType === 'image/jpeg' && c.data && c.w && c.h);
+                if (allJpegs) {
+                    try {
+                        const pdfB64 = buildHomeworkPdfBase64_(compressed);
+                        if (pdfB64) {
+                            payloadToSend = [{ name: 'homework.pdf', mimeType: 'application/pdf', isReadyPdf: true, data: pdfB64 }];
+                        }
+                    } catch (_pdfErr) {
+                        payloadToSend = compressed;
                     }
-                } catch (_pdfErr) {
-                    payloadToSend = compressed;
                 }
             }
 
@@ -6335,6 +6359,8 @@ document.addEventListener('visibilitychange', function() {
             btnPrev.style.visibility = currentSlideIndex === 0 ? 'hidden' : 'visible';
             btnSubmit.style.display = 'none';
             btnBackToReview.style.display = (window.isExamReviewMode && currentExamMode === 'exam') ? 'block' : 'none';
+            const btnCloseCorr = document.getElementById('btnCloseCorrection');
+            if (btnCloseCorr) btnCloseCorr.style.display = currentExamMode === 'correction' ? 'inline-flex' : 'none';
             if (currentSlideIndex === flatExamQuestions.length - 1) {
                 btnNext.style.display = 'none';
                 btnReview.style.display = currentExamMode === 'exam' ? 'block' : 'none';
@@ -6457,5 +6483,46 @@ document.addEventListener('visibilitychange', function() {
 
 <script src="games.js"></script>
 
+
+<style id="eh-student-qa-fixes">
+  /* Fix Footer overlap with fixed Sidebar on desktop */
+  @media (min-width: 1025px) {
+    body.dashboard-mode:not(.sidebar-collapsed) .footer {
+      margin-right: var(--sidebar-width) !important;
+      width: calc(100% - var(--sidebar-width)) !important;
+    }
+  }
+  /* Hide login link in footer when already logged in */
+  body.dashboard-mode .footer-links a[onclick*="loginBtn"] {
+    display: none !important;
+  }
+  /* Ensure Light Mode cleanly restores stat cards & titles after toggling Dark Mode off */
+  :root:not([data-theme="dark"]) .stat-card {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #e2e8f0 !important;
+  }
+  :root:not([data-theme="dark"]) .stat-value {
+    color: #0f172a !important;
+  }
+  [data-theme="dark"] .welcome-title,
+  [data-theme="dark"] #welcomeName {
+    color: #f8fafc !important;
+  }
+  /* Ensure Intro.js always uses Arabic font (prevent □□□□□) */
+  .introjs-tooltip, .introjs-tooltip * {
+    font-family: 'Cairo', 'Tajawal', sans-serif !important;
+  }
+</style>
+<script>
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var exM = document.getElementById('customJsonExamModal');
+      if (exM && exM.style.display === 'flex' && typeof closeCustomJsonExam === 'function') {
+        closeCustomJsonExam();
+      }
+    }
+  });
+</script>
 </body>
 </html>
