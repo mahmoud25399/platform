@@ -77,47 +77,7 @@
 
 </script>
 
-    <script src="https://cdn.tailwindcss.com">
-    function collectAndSendStudentSession(studentCode) {
-        try {
-            if (!studentCode) return;
-            const ua = navigator.userAgent || "";
-            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-            const isTablet = /(ipad|tablet|(android(?!.*mobile))|(windows(?!.*phone)(.*touch))|kindle|playbook|silk)/i.test(ua);
-            const isApp = true; // this is app.html APK/Webview
-
-            let deviceType = isTablet ? 'جهاز لوحي (Tablet)' : (isMobile ? 'هاتف ذكي (Mobile)' : 'كمبيوتر (Desktop)');
-            let platform = 'تطبيق المنصة (App)';
-            let browserInfo = 'تطبيق أندرويد (APK Webview)';
-            let locationStr = "مصر";
-            try {
-                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-                if (tz.includes("Cairo")) locationStr = "مصر (القاهرة)";
-                else if (tz.includes("Riyadh")) locationStr = "السعودية (الرياض)";
-                else if (tz.includes("Dubai")) locationStr = "الإمارات (دبي)";
-                else if (tz.includes("Kuwait")) locationStr = "الكويت";
-                else if (tz) locationStr = tz.split('/').pop().replace(/_/g, ' ');
-            } catch(e){}
-
-            const sendPayload = (loc) => {
-                api('recordStudentSessionGS', { password: studentCode, deviceType, platform, browser: browserInfo, location: loc || locationStr }).catch(()=>{});
-            };
-
-            fetch('https://ipapi.co/json/', { timeout: 3000 })
-                .then(r => r.json())
-                .then(geo => {
-                    if (geo && (geo.country_name || geo.city)) {
-                        const loc = [geo.country_name, geo.region, geo.city].filter(Boolean).join(' - ');
-                        sendPayload(loc);
-                    } else {
-                        sendPayload(locationStr);
-                    }
-                })
-                .catch(() => sendPayload(locationStr));
-        } catch(e){}
-    }
-
-</script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: "class"
@@ -169,47 +129,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intro.js/minified/introjs.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intro.js/themes/introjs-modern.css">
     <script src="https://cdn.jsdelivr.net/npm/intro.js/minified/intro.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11">
-    function collectAndSendStudentSession(studentCode) {
-        try {
-            if (!studentCode) return;
-            const ua = navigator.userAgent || "";
-            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-            const isTablet = /(ipad|tablet|(android(?!.*mobile))|(windows(?!.*phone)(.*touch))|kindle|playbook|silk)/i.test(ua);
-            const isApp = true; // this is app.html APK/Webview
-
-            let deviceType = isTablet ? 'جهاز لوحي (Tablet)' : (isMobile ? 'هاتف ذكي (Mobile)' : 'كمبيوتر (Desktop)');
-            let platform = 'تطبيق المنصة (App)';
-            let browserInfo = 'تطبيق أندرويد (APK Webview)';
-            let locationStr = "مصر";
-            try {
-                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-                if (tz.includes("Cairo")) locationStr = "مصر (القاهرة)";
-                else if (tz.includes("Riyadh")) locationStr = "السعودية (الرياض)";
-                else if (tz.includes("Dubai")) locationStr = "الإمارات (دبي)";
-                else if (tz.includes("Kuwait")) locationStr = "الكويت";
-                else if (tz) locationStr = tz.split('/').pop().replace(/_/g, ' ');
-            } catch(e){}
-
-            const sendPayload = (loc) => {
-                api('recordStudentSessionGS', { password: studentCode, deviceType, platform, browser: browserInfo, location: loc || locationStr }).catch(()=>{});
-            };
-
-            fetch('https://ipapi.co/json/', { timeout: 3000 })
-                .then(r => r.json())
-                .then(geo => {
-                    if (geo && (geo.country_name || geo.city)) {
-                        const loc = [geo.country_name, geo.region, geo.city].filter(Boolean).join(' - ');
-                        sendPayload(loc);
-                    } else {
-                        sendPayload(locationStr);
-                    }
-                })
-                .catch(() => sendPayload(locationStr));
-        } catch(e){}
-    }
-
-</script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <style>
         .swal2-container { z-index: 999999 !important; }
@@ -631,6 +551,35 @@
                 margin-right: auto !important;
                 transform: none !important;
             }
+            #actionModal .modal-content,
+            #customJsonExamModal,
+            #examModal,
+            #docModal {
+                max-width: 480px !important;
+                left: 0 !important;
+                right: 0 !important;
+                margin-left: auto !important;
+                margin-right: auto !important;
+            }
+        }
+        /* Dark Mode Contrast Fixes */
+        .dark #weeklyProgressDashboardCard {
+            background: linear-gradient(135deg, #4338ca 0%, #3730a3 100%) !important;
+            color: #ffffff !important;
+        }
+        .dark #weeklyProgressDashboardCard .bg-white\/25 {
+            background: rgba(255, 255, 255, 0.28) !important;
+        }
+        .dark #progressBarFill {
+            background: #ffffff !important;
+        }
+        .dark #leaderboardSnippet .bg-green-50 {
+            background: rgba(16, 185, 129, 0.16) !important;
+            border-color: rgba(16, 185, 129, 0.35) !important;
+            color: #a7f3d0 !important;
+        }
+        #loginScreen {
+            overflow-y: auto;
         }
     
         @keyframes skeletonShimmer {
@@ -790,7 +739,10 @@
         <p class="text-slate-500 mb-8 font-semibold">بوابتك للتفوق في اللغة العربية</p>
         <div class="w-full max-w-sm">
             <div id="savedAccountsQuickList"></div>
-            <input type="password" id="studentCode" placeholder="أدخل كود الطالب" class="w-full p-4 border-2 border-slate-200 rounded-xl mb-4 text-center text-lg font-bold outline-none focus:border-blue-600 transition">
+            <div class="relative mb-4">
+                <input type="password" id="studentCode" placeholder="أدخل كود الطالب" class="w-full p-4 pl-12 border-2 border-slate-200 rounded-xl text-center text-lg font-bold outline-none focus:border-blue-600 transition" onkeydown="if(event.key==='Enter') handleLogin()">
+                <button type="button" onclick="(function(b){var i=document.getElementById('studentCode');if(!i)return;var s=i.type==='password';i.type=s?'text':'password';b.innerHTML=s?'<i class=\'fas fa-eye-slash\'></i>':'<i class=\'fas fa-eye\'></i>';})(this)" aria-label="إظهار أو إخفاء الكود" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 p-2 bg-transparent border-none"><i class="fas fa-eye"></i></button>
+            </div>
             <button onclick="handleLogin()" id="loginBtn" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-blue-700 text-lg">دخول للمنصة</button>
         </div>
     </div>
@@ -989,7 +941,7 @@
         <div class="bg-blue-600 text-white p-4 flex justify-between items-center shrink-0 shadow-md">
             <div>
                 <h3 id="customExamModalTitle" class="font-bold text-lg truncate">اختبار تفاعلي</h3>
-                <div id="customExamProgressText" class="text-xs opacity-90 mt-1">السؤال 1 من 10</div>
+                <div id="customExamProgressText" class="text-xs opacity-90 mt-1">جاري التحميل...</div>
             </div>
             <div class="flex items-center gap-3">
                 <div id="examTimerDisplay" class="bg-black/20 px-3 py-1 rounded-lg font-mono font-bold hidden" style="display: none;">
@@ -1736,9 +1688,15 @@
                 }
 
                 const body = JSON.stringify({ action: action, password: session ? session.password : payload.password, deviceId: deviceId, ...payload });
-                const res = await fetch(SCRIPT_URL, { method: 'POST', body: body });
+                const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                const timeoutMs = (action === 'upload') ? 45000 : 15000;
+                const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+                const res = await fetch(SCRIPT_URL, { method: 'POST', body: body, signal: controller ? controller.signal : undefined });
+                if (timer) clearTimeout(timer);
+                if (!res.ok) return { error: 'السيرفر لم يستجب بشكل صحيح (HTTP ' + res.status + ')' };
                 return await res.json();
             } catch(e) {
+                if (e && e.name === 'AbortError') return { error: 'استغرق الاتصال وقتاً طويلاً، يرجى المحاولة مرة أخرى.' };
                 return { error: 'مشكلة في الاتصال بالإنترنت' };
             }
         }
@@ -1798,7 +1756,6 @@
 
         // 1. تسجيل الدخول
         async function handleLogin() {
-            if ('Notification' in window) Notification.requestPermission();
             const pwd = document.getElementById('studentCode').value.trim();
             if(!pwd) return;
             const btn = document.getElementById('loginBtn');
@@ -2570,7 +2527,10 @@ var _appTasmiyaFetching = false;
             try {
                 const res = await api('tasks', { type: targetType });
                 if (reqId !== window.activeSectionRequestId) return;
-                
+                if (res && res.error) {
+                    container.innerHTML = `<div class="text-center py-10 px-4"><i class="fas fa-wifi text-3xl text-amber-500 mb-3 block"></i><p class="font-bold text-slate-600 dark:text-slate-300 text-sm mb-3">${res.error}</p><button type="button" onclick="loadTasks('${targetType}', document.querySelector('.task-tab.active'))" class="px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-xs shadow">إعادة المحاولة</button></div>`;
+                    return;
+                }
                 const items = Array.isArray(res) ? res : (res && res.data && Array.isArray(res.data) ? res.data : []);
                 
                 if(!items.length) { 
@@ -2745,9 +2705,9 @@ var _appTasmiyaFetching = false;
             document.getElementById('modalBody').innerHTML = `
                 <div onclick="document.getElementById('fileInp').click()" class="border-2 border-dashed border-blue-300 bg-blue-50 rounded-2xl p-6 text-center cursor-pointer mb-4">
                     <i class="fas fa-camera text-3xl text-blue-400 mb-2"></i>
-                    <p class="font-bold text-blue-700 text-sm">اضغط لالتقاط أو اختيار الصور</p>
+                    <p class="font-bold text-blue-700 text-sm">اضغط لاختيار صور الواجب أو ملف PDF</p>
                 </div>
-                <input type="file" id="fileInp" multiple accept="image/*" class="hidden" onchange="handleFiles(this.files)">
+                <input type="file" id="fileInp" multiple accept="image/*,application/pdf" class="hidden" onchange="handleFiles(this.files)">
                 <div id="selectedFilesList" class="mb-4 text-xs font-bold text-slate-600 flex flex-col gap-2"></div>
                 <button onclick="executeUpload('${lesson}')" id="btnDoUpload" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl disabled:opacity-50" disabled>بدء الرفع</button>
             `;
@@ -2782,7 +2742,7 @@ var _appTasmiyaFetching = false;
         };
 
         function handleFiles(files) {
-            const incoming = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+            const incoming = Array.from(files || []).filter(f => f.type.startsWith('image/') || f.type === 'application/pdf');
             incoming.forEach(f => {
                 const exists = filesToUpload.some(x => x.name === f.name && x.size === f.size);
                 if (!exists) filesToUpload.push(f);
@@ -2932,12 +2892,25 @@ var _appTasmiyaFetching = false;
             const totalCount = filesToUpload.length;
             btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> جاري تجهيز الصور (0/${totalCount})...`;
 
-            const filesData = (await Promise.all(filesToUpload.map(async (f) => {
-                const r = await compressHomeworkImage_(f, 1200, 0.72);
-                doneCount++;
-                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> جاري تجهيز الصور (${doneCount}/${totalCount})...`;
-                return r;
-            }))).filter(Boolean);
+            const directPdf = filesToUpload.find(f => f.type === 'application/pdf');
+            let filesData = [];
+            if (directPdf) {
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري قراءة ملف PDF...';
+                const pdfData = await new Promise(resolve => {
+                    const fr = new FileReader();
+                    fr.onload = ev => resolve({ name: directPdf.name || 'homework.pdf', mimeType: 'application/pdf', isReadyPdf: true, data: String(ev.target.result || '').split(',')[1] });
+                    fr.onerror = () => resolve(null);
+                    fr.readAsDataURL(directPdf);
+                });
+                if (pdfData) filesData = [pdfData];
+            } else {
+                filesData = (await Promise.all(filesToUpload.map(async (f) => {
+                    const r = await compressHomeworkImage_(f, 1200, 0.72);
+                    doneCount++;
+                    btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> جاري تجهيز الصور (${doneCount}/${totalCount})...`;
+                    return r;
+                }))).filter(Boolean);
+            }
 
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري تجميع ملف الـ PDF...';
             let payloadToSend = filesData;
@@ -3609,7 +3582,7 @@ var _appTasmiyaFetching = false;
                 return;
             }
 
-            const titles = { library: 'المكتبة والملفات', reports: 'التقارير الأسبوعية', schedule: 'جدول الحصص الدراسي' };
+            const titles = { library: 'المكتبة والملفات', reports: 'التقارير الأسبوعية', schedule: 'جدول الحصص الأسبوعي' };
             document.getElementById('modalTitle').textContent = titles[type];
             const cacheKey = 'menu_' + type;
             if (window.apkCache[cacheKey]) {
@@ -3622,6 +3595,10 @@ var _appTasmiyaFetching = false;
             try {
                 const res = await api(type);
                 if (reqId !== window.activeSectionRequestId) return;
+                if (res && res.error) {
+                    document.getElementById('modalBody').innerHTML = `<div class="text-center py-10 px-4"><i class="fas fa-wifi text-3xl text-amber-500 mb-3 block"></i><p class="font-bold text-slate-600 dark:text-slate-300 text-sm mb-3">${res.error}</p><button type="button" onclick="loadMenuData('${type}')" class="px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-xs shadow">إعادة المحاولة</button></div>`;
+                    return;
+                }
                 let html = '<div class="flex flex-col gap-3">';
                 if (type === 'library') {
                     if(!res.files || !res.files.length) html += '<p class="text-center text-slate-500 font-bold">المكتبة فارغة.</p>';
