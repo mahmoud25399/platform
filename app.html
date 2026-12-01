@@ -12,7 +12,7 @@
     <link rel="manifest" href="app-manifest.json">
     <script>
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
-            navigator.serviceWorker.register('sw.js?v=20261201d').then(reg => {
+            navigator.serviceWorker.register('sw.js?v=20261201f').then(reg => {
                 try { reg.update(); } catch(_u) {}
                 if ('periodicSync' in reg) {
                     navigator.permissions.query({ name: 'periodic-background-sync' }).then(status => {
@@ -2645,13 +2645,27 @@ var _appTasmiyaFetching = false;
                         if (item.pages && (String(item.pages).startsWith('http://') || String(item.pages).startsWith('https://'))) {
                             downloadBtn = `<button onclick="window.open('${item.pages}')" class="w-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 py-2 rounded-xl font-bold text-sm mb-2"><i class="fas fa-external-link-alt"></i> مشاهدة وتنزيل الواجب</button>`;
                         }
-                        if(item.correctionLink) html += `<button onclick="window.open('${item.correctionLink}')" class="w-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 py-2 rounded-xl font-bold text-sm"><i class="fas fa-eye"></i> مشاهدة التصحيح</button>`;
-                        else if(isExpired && !item.isUploaded) html += downloadBtn + `<button disabled class="w-full bg-slate-200 dark:bg-slate-700 text-slate-500 py-2 rounded-xl font-bold text-sm opacity-60 cursor-not-allowed"><i class="fas fa-lock"></i> التسليم مغلق (انتهت المدة)</button>`;
-                        else if(item.isUploaded) html += downloadBtn + `<button onclick="deleteUpload('${item.lesson}')" class="w-full bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 py-2 rounded-xl font-bold text-sm"><i class="fas fa-trash"></i> حذف المرفوع</button>`;
+                        const viewCorrUrl = item.correctionLink || item.uploadedLink || '';
+                        const cleanNotesW = String(item.notes || '').trim();
+                        const notesBtnW = cleanNotesW
+                            ? `<button onclick="showTeacherNotesModal_('ملاحظات التصحيح', decodeURIComponent('${encodeURIComponent(String(item.lesson || ''))}'), decodeURIComponent('${encodeURIComponent(cleanNotesW)}'))"  class="w-full mt-2 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700 py-2 rounded-xl font-bold text-sm"><i class="fas fa-comment-dots"></i> ملاحظات التصحيح</button>`
+                            : '';
+                        if (isDone) {
+                            if (viewCorrUrl) {
+                                html += downloadBtn + `<button onclick="window.open('${viewCorrUrl}', '_blank')" class="w-full bg-emerald-600 text-white py-2 rounded-xl font-bold text-sm shadow-sm"><i class="fas fa-eye"></i> مشاهدة التصحيح</button>` + notesBtnW;
+                            } else {
+                                html += downloadBtn + `<div class="w-full text-center bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400 py-2 rounded-xl font-bold text-sm border border-green-200 dark:border-green-800"><i class="fas fa-check-circle"></i> تم تصحيح الواجب</div>` + notesBtnW;
+                            }
+                        } else if (isExpired && !item.isUploaded) html += downloadBtn + `<button disabled class="w-full bg-slate-200 dark:bg-slate-700 text-slate-500 py-2 rounded-xl font-bold text-sm opacity-60 cursor-not-allowed"><i class="fas fa-lock"></i> التسليم مغلق (انتهت المدة)</button>`;
+                        else if (item.isUploaded) html += downloadBtn + `<button onclick="deleteUpload('${item.lesson}')" class="w-full bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 py-2 rounded-xl font-bold text-sm"><i class="fas fa-trash"></i> حذف المرفوع</button>`;
                         else html += downloadBtn + `<button onclick="openUploadUI('${item.lesson}')" class="w-full bg-blue-600 text-white py-2 rounded-xl font-bold text-sm shadow-md shadow-blue-200"><i class="fas fa-upload"></i> رفع الواجب</button>`;
                     } else if (targetType === 'التسميع') {
                         if(isDone) {
-                            html += `<div class="w-full text-center bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400 py-2 rounded-xl font-bold text-sm border border-green-200 dark:border-green-800"><i class="fas fa-check-circle"></i> تم التسميع</div>`;
+                            const cleanNotesT = String(item.notes || '').trim();
+                            const notesBtnT = cleanNotesT
+                                ? `<button onclick="showTeacherNotesModal_('ملاحظات التسميع', decodeURIComponent('${encodeURIComponent(String(item.lesson || ''))}'), decodeURIComponent('${encodeURIComponent(cleanNotesT)}'))"  class="w-full mt-2 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700 py-2 rounded-xl font-bold text-sm"><i class="fas fa-comment-dots"></i> ملاحظات التسميع</button>`
+                                : '';
+                            html += `<div class="w-full text-center bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400 py-2 rounded-xl font-bold text-sm border border-green-200 dark:border-green-800"><i class="fas fa-check-circle"></i> تم التسميع</div>` + notesBtnT;
                         } else if (item.isBooked) {
                             html += `
                             <div class="mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl text-center shadow-sm">
@@ -2700,6 +2714,19 @@ var _appTasmiyaFetching = false;
 
         // 5. رفع الواجب (Upload)
         let filesToUpload = [];
+        function showTeacherNotesModal_(title, lesson, notesText) {
+            var esc = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); };
+            var bodyHtml = '<div style="text-align:right; direction:rtl; line-height:1.8;">' +
+                (lesson ? '<div style="font-size:0.85rem; opacity:0.75; margin-bottom:8px; font-weight:700;">الدرس: ' + esc(lesson) + '</div>' : '') +
+                '<div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:14px; font-size:0.95rem; font-weight:600; white-space:pre-wrap;">' + esc(notesText) + '</div>' +
+                '</div>';
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ title: title || 'الملاحظات', html: bodyHtml, confirmButtonText: 'حسناً', confirmButtonColor: '#0B6E4F' });
+            } else {
+                alert((title ? title + '\n' : '') + (lesson ? 'الدرس: ' + lesson + '\n' : '') + notesText);
+            }
+        }
+
         function openUploadUI(lesson) {
             document.getElementById('modalTitle').textContent = 'رفع واجب: ' + lesson;
             filesToUpload = [];
