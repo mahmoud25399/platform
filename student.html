@@ -6497,7 +6497,7 @@ document.addEventListener('visibilitychange', function() {
     display: none !important;
   }
   /* Ensure Light Mode cleanly restores stat cards & titles after toggling Dark Mode off */
-  :root:not([data-theme="dark"]) .stat-card {
+  :root:not([data-theme="dark"]) .stat-card:not(#weeklyProgressDashboardCard) {
     background: #ffffff !important;
     color: #0f172a !important;
     border-color: #e2e8f0 !important;
