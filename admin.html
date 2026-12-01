@@ -1146,6 +1146,61 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
         }
         body.dark-mode .cs-quick-rem-btn { color: #fcd34d; }
     </style>
+
+    <style id="eh-qa-polish-fixes">
+        /* 1. Dark Mode Contrast Fixes (Wajib, Tasmiya, Skeletons) */
+        body.dark-mode #wajib h3,
+        body.dark-mode #tasmiya h3,
+        body.dark-mode .section-title {
+            color: #A7F3D0 !important;
+        }
+        body.dark-mode .eh-skel-row {
+            background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%) !important;
+            background-size: 200% 100% !important;
+        }
+        body.dark-mode #tasmiyaReserveList span,
+        body.dark-mode #wajibPendingList span {
+            filter: brightness(1.08);
+        }
+
+        /* 2. Modal & SweetAlert2 Z-Index + Solid Surface */
+        .swal2-container { z-index: 99999 !important; }
+        .modal-overlay { z-index: 9500 !important; }
+        .modal-content { background: var(--surface, #ffffff) !important; opacity: 1 !important; }
+        body.dark-mode .modal-content { background: #1e293b !important; }
+
+        /* 3. Prevent Tab Clipping & Select Clipping & Date Wrapping */
+        .tabs, .nav-tabs, .perf-tabs, .settings-tabs {
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+        }
+        .modal-content select.form-control {
+            min-width: 155px;
+        }
+        #wajib table td:nth-child(2),
+        #wajibPendingList td:nth-child(2) {
+            white-space: nowrap;
+        }
+
+        /* 4. Compact Proportional Toast */
+        .swal2-popup.swal2-toast {
+            max-width: 340px !important;
+            padding: 10px 16px !important;
+            font-size: 0.9rem !important;
+        }
+
+        /* 5. Role Badge Line-Height (prevent clipping 'مساعد معلم') */
+        #users table .badge,
+        #users table span[style*="border-radius"] {
+            line-height: 1.5 !important;
+            white-space: nowrap !important;
+        }
+
+        /* 6. Balanced 4-col KPI Summary Strip in Perf Control */
+        #pcDailySummaryStrip {
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important;
+        }
+    </style>
 </head>
 <body>
     <!-- Overlay for Mobile Menu -->
@@ -1157,8 +1212,9 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 <img src="./icon.png" alt="Logo" style="height: 80px;">
                 <h1 style="color:#143B2B !important; font-weight:900;">النظام الإداري</h1>
  </div>
-            <div class="form-group">
-                <input type="password" class="form-control" id="employeeCode" placeholder="أدخل كود الموظف" onkeydown="if(event.key==='Enter') login(document.getElementById('loginBtn'))">
+            <div class="form-group" style="position:relative;">
+                <input type="password" class="form-control" id="employeeCode" placeholder="أدخل كود الموظف" style="padding-left:42px;" onkeydown="if(event.key==='Enter') login(document.getElementById('loginBtn'))">
+                <button type="button" onclick="(function(b){var i=document.getElementById('employeeCode');if(!i)return;var show=i.type==='password';i.type=show?'text':'password';b.innerHTML=show?'<i class=\'fas fa-eye-slash\'></i>':'<i class=\'fas fa-eye\'></i>';})(this)" aria-label="إظهار أو إخفاء الكود" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:#64748b; cursor:pointer; padding:4px 6px; font-size:0.95rem;"><i class="fas fa-eye"></i></button>
  </div>
             <button id="loginBtn" class="btn btn-primary" style="width: 100%; margin-top: 15px;" onclick="login(this)">دخول</button>
             <p style="margin-top: 15px; color: var(--gray); font-size: 0.8rem;">منصة مستر محمود الهليهي التعليمية</p>
@@ -1401,7 +1457,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <button class="btn btn-primary btn-sm" onclick="openAddStudentModal(this)">
                                 <i class="fas fa-plus"></i> إضافة
  </button>
-                            <button class="btn btn-sm" onclick="resetAllStudentsDevices(this)" style="background:#1A563E; color:#fff; font-weight:bold;" title="تسجيل خروج كل الطلاب ومسح كل الأجهزة والجلسات المتصلة">
+                            <button id="btnResetAllDevices" class="btn btn-sm admin-only-btn" onclick="resetAllStudentsDevices(this)" style="background:#1A563E; color:#fff; font-weight:bold;" title="تسجيل خروج كل الطلاب ومسح كل الأجهزة والجلسات المتصلة">
                                 <i class="fas fa-sync-alt"></i> ريستارت أجهزة كل الطلاب
  </button>
                             
@@ -3321,7 +3377,12 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <option value="grade">حسب الصف الدراسي</option>
                             <option value="group">حسب المجموعة الدراسية</option>
                             <option value="employee">موظف / معلم (محدد أو أكثر)</option>
+                            <option value="custom_phone">رقم واتساب مخصص / طالب مفرد</option>
                         </select>
+ </div>
+                            <div class="form-group hidden" id="waManualCustomPhoneContainer">
+                                <label style="font-weight:600;">رقم الواتساب (مثال: 01012261686 أو 201012261686):</label>
+                                <input type="tel" class="form-control" id="waManualCustomPhone" placeholder="010xxxxxxxx" dir="ltr">
  </div>
                             <div class="form-group hidden" id="waManualTargetValueContainer">
                                 <label style="font-weight:600;" id="waManualTargetValueLabel">اختر القيمة:</label>
@@ -5107,7 +5168,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 let chipsHtml = '<div style="display:flex; flex-wrap:wrap; gap:6px;">';
                 vars.forEach(v => {
                     const paletteColor = scope === 'employee' ? '#1A563E' : 'var(--primary)';
-                    chipsHtml += `<button type="button" class="wa-var-chip" title="${v.label}" onclick="insertVariableAtCursor('${targetId}', '${v.key}')" style="cursor:pointer; border:1px solid ${paletteColor}; background:#fff; color:${paletteColor}; border-radius:20px; padding:4px 10px; font-size:0.78rem; font-family:monospace; direction:ltr;">${v.key}</button>`;
+                    chipsHtml += `<button type="button" class="wa-var-chip" title="${v.label}" onclick="insertVariableAtCursor('${targetId}', '${v.key}')" style="cursor:pointer; border:1px solid ${paletteColor}; background:#fff; color:${paletteColor}; border-radius:20px; padding:4px 11px; font-size:0.8rem; font-family:'Cairo',sans-serif; font-weight:700; direction:rtl;">${v.key}</button>`;
                 });
                 chipsHtml += '</div>';
                 // Keep the title line, replace/append the chips
@@ -5319,6 +5380,13 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     document.getElementById('mainApp').style.display = 'none';
                     document.getElementById('loginScreen').style.display = 'flex';
                     document.getElementById('employeeCode').value = '';
+                    var _lBtn = document.getElementById('loginBtn');
+                    if (_lBtn) {
+                        _lBtn.disabled = false;
+                        _lBtn.classList.remove('loading');
+                        _lBtn.innerHTML = 'دخول';
+                        delete _lBtn.dataset.origHtml;
+                    }
                     showNotify('info', 'تم تسجيل الخروج');
                 }
             });
@@ -8154,9 +8222,17 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             const label = document.getElementById('waManualTargetValueLabel');
             const palette = document.getElementById('waManualVarPalette');
 
+            const customPhoneContainer = document.getElementById('waManualCustomPhoneContainer');
             // إعادة تعيين العرض
             container.classList.add('hidden');
             if (empContainer) empContainer.classList.add('hidden');
+            if (customPhoneContainer) customPhoneContainer.classList.add('hidden');
+
+            if (val === 'custom_phone') {
+                if (customPhoneContainer) customPhoneContainer.classList.remove('hidden');
+                if (palette) { palette.dataset.varScope = 'student'; renderWaVariablePalettes(); }
+                return;
+            }
 
             if (val === 'all') {
                 if (palette) { palette.dataset.varScope = 'student'; renderWaVariablePalettes(); }
@@ -8242,7 +8318,13 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
 
             // حساب targetValue حسب النوع
             let targetValue = '';
-            if (targetType === 'employee') {
+            if (targetType === 'custom_phone') {
+                const customPh = (document.getElementById('waManualCustomPhone') || {}).value ? document.getElementById('waManualCustomPhone').value.trim() : '';
+                if (!customPh || customPh.replace(/\D/g, '').length < 10) {
+                    return showNotify('error', 'يرجى إدخال رقم واتساب صحيح (10 أرقام على الأقل)');
+                }
+                targetValue = customPh;
+            } else if (targetType === 'employee') {
                 const selectedCodes = Array.from(document.querySelectorAll('#waManualEmployeesList .wa-manual-emp-cb:checked')).map(function(cb) { return cb.value; });
                 if (selectedCodes.length === 0) {
                     return showNotify('error', 'اختر موظفاً واحداً على الأقل');
@@ -11770,7 +11852,16 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 const targetArg = isMulti ? multiTargets : (isGroup ? (group ? (grade + ' - ' + group) : grade) : '');
 
                 runGS('uploadAndSaveWajib', mode, dataObj, targetArg, fileData)
-                    .then(r => showNotify(r && r.success ? 'success' : 'error', r && r.message ? r.message : 'تم الحفظ'))
+                    .then(r => {
+                        showNotify(r && r.success ? 'success' : 'error', r && r.message ? r.message : 'تم الحفظ');
+                        if (r && r.success) {
+                            var _ov = btn && btn.closest('.modal-overlay');
+                            if (_ov && _ov.id && typeof closeModal === 'function') closeModal(_ov.id);
+                            else if (_ov) _ov.classList.remove('active');
+                            if (typeof loadPendingWajib === 'function') loadPendingWajib();
+                            if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('wajib');
+                        }
+                    })
                     .catch(e => showNotify('error', e.message))
                     .finally(() => { if (btn) toggleLoading(btn, false); });
             };
@@ -11812,7 +11903,16 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             const req = isMulti
                 ? runGS('saveGroupData', 'التسميع', multiTargets, '__MULTI__', dataObj)
                 : (isGroup ? runGS('saveGroupData', 'التسميع', grade, group, dataObj) : runGS('saveTasmiyaData', dataObj));
-            req.then(r => showNotify(r && r.success ? 'success' : 'error', r && r.message ? r.message : 'تم الحفظ'))
+            req.then(r => {
+                    showNotify(r && r.success ? 'success' : 'error', r && r.message ? r.message : 'تم الحفظ');
+                    if (r && r.success) {
+                        var _ov = btn && btn.closest('.modal-overlay');
+                        if (_ov && _ov.id && typeof closeModal === 'function') closeModal(_ov.id);
+                        else if (_ov) _ov.classList.remove('active');
+                        if (typeof loadPendingTasmiya === 'function') loadPendingTasmiya();
+                        if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('tasmiya');
+                    }
+               })
                .catch(e => showNotify('error', e.message))
                .finally(() => { if (btn) toggleLoading(btn, false); });
         }
@@ -11882,7 +11982,15 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             const req = isMulti
                 ? runGS('saveGroupData', 'الحصص', multiTargets, '__MULTI__', dataObj)
                 : (isGroup ? runGS('saveGroupData', 'الحصص', grade, group, dataObj) : runGS('saveHossasData', dataObj));
-            req.then(r => showNotify(r && r.success ? 'success' : 'error', r && r.message ? r.message : 'تم الحفظ'))
+            req.then(r => {
+                    showNotify(r && r.success ? 'success' : 'error', r && r.message ? r.message : 'تم الحفظ');
+                    if (r && r.success) {
+                        var _ov = btn && btn.closest('.modal-overlay');
+                        if (_ov && _ov.id && typeof closeModal === 'function') closeModal(_ov.id);
+                        else if (_ov) _ov.classList.remove('active');
+                        if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('hossas');
+                    }
+               })
                .catch(e => showNotify('error', e.message))
                .finally(() => { if (btn) toggleLoading(btn, false); });
         }
@@ -11914,7 +12022,15 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 const targetArg = isMulti ? multiTargets : (isGroup ? (group ? (grade + ' - ' + group) : grade) : '');
 
                 runGS('uploadAndSaveLibrary', mode, dataObj, targetArg, fileData)
-                    .then(r => showNotify(r && r.success ? 'success' : 'error', r && r.message ? r.message : 'تم الحفظ'))
+                    .then(r => {
+                        showNotify(r && r.success ? 'success' : 'error', r && r.message ? r.message : 'تم الحفظ');
+                        if (r && r.success) {
+                            var _ov = btn && btn.closest('.modal-overlay');
+                            if (_ov && _ov.id && typeof closeModal === 'function') closeModal(_ov.id);
+                            else if (_ov) _ov.classList.remove('active');
+                            if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('library');
+                        }
+                    })
                     .catch(e => showNotify('error', e.message))
                     .finally(() => { if (btn) toggleLoading(btn, false); });
             };
@@ -15859,7 +15975,11 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     window.manualExamSections = [];
                     renderManualExamBuilder();
                     document.getElementById('manualExamPreviewArea').innerHTML = '';
+                    var _ovEx = btn && btn.closest('.modal-overlay');
+                    if (_ovEx && _ovEx.id && typeof closeModal === 'function') closeModal(_ovEx.id);
+                    else if (_ovEx) _ovEx.classList.remove('active');
                     loadPendingIkhtibarat();
+                    if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('ikhtibarat');
                 } else {
                     showNotify('error', (res && res.message) || 'حدث خطأ');
                 }
@@ -20853,7 +20973,9 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 if (!table || table.getAttribute('data-no-paginate') === 'true') return;
                 var tbody = table.tBodies && table.tBodies[0];
                 if (!tbody) return;
-                var allRows = Array.from(tbody.rows);
+                var allRows = Array.from(tbody.rows).filter(function(r) {
+                    return r.style.display !== 'none' || r.getAttribute('data-eh-pg-hidden') === '1';
+                });
                 var existingBar = table.nextElementSibling && table.nextElementSibling.classList.contains('eh-pagination-bar')
                     ? table.nextElementSibling : null;
 
@@ -22344,7 +22466,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 if (banner) {
                     if (overdue > 0 || dueFu > 0) {
                         var parts = [];
-                        if (overdue > 0) parts.push('<strong>' + overdue + '</strong> رسالة متأخرة عن مهلة الرد');
+                        if (overdue > 0) parts.push('<strong>' + overdue + '</strong> ' + ((overdue >= 3 && overdue <= 10) ? 'رسائل متأخرة' : 'رسالة متأخرة') + ' عن مهلة الرد');
                         if (dueFu > 0) parts.push('<strong>' + dueFu + '</strong> متابعة حان موعدها');
                         if (unans > overdue) parts.push('<strong>' + (unans - overdue) + '</strong> جديدة');
                         banner.innerHTML =
@@ -22891,6 +23013,28 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 showNotify('error', err.message);
             });
         }
+    </script>
+
+    <script>
+        (function() {
+            function applyAdminOnlyGuards_() {
+                try {
+                    var emp = window.currentEmployee;
+                    var isAdm = emp && typeof isPlatformAdmin === 'function' ? isPlatformAdmin(emp) : false;
+                    var resetBtn = document.getElementById('btnResetAllDevices');
+                    if (resetBtn) resetBtn.style.display = isAdm ? '' : 'none';
+                } catch (_e) {}
+            }
+            document.addEventListener('click', function(ev) {
+                var subLink = ev.target && ev.target.closest && ev.target.closest('.nav-submenu a, .nav-submenu button, .floating-submenu a, .floating-submenu button, .nav-sub-item');
+                if (subLink) {
+                    document.querySelectorAll('.nav-group.open, .floating-submenu.open, .nav-submenu.open').forEach(function(el) {
+                        el.classList.remove('open');
+                    });
+                }
+            });
+            setInterval(applyAdminOnlyGuards_, 1200);
+        })();
     </script>
 </body>
 </html>
