@@ -6496,14 +6496,26 @@ document.addEventListener('visibilitychange', function() {
   body.dashboard-mode .footer-links a[onclick*="loginBtn"] {
     display: none !important;
   }
-  /* Ensure Light Mode cleanly restores stat cards & titles after toggling Dark Mode off */
+  /* Ensure Light & Dark Mode stat cards & 78% weekly progress never invert */
   :root:not([data-theme="dark"]) .stat-card:not(#weeklyProgressDashboardCard) {
     background: #ffffff !important;
     color: #0f172a !important;
     border-color: #e2e8f0 !important;
   }
-  :root:not([data-theme="dark"]) .stat-value {
+  [data-theme="dark"] .stat-card:not(#weeklyProgressDashboardCard) {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+  }
+  :root:not([data-theme="dark"]) .stat-value:not(#progressPercent) {
     color: #0f172a !important;
+  }
+  #weeklyProgressDashboardCard,
+  #weeklyProgressDashboardCard .stat-title,
+  #weeklyProgressDashboardCard .stat-value,
+  #progressPercent,
+  #progressSubtitle {
+    color: #ffffff !important;
   }
   [data-theme="dark"] .welcome-title,
   [data-theme="dark"] #welcomeName {
