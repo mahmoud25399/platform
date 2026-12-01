@@ -1148,36 +1148,62 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
     </style>
 
     <style id="eh-qa-polish-fixes">
-        /* 1. Dark Mode Contrast Fixes (Wajib, Tasmiya, Skeletons) */
-        body.dark-mode #wajib h3,
-        body.dark-mode #tasmiya h3,
-        body.dark-mode #wajib h3 i,
-        body.dark-mode #tasmiya h3 i,
-        body.dark-mode .section-title {
+        /* 1. Dark Mode Contrast Fixes ([data-theme="dark"] + body.dark-mode) */
+        [data-theme="dark"] #wajibSection h3,
+        [data-theme="dark"] #tasmiyaSection h3,
+        [data-theme="dark"] #wajibSection h3 i,
+        [data-theme="dark"] #tasmiyaSection h3 i,
+        [data-theme="dark"] .section-title,
+        body.dark-mode #wajibSection h3,
+        body.dark-mode #tasmiyaSection h3 {
             color: #A7F3D0 !important;
         }
-        body.dark-mode #tasmiyaReserveList td span,
-        body.dark-mode #tasmiya td span[style*="1A563E"],
-        body.dark-mode #tasmiya td span[style*="134230"],
-        body.dark-mode #tasmiya td span[style*="166534"] {
+        [data-theme="dark"] #tasmiyaReserveList td span,
+        [data-theme="dark"] #tasmiyaSection td span,
+        [data-theme="dark"] #wajibPendingList td span {
             color: #ECFDF5 !important;
-            background-color: #14532D !important;
-            border-color: #22C55E !important;
         }
+        [data-theme="dark"] #tasmiyaReserveList td span[style*="background"],
+        [data-theme="dark"] #tasmiyaSection td span[style*="background"] {
+            background-color: #14532D !important;
+            border-color: #34D399 !important;
+            color: #ECFDF5 !important;
+        }
+        [data-theme="dark"] .eh-skel-row,
         body.dark-mode .eh-skel-row {
             background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%) !important;
             background-size: 200% 100% !important;
         }
-        body.dark-mode #tasmiyaReserveList span,
-        body.dark-mode #wajibPendingList span {
-            filter: brightness(1.08);
+        [data-theme="dark"] .eh-skel-box {
+            background: transparent !important;
+        }
+        [data-theme="dark"] .btn-outline-primary,
+        [data-theme="dark"] .btn-outline-secondary {
+            background: #1e293b !important;
+            color: #A7F3D0 !important;
+            border-color: #34D399 !important;
         }
 
         /* 2. Modal & SweetAlert2 Z-Index + Solid Surface */
         .swal2-container { z-index: 99999 !important; }
         .modal-overlay { z-index: 9500 !important; }
         .modal-content { background: var(--surface, #ffffff) !important; opacity: 1 !important; }
+        [data-theme="dark"] .modal-content,
         body.dark-mode .modal-content { background: #1e293b !important; }
+
+        /* Prevent horizontal action column clipping in Students & Tasmiya */
+        #studentsSection .table-responsive,
+        #tasmiyaSection .table-responsive {
+            overflow-x: auto !important;
+            padding-left: 6px;
+        }
+        #studentsSection table th:last-child,
+        #studentsSection table td:last-child,
+        #tasmiyaReserveList table th:last-child,
+        #tasmiyaReserveList table td:last-child {
+            white-space: nowrap;
+            min-width: 110px;
+        }
 
         /* 3. Prevent Tab Clipping & Select Clipping & Date Wrapping */
         .tabs, .nav-tabs, .perf-tabs, .settings-tabs {
@@ -1361,7 +1387,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <i class="fas fa-sparkles"></i> مِنَصَّةُ الهِلِّيهِي التَّعْلِيمِيَّة
                                 </span>
                                 <span style="background:rgba(230,180,80,0.18); border:1px solid rgba(230,180,80,0.38); padding:3px 12px; border-radius:99px; font-weight:800; font-size:0.75rem; color:#F5D487; display:inline-flex; align-items:center; gap:5px;">
-                                    <i class="fas fa-user-tag"></i> <span id="dashWelcomeEmpRole">مدير النظام</span>
+                                    <i class="fas fa-user-tag"></i> <span id="dashWelcomeEmpRole">...</span>
                                 </span>
                             </div>
                             <h2 style="margin:0; font-size:1.78rem; color:#ffffff; font-weight:900; line-height:1.35;">
@@ -11869,7 +11895,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             if (_ov && _ov.id && typeof closeModal === 'function') closeModal(_ov.id);
                             else if (_ov) _ov.classList.remove('active');
                             if (typeof loadPendingWajib === 'function') loadPendingWajib();
-                            if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('wajib');
+                            if (typeof ehLoadSectionRecords === 'function') ehLoadSectionRecords('wajib', true);
                         }
                     })
                     .catch(e => showNotify('error', e.message))
@@ -11920,7 +11946,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         if (_ov && _ov.id && typeof closeModal === 'function') closeModal(_ov.id);
                         else if (_ov) _ov.classList.remove('active');
                         if (typeof loadPendingTasmiya === 'function') loadPendingTasmiya();
-                        if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('tasmiya');
+                        if (typeof ehLoadSectionRecords === 'function') ehLoadSectionRecords('tasmiya', true);
                     }
                })
                .catch(e => showNotify('error', e.message))
@@ -11998,7 +12024,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         var _ov = btn && btn.closest('.modal-overlay');
                         if (_ov && _ov.id && typeof closeModal === 'function') closeModal(_ov.id);
                         else if (_ov) _ov.classList.remove('active');
-                        if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('hossas');
+                        if (typeof ehLoadSectionRecords === 'function') ehLoadSectionRecords('hossas', true);
                     }
                })
                .catch(e => showNotify('error', e.message))
@@ -12038,7 +12064,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             var _ov = btn && btn.closest('.modal-overlay');
                             if (_ov && _ov.id && typeof closeModal === 'function') closeModal(_ov.id);
                             else if (_ov) _ov.classList.remove('active');
-                            if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('library');
+                            if (typeof ehLoadSectionRecords === 'function') ehLoadSectionRecords('library', true);
                         }
                     })
                     .catch(e => showNotify('error', e.message))
@@ -15989,7 +16015,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     if (_ovEx && _ovEx.id && typeof closeModal === 'function') closeModal(_ovEx.id);
                     else if (_ovEx) _ovEx.classList.remove('active');
                     loadPendingIkhtibarat();
-                    if (typeof loadAllRecordsForSection === 'function') loadAllRecordsForSection('ikhtibarat');
+                    if (typeof ehLoadSectionRecords === 'function') ehLoadSectionRecords('ikhtibarat', true);
                 } else {
                     showNotify('error', (res && res.message) || 'حدث خطأ');
                 }
@@ -22344,9 +22370,12 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     return;
                 }
 
+                var canManage = !!(window.currentEmployee && typeof isPlatformAdmin === 'function' && isPlatformAdmin(window.currentEmployee));
                 var shown = filtered.slice(0, limit);
-                var ths = headers.map(function(h) { return '<th>' + escHtml_(h) + '</th>'; }).join('');
-                var trs = shown.map(function(r) {
+                window._ehShownRows_ = window._ehShownRows_ || {};
+                window._ehShownRows_[key] = shown;
+                var ths = headers.map(function(h) { return '<th>' + escHtml_(h) + '</th>'; }).join('') + (canManage ? '<th style="white-space:nowrap;">إجراءات</th>' : '');
+                var trs = shown.map(function(r, rIdx) {
                     var tds = headers.map(function(h) {
                         var val = r[h];
                         var s = String(val === undefined || val === null ? '' : val).trim();
@@ -22358,7 +22387,13 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                         }
                         return '<td>' + (s ? escHtml_(s) : '<span style="color:var(--gray);">—</span>') + '</td>';
                     }).join('');
-                    return '<tr>' + tds + '</tr>';
+                    var actTd = canManage
+                        ? '<td style="white-space:nowrap;"><div style="display:inline-flex; gap:5px;">' +
+                          '<button type="button" class="btn btn-sm btn-outline-primary" style="padding:3px 8px; font-size:0.74rem; border-radius:7px;" onclick="ehEditSectionRecord(\'' + key + '\',' + rIdx + ')" title="تعديل"><i class="fas fa-edit"></i></button>' +
+                          '<button type="button" class="btn btn-sm btn-danger" style="padding:3px 8px; font-size:0.74rem; border-radius:7px;" onclick="ehDeleteSectionRecord(\'' + key + '\',' + rIdx + ',this)" title="حذف"><i class="fas fa-trash-alt"></i></button>' +
+                          '</div></td>'
+                        : '';
+                    return '<tr>' + tds + actTd + '</tr>';
                 }).join('');
 
                 var moreBtn = filtered.length > shown.length
@@ -22372,6 +22407,94 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                             '<tbody>' + trs + '</tbody>' +
                         '</table>' +
                     '</div>' + moreBtn;
+            };
+
+            window.ehDeleteSectionRecord = function(key, rIdx, btn) {
+                var row = (window._ehShownRows_ && window._ehShownRows_[key]) ? window._ehShownRows_[key][rIdx] : null;
+                if (!row) return;
+                var titleKey = key === 'hossas' ? 'عنوان الحصة' : (key === 'library' ? 'اسم الملف' : (key === 'ikhtibarat' ? 'اسم الاختبار' : 'عنوان الدرس'));
+                var stName = String(row['اسم الطالب'] || row['الطالب'] || '').trim();
+                var titleVal = String(row[titleKey] || row['العنوان'] || '').trim();
+                var serialVal = row.serial || row.rowIndex || '';
+                Swal.fire({
+                    title: 'تأكيد الحذف',
+                    text: 'هل تريد حذف «' + (titleVal || 'هذا السجل') + '»' + (stName ? (' للطالب ' + stName) : '') + '؟',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    confirmButtonText: 'نعم، احذف',
+                    cancelButtonText: 'إلغاء'
+                }).then(function(res) {
+                    if (!res.isConfirmed) return;
+                    if (btn && typeof toggleLoading === 'function') toggleLoading(btn, true);
+                    runGS('deleteSingleContentRecordGS', key, serialVal, stName, titleVal)
+                        .then(function(r) {
+                            if (r && r.success) {
+                                showNotify('success', r.message || 'تم الحذف بنجاح');
+                                if (CACHE[key] && Array.isArray(CACHE[key].data)) {
+                                    CACHE[key].data = CACHE[key].data.filter(function(item) { return item !== row; });
+                                    window.ehFilterSectionRecords(key);
+                                } else {
+                                    window.ehLoadSectionRecords(key, true);
+                                }
+                            } else {
+                                showNotify('error', (r && r.message) || 'تعذر الحذف');
+                            }
+                        })
+                        .catch(function(e) { showNotify('error', e.message || 'خطأ في الحذف'); })
+                        .finally(function() { if (btn && typeof toggleLoading === 'function') toggleLoading(btn, false); });
+                });
+            };
+
+            window.ehEditSectionRecord = function(key, rIdx) {
+                var row = (window._ehShownRows_ && window._ehShownRows_[key]) ? window._ehShownRows_[key][rIdx] : null;
+                if (!row) return;
+                var titleKey = key === 'hossas' ? 'عنوان الحصة' : (key === 'library' ? 'اسم الملف' : (key === 'ikhtibarat' ? 'اسم الاختبار' : 'عنوان الدرس'));
+                var stName = String(row['اسم الطالب'] || row['الطالب'] || '').trim();
+                var curTitle = String(row[titleKey] || '').trim();
+                var curLink = String(row['الرابط'] || '').trim();
+                var curPages = String(row['الصفحات'] || '').trim();
+                var curNotes = String(row['ملاحظات'] || '').trim();
+                var showLink = (key === 'hossas' || key === 'library' || key === 'ikhtibarat');
+                var showPages = (key === 'wajib' || key === 'tasmiya');
+                Swal.fire({
+                    title: 'تعديل السجل',
+                    html:
+                        '<div style="text-align:right; display:flex; flex-direction:column; gap:10px;">' +
+                            '<label style="font-size:0.82rem; font-weight:700;">' + escHtml_(titleKey) + ':</label>' +
+                            '<input id="ehEdTitle" class="swal2-input" style="margin:0; width:100%;" value="' + escHtml_(curTitle) + '">' +
+                            (showPages ? '<label style="font-size:0.82rem; font-weight:700;">الصفحات:</label><input id="ehEdPages" class="swal2-input" style="margin:0; width:100%;" value="' + escHtml_(curPages) + '">' : '') +
+                            (showLink ? '<label style="font-size:0.82rem; font-weight:700;">الرابط:</label><input id="ehEdLink" class="swal2-input" dir="ltr" style="margin:0; width:100%;" value="' + escHtml_(curLink) + '">' : '') +
+                            '<label style="font-size:0.82rem; font-weight:700;">ملاحظات:</label>' +
+                            '<input id="ehEdNotes" class="swal2-input" style="margin:0; width:100%;" value="' + escHtml_(curNotes) + '">' +
+                        '</div>',
+                    showCancelButton: true,
+                    confirmButtonText: 'حفظ التعديل',
+                    cancelButtonText: 'إلغاء',
+                    preConfirm: function() {
+                        var t = (document.getElementById('ehEdTitle') || {}).value || '';
+                        if (!t.trim()) { Swal.showValidationMessage('العنوان مطلوب'); return false; }
+                        var upd = {};
+                        upd[titleKey] = t.trim();
+                        if (showPages) upd['الصفحات'] = ((document.getElementById('ehEdPages') || {}).value || '').trim();
+                        if (showLink) upd['الرابط'] = ((document.getElementById('ehEdLink') || {}).value || '').trim();
+                        upd['ملاحظات'] = ((document.getElementById('ehEdNotes') || {}).value || '').trim();
+                        return upd;
+                    }
+                }).then(function(res) {
+                    if (!res.isConfirmed || !res.value) return;
+                    var identifier = { serial: row.serial || row.rowIndex || '', studentName: stName, title: curTitle };
+                    runGS('updateContentRecordGS', key, 'single', JSON.stringify(identifier), JSON.stringify(res.value))
+                        .then(function(r) {
+                            if (r && r.success) {
+                                showNotify('success', r.message || 'تم التعديل بنجاح');
+                                window.ehLoadSectionRecords(key, true);
+                            } else {
+                                showNotify('error', (r && r.message) || 'تعذر حفظ التعديل');
+                            }
+                        })
+                        .catch(function(e) { showNotify('error', e.message || 'خطأ في التعديل'); });
+                });
             };
 
             window.ehLoadSectionRecords = function(key, forceRefresh, btn) {
