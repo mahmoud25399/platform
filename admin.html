@@ -1278,6 +1278,73 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             display: none !important;
             visibility: hidden !important;
         }
+        #csToggleAlertsBtn.hidden, #csSettingsBtn.hidden {
+            display: none !important;
+            visibility: hidden !important;
+        }
+        [data-theme="dark"] .cs-kpi-card,
+        [data-theme="dark"] .cs-filter-bar,
+        [data-theme="dark"] .cs-list-panel,
+        [data-theme="dark"] .cs-detail-panel,
+        [data-theme="dark"] .cs-detail-header {
+            background: var(--surface) !important;
+            border-color: var(--border) !important;
+            color: var(--text-primary) !important;
+        }
+        [data-theme="dark"] .cs-kpi-lbl,
+        [data-theme="dark"] .cs-msg-meta {
+            color: var(--text-secondary) !important;
+        }
+        [data-theme="dark"] .cs-pill {
+            background: var(--surface-hover) !important;
+            color: var(--text-primary) !important;
+            border-color: var(--border) !important;
+        }
+        [data-theme="dark"] .cs-pill:hover {
+            background: rgba(52, 211, 153, 0.16) !important;
+            color: #ffffff !important;
+        }
+        [data-theme="dark"] .cs-pill.active {
+            background: var(--primary-dark, #0B6E4F) !important;
+            color: #ffffff !important;
+            border-color: var(--primary) !important;
+        }
+        [data-theme="dark"] .cs-pill.pill-urgent.active {
+            background: #b91c1c !important;
+            color: #ffffff !important;
+            border-color: #f87171 !important;
+        }
+        [data-theme="dark"] .cs-ticket-card {
+            background: var(--surface-hover) !important;
+            color: var(--text-primary) !important;
+            border-color: var(--border) !important;
+        }
+        [data-theme="dark"] .cs-ticket-card:hover {
+            background: rgba(52, 211, 153, 0.12) !important;
+        }
+        [data-theme="dark"] .cs-ticket-card.active {
+            background: rgba(52, 211, 153, 0.2) !important;
+            border-color: var(--primary) !important;
+        }
+        [data-theme="dark"] .cs-ticket-card * {
+            color: inherit;
+        }
+        [data-theme="dark"] .cs-msg-in {
+            background: #13382D !important;
+            color: #F1F5F9 !important;
+            border-color: rgba(52, 211, 153, 0.22) !important;
+        }
+        [data-theme="dark"] .cs-msg-out {
+            background: rgba(11, 110, 79, 0.48) !important;
+            color: #ECFDF5 !important;
+            border-color: rgba(52, 211, 153, 0.35) !important;
+        }
+        [data-theme="dark"] #customerServiceSection .btn-outline-secondary,
+        [data-theme="dark"] #customerServiceSection .btn-outline-primary {
+            background: var(--surface-hover) !important;
+            color: var(--text-primary) !important;
+            border-color: var(--border) !important;
+        }
         /* Dark Mode fixes for all secondary Admin sections */
         [data-theme="dark"] #liveAttendanceSection .card,
         [data-theme="dark"] #liveAttendanceSection div[style*="background: #ffffff"],
@@ -10734,8 +10801,9 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             if (!navContainer) return;
 
             const structure = getActiveNavStructure();
+            const activeSecId = (window.location.hash || '').replace(/^#\/?/, '').trim() || 'dashboard';
             let html = `
-                <div class="menu-item active" id="nav-dashboard" onclick="showSection('dashboard', this)" title="الرئيسية">
+                <div class="menu-item${activeSecId === 'dashboard' ? ' active' : ''}" id="nav-dashboard" onclick="showSection('dashboard', this)" title="الرئيسية">
                     <i class="fas fa-home"></i><span class="menu-label"> الرئيسية</span>
  </div>
 
@@ -10743,8 +10811,9 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             `;
 
             structure.forEach(group => {
+                const grpHasActive = (group.items || []).some(it => it && it.id === activeSecId);
                 html += `
-                    <div class="nav-group" id="navGroup_${group.id}">
+                    <div class="nav-group${grpHasActive ? ' open' : ''}" id="navGroup_${group.id}">
                         <div class="nav-group-header" onclick="toggleNavGroup('${group.id}')">
                             <span class="nav-group-title"><i class="${group.icon || 'fas fa-folder'}"></i> <span class="nav-text">${group.title}</span></span>
                             <i class="fas fa-chevron-down nav-arrow"></i>
@@ -10761,7 +10830,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     } else {
                         const adminAttr = item.adminOnly ? ' data-admin-only="true" style="display: none;"' : '';
                         html += `
-                            <div class="menu-item" id="nav-${item.id}" onclick="showSection('${item.id}', this)" title="${item.label}"${adminAttr}>
+                            <div class="menu-item${activeSecId === item.id ? ' active' : ''}" id="nav-${item.id}" onclick="showSection('${item.id}', this)" title="${item.label}"${adminAttr}>
                                 <i class="${item.icon}"></i><span class="menu-label"> ${item.label}</span>
  </div>
                         `;
@@ -22791,10 +22860,16 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             if (listEl && !window._csState.tickets.length) {
                 listEl.innerHTML = '<div style="text-align:center; padding:32px 12px; color:var(--gray);">جاري التحميل...</div>';
             }
+            var isAdminCs = (typeof isPlatformAdmin === 'function') && isPlatformAdmin(window.currentEmployee);
             var settingsBtn = document.getElementById('csSettingsBtn');
             if (settingsBtn) {
-                var isAdmin = (typeof isPlatformAdmin === 'function') && isPlatformAdmin(window.currentEmployee);
-                settingsBtn.classList.toggle('hidden', !isAdmin);
+                settingsBtn.classList.toggle('hidden', !isAdminCs);
+                settingsBtn.style.setProperty('display', isAdminCs ? 'inline-flex' : 'none', 'important');
+            }
+            var alertsBtn = document.getElementById('csToggleAlertsBtn');
+            if (alertsBtn && !isAdminCs) {
+                alertsBtn.classList.add('hidden');
+                alertsBtn.style.setProperty('display', 'none', 'important');
             }
 
             var sf = window._csState.statusFilter || 'OPEN';
@@ -23247,6 +23322,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             if (!btn) return;
             var isAdmin = (typeof isPlatformAdmin === 'function') && isPlatformAdmin(window.currentEmployee);
             btn.classList.toggle('hidden', !isAdmin);
+            btn.style.setProperty('display', isAdmin ? 'inline-flex' : 'none', 'important');
             if (!isAdmin) return;
             var cfg = (window._csState && window._csState.config) || {};
             var isOn = cfg.slaAlertsEnabled !== false;
