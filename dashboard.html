@@ -3834,6 +3834,7 @@ async function fetchInitialDataWithRetry(url, adminKey, hardRefresh) {
 function applySystemData(data) {
     allBookings = data.bookings || [];
     config.groups = data.groups || [];
+            config.archivedAttendanceLog = data.archivedAttendanceLog || [];
     config.wallets = data.wallets || {};
     config.expenses = data.expenses || [];
     config.potentialExpenses = data.potentialExpenses || [];
@@ -4157,13 +4158,13 @@ function renderSmartAlerts() {
     }
 
     // 🔵 تنبيه 6: مديونيات متأخرة
-    const totalDebt = (window._lastAccountsData || []).reduce((sum, s) => sum + (s.debtAmount || 0), 0);
+    const totalDebt = (window._lastAccountsData || []).filter(s => !s.isArchived).reduce((sum, s) => sum + (s.debtAmount || 0), 0);
     if (totalDebt > 0) {
         alerts.push({
             level: 'info',
             icon: 'fa-hand-holding-dollar',
             title: 'إجمالي المديونيات: ' + totalDebt.toFixed(0) + ' ج',
-            desc: 'من ' + (window._lastAccountsData || []).filter(s => s.debtAmount > 0).length + ' طالب',
+            desc: 'من ' + (window._lastAccountsData || []).filter(s => !s.isArchived && s.debtAmount > 0).length + ' طالب نشط',
             action: "openDashQuickView('overdue_debt')",
             actionText: 'عرض المديونيات'
         });
@@ -6260,7 +6261,7 @@ function openModal(type, index, defaultKind) {
             : (config.potentialExpenses && config.potentialExpenses[index] ? config.potentialExpenses[index] : {});
         const isItem = p.type === 'بند';
         const rawRec = String(p.recurring || 'لا').trim();
-        const recMode = (rawRec === 'شهري' || rawRec === 'نعم') ? 'شهري' : (rawRec === 'مستمر' ? 'مستمر' : 'لا');
+        const recMode = (rawRec === 'شهري') ? 'شهري' : ((rawRec === 'مستمر' || rawRec === 'نعم') ? 'مستمر' : 'لا');
         const currentClass = p.classification || (isItem ? 'شخصي' : 'شغل');
         title.innerHTML = `<span class="${currentClass === 'شخصي' ? 'text-purple-700' : 'text-sky-700'}"><i class="fa-solid fa-file-invoice"></i> ${isNew ? 'إضافة التزام / بند جديد' : 'تعديل الالتزام / البند'}</span>`;
         body.innerHTML = `
@@ -7714,7 +7715,7 @@ function saveModal() {
             const amount = parseFloat(gv('m-pot-amount')) || 0;
             const rawRecVal = gv('m-pot-recurring');
             const recurring = (rawRecVal === 'شهري' || rawRecVal === 'مستمر' || rawRecVal === 'نعم') ? rawRecVal : 'لا';
-            const payDay = (recurring === 'شهري' || recurring === 'نعم') ? (gv('m-pot-payday') || '30') : '';
+            const payDay = (recurring === 'شهري') ? (gv('m-pot-payday') || '30') : '';
             const note = gv('m-pot-note');
             const potType = gv('m-pot-type') || 'محتمل';
             const classification = gv('m-pot-classification') || 'شغل';
@@ -9651,7 +9652,11 @@ function renderAccountsTable() {
         .replace(/[أإآ]/g, 'ا').replace(/[ةه]/g, 'ه')
         .replace(/[يى]/g, 'ى').replace(/\s+/g, ' ').trim().toLowerCase();
 
-    (config.groups || []).forEach(g => {
+    const __allGroupsForAtt = (config.groups || []).slice();
+    if (Array.isArray(config.archivedAttendanceLog) && config.archivedAttendanceLog.length > 0) {
+        __allGroupsForAtt.push({ name: 'مجموعات مؤرشفة', attendanceLog: config.archivedAttendanceLog });
+    }
+    __allGroupsForAtt.forEach(g => {
         (g.attendanceLog || []).forEach(rec => {
             const dur = parseInt(rec.duration) || 0;
             const recDate = rec.date || '';
@@ -9720,10 +9725,12 @@ function renderAccountsTable() {
                 totalRevenue += (parseFloat(p.amount) || 0);
             });
 
-            // بنخصم الاستردادات بس، وبنطنش أي "تسوية/خصم" قديمة
+            // بنخصم الاستردادات من إجمالي الإيرادات المحصلة عشان تتطابق مع تبويب المالية
             (wallet.adjustments || []).forEach(adj => {
                 if (adj.type === 'استرداد') {
-                    refundsTotal += (parseFloat(adj.amount) || 0);
+                    const rAmt = parseFloat(adj.amount) || 0;
+                    refundsTotal += rAmt;
+                    totalRevenue -= rAmt;
                 }
             });
 
@@ -10293,21 +10300,23 @@ function renderExpensesTable() {
         } else { renderAccountsTable(); }
     }
 
-    let totalCollected = 0;
-    (window._lastAccountsData || []).forEach(st => {
-        // الإيرادات المؤكدة للربح (الأقل بين المدفوع والمستهلك)
-        const confirmedEarned = Math.min(st.totalPaidAmount || 0, st.earnedRevenue || 0);
-        totalEarned += confirmedEarned;
-        // الإيرادات المحصلة للسيولة
-        totalCollected += (st.totalPaidAmount || 0);
-    });
+    // توحيد معادلة الإيرادات المؤكدة وصافي الربح مع تبويب المالية والمتاح للسحب
+    const __availSync = (typeof calculateAvailableCash === 'function') ? calculateAvailableCash() : null;
+    if (__availSync) {
+        totalEarned = __availSync.confirmed || 0;
+    } else {
+        (window._lastAccountsData || []).forEach(st => {
+            totalEarned += (parseFloat(st.earnedRevenue) || 0);
+        });
+    }
 
     let totalExpenses = 0;
     (config.expenses || []).forEach(e => {
         totalExpenses += (parseFloat(e.amount) || 0);
     });
 
-    const netProfit = totalEarned - totalExpenses;
+    const __reservedSync = __availSync ? (__availSync.reserved || 0) : ((typeof getActivePotentialTotal === 'function') ? getActivePotentialTotal() : 0);
+    const netProfit = totalEarned - totalExpenses - __reservedSync;
 
     const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     setTxt('fin-total-revenue', totalEarned.toFixed(2)); 
@@ -10397,14 +10406,19 @@ function computeSingleObligationState(p, forDate) {
 
     const noteStr = String(p.note || '');
     const empMatch = noteStr.match(/\[EMP:([^\]]+)\]/);
+    const frozenMatch = noteStr.match(/\[FROZEN:([0-9.]+)\]/);
     const isSalaryItem = !!empMatch;
     const empId = empMatch ? empMatch[1].trim() : '';
-    const displayNote = isSalaryItem ? noteStr.replace(/\[EMP:[^\]]+\]\s*/g, '').trim() : noteStr;
+    const frozenAccrued = frozenMatch ? (parseFloat(frozenMatch[1]) || 0) : 0;
+    const displayNote = noteStr
+        .replace(/\[EMP:[^\]]+\]\s*/g, '')
+        .replace(/\s*\[FROZEN:[0-9.]+\]/g, '')
+        .trim();
 
     const rawRec = String(p.recurring || 'لا').trim();
-    const mode = (isSalaryItem || rawRec === 'شهري' || rawRec === 'نعم')
+    const mode = (isSalaryItem || rawRec === 'شهري')
         ? 'monthly'
-        : (rawRec === 'مستمر' ? 'continuous' : 'once');
+        : ((rawRec === 'مستمر' || rawRec === 'نعم') ? 'continuous' : 'once');
 
     let amount = parseFloat(p.amount) || 0;
     const totalSpent = parseFloat(p.totalSpent) || 0;
@@ -10477,8 +10491,8 @@ function computeSingleObligationState(p, forDate) {
     let isPaidThisMonth = false;
     let capReached = isCapCompleted;
 
-    if (mode === 'monthly' || mode === 'once') {
-        // ✅ احترام تاريخ بدء العمل / تاريخ الإضافة إذا كان داخل نفس الشهر الحالي
+    if (mode === 'monthly') {
+        // ✅ البند الشهري: يُحسب بنسبة الأيام المنقضية من الشهر الحالي مع احترام تاريخ الإضافة
         const startRaw = empStartDateRaw || p.createdAt || '';
         const parsedStart = startRaw ? parseAnyDate(startRaw) : null;
         if (parsedStart && parsedStart.getFullYear() === year && parsedStart.getMonth() === month) {
@@ -10503,19 +10517,41 @@ function computeSingleObligationState(p, forDate) {
         } else {
             reserved = Math.max(0, accrued - spentThisMonth);
         }
+    } else if (mode === 'once') {
+        // ✅ بند المرة الواحدة: يُحجز بكامل قيمته المتبقية دون تقسيم يومي
+        daysCounted = 1;
+        accrued = amount;
+        const spentOnce = spentThisMonth;
+        if (!isActive) {
+            isPaidThisMonth = false;
+            reserved = 0;
+        } else if (spentOnce >= amount - 0.01 || rawActive === 'مدفوع_الشهر') {
+            isPaidThisMonth = true;
+            reserved = 0;
+        } else {
+            reserved = Math.max(0, accrued - spentOnce);
+        }
     } else {
+        // ✅ البند المستمر المتراكم: يحترم فترات التوقف عبر [FROZEN:X] ولا يصفر مع بداية الشهر
         const createdDate = p.createdAt ? parseAnyDate(p.createdAt) : null;
         const startDate = createdDate
             ? new Date(createdDate.getFullYear(), createdDate.getMonth(), createdDate.getDate())
             : new Date(year, month, 1);
         const todayStart = new Date(year, month, dayOfMonth);
-        daysCounted = Math.max(1, Math.floor((todayStart.getTime() - startDate.getTime()) / 86400000) + 1);
 
-        if (startDate.getFullYear() === year && startDate.getMonth() === month) {
-            accrued = amount * (daysCounted / daysInMonth);
+        let periodAccrued = 0;
+        if (isActive && todayStart.getTime() >= startDate.getTime()) {
+            daysCounted = Math.max(1, Math.floor((todayStart.getTime() - startDate.getTime()) / 86400000) + 1);
+            if (startDate.getFullYear() === year && startDate.getMonth() === month) {
+                periodAccrued = amount * (daysCounted / daysInMonth);
+            } else {
+                periodAccrued = amount * (daysCounted / 30);
+            }
         } else {
-            accrued = amount * (daysCounted / 30);
+            daysCounted = 0;
         }
+
+        accrued = frozenAccrued + periodAccrued;
 
         if (capMonths > 0) {
             const maxAccrued = amount * capMonths;
@@ -10524,11 +10560,13 @@ function computeSingleObligationState(p, forDate) {
                 capReached = true;
             }
         }
-        if (rawActive === 'مدفوع_الشهر' || (amount > 0 && spentThisMonth >= Math.max(accrued, amount) - 0.01)) {
+        const spentContinuous = Math.max(totalSpent, spentThisMonth);
+        if (rawActive === 'مدفوع_الشهر' || (accrued > 0 && spentContinuous >= accrued - 0.01 && !isActive)) {
             isPaidThisMonth = true;
             reserved = 0;
         } else if (isActive) {
-            reserved = Math.max(0, accrued - spentThisMonth);
+            reserved = Math.max(0, accrued - spentContinuous);
+            if (reserved <= 0.01 && accrued > 0) isPaidThisMonth = true;
         }
     }
 
@@ -10904,6 +10942,7 @@ async function loadLiveGroupsData(callbackSection = null) {
         if (__mySeq !== window._reqSeq.groups) return; // رد قديم اتأخر ووصل بعد رد أحدث - نتجاهله
         if (d && d.result === 'success') {
             config.groups = d.groups || [];
+            config.archivedAttendanceLog = d.archivedAttendanceLog || [];
             updateDashboardStats();
             updateAttendanceStats();
             if (currentSection === 'groups') renderGroupsSection();
@@ -11077,11 +11116,21 @@ function calculateAvailableCash() {
     });
     if (collectedRevenue < 0) collectedRevenue = 0;
 
-    // 2) ⭐ الإيرادات المؤكدة (اللي اتحسبت لما الطالب حضر الحصص فعلاً)
+    // 2) ⭐ الإيرادات المؤكدة (الحضور الفعلي + أي تسوية/خصم مستقلة لم تُغطَّ بحضور)
     // ← المصدر الأساسي لأي حساب ربح
     let confirmedRevenue = 0;
+    const __earnedByKey = {};
     (window._lastAccountsData || []).forEach(st => {
-        confirmedRevenue += parseFloat(st.earnedRevenue) || 0;
+        const er = parseFloat(st.earnedRevenue) || 0;
+        confirmedRevenue += er;
+        __earnedByKey[st.key] = er;
+    });
+    Object.entries(config.wallets || {}).forEach(([wKey, w]) => {
+        if ((__earnedByKey[wKey] || 0) <= 0.01) {
+            (w.adjustments || []).forEach(a => {
+                if (a.type === 'تسوية/خصم') confirmedRevenue += parseFloat(a.amount) || 0;
+            });
+        }
     });
 
     // 3) 🤝 أمانة الطلاب = الفلوس اللي دخلت لكن لسه مأخدوش حقها بحصص
@@ -11096,8 +11145,10 @@ function calculateAvailableCash() {
     // 5) الالتزامات المتراكمة المحجوزة (مصروفات محتملة + بنود)
     const reservedNow = getActivePotentialTotal();
 
-    // 6) 📱 الكاش الفعلي المتوقع في فودافون كاش
-    const physicalCash = collectedRevenue - totalExpensesPaid;
+    // 6) 📱 الكاش الفعلي المتوقع في فودافون كاش (موحد مع دالة المطابقة بدون الدفعات غير النقدية)
+    const physicalCash = (typeof getExpectedVodafoneBalance === 'function')
+        ? getExpectedVodafoneBalance()
+        : Math.max(0, collectedRevenue - totalExpensesPaid);
 
     // 7) 💰 المتاح للسحب = المؤكدة − المدفوع − المحجوز
     // ← أساس سليم: مش بنسحب من أمانة الطلاب
@@ -11333,6 +11384,9 @@ function getExpectedVodafoneBalance() {
     let collected = 0;
     Object.values(config.wallets || {}).forEach(function(w) {
         (w.payments || []).forEach(function(p) {
+            const m = String(p.method || '').trim();
+            // استبعاد الدفعات غير النقدية (مثل: مجددة عن طريق حصة زيادة) من رصيد محفظة فودافون كاش
+            if (m && (m.includes('حصة زيادة') || m.includes('غير نقدي') || m.includes('تعويض') || m.includes('مجاني'))) return;
             collected += parseFloat(p.amount) || 0;
         });
         (w.adjustments || []).forEach(function(a) {
@@ -12091,7 +12145,7 @@ function openDashQuickView(type) {
         if (typeof renderAccountsTable === 'function' && (!window._lastAccountsData || window._lastAccountsData.length === 0)) {
             renderAccountsTable();
         }
-        items = (window._lastAccountsData || []).filter(st => (st.debtAmount || 0) > 0).map(st => ({
+        items = (window._lastAccountsData || []).filter(st => !st.isArchived && (st.debtAmount || 0) > 0).map(st => ({
             title: st.name,
             sub: st.wa,
             badge: `مديونية: ${Math.round(st.debtAmount)} ج.م`,
@@ -12485,13 +12539,18 @@ function renderFinanceOverview() {
     });
     if (collected < 0) collected = 0;
 
-    // 2) الإيرادات المؤكدة (حصص + تسويات)
+    // 2) الإيرادات المؤكدة (موحدة مع calculateAvailableCash بدون ازدواجية التسوية والحضور)
     let earned = 0;
+    const __finEarnedByKey = {};
     (window._lastAccountsData || []).forEach(st => {
-        (st.attendanceHistoryListAll || []).forEach(a => earned += parseFloat(a.cost) || 0);
+        const er = parseFloat(st.earnedRevenue) || 0;
+        earned += er;
+        __finEarnedByKey[st.key] = er;
     });
-    Object.values(config.wallets || {}).forEach(w => {
-        (w.adjustments || []).forEach(a => { if (a.type === 'تسوية/خصم') earned += parseFloat(a.amount) || 0; });
+    Object.entries(config.wallets || {}).forEach(([wKey, w]) => {
+        if ((__finEarnedByKey[wKey] || 0) <= 0.01) {
+            (w.adjustments || []).forEach(a => { if (a.type === 'تسوية/خصم') earned += parseFloat(a.amount) || 0; });
+        }
     });
 
     // 3) إجمالي المصروفات
@@ -12500,7 +12559,7 @@ function renderFinanceOverview() {
 
     // 4) إجمالي المديونيات
     let debt = 0;
-    (window._lastAccountsData || []).forEach(st => debt += (st.debtAmount || 0));
+    (window._lastAccountsData || []).forEach(st => { if (!st.isArchived) debt += (st.debtAmount || 0); });
 
     // 5) محجوز الالتزامات
     const reserved = (typeof getActivePotentialTotal === 'function') ? getActivePotentialTotal() : 0;
@@ -13031,7 +13090,7 @@ function generateStudentsReport() {
         totalPaid += s.totalPaidAmount || 0;
         totalEarned += s.earnedRevenue || 0;
         totalUnearned += s.unearnedRevenue || 0;
-        totalDebt += s.debtAmount || 0;
+        if (!s.isArchived) totalDebt += s.debtAmount || 0;
         totalAttHours += s.attendedHours || 0;
         totalBalHours += s.balanceHours || 0;
     });
