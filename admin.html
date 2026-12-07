@@ -2768,6 +2768,9 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <button class="btn btn-primary btn-sm" onclick="runDriveMeetSync(this)" title="البحث عن تسجيلات الفيديوهات في Google Drive وربطها بالحصص تلقائياً" style="border-radius: 8px; display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: linear-gradient(135deg, #1A563E, #1A563E); border: none; font-weight: bold;">
                                     <i class="fas fa-sync-alt"></i> مزامنة تسجيلات Drive
  </button>
+                                <button class="btn btn-warning btn-sm" onclick="runManualMeetLinkRotation(this)" title="تغيير روابط Google Meet في نفس أحداث التقويم وتحديث جدول الحصص فوراً" style="border-radius: 8px; display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: linear-gradient(135deg, #d97706, #b45309); color: #fff; border: none; font-weight: bold;">
+                                    <i class="fas fa-shield-alt"></i> تغيير روابط ميت الآن
+ </button>
                                 
                             
                                 </div>
@@ -4096,11 +4099,56 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <label style="font-weight: 700; font-size: 0.88rem;"><i class="fab fa-whatsapp" style="color: #16a34a; margin-left: 4px;"></i> رقم واتساب خدمة العملاء</label>
                                     <input type="text" id="customerServicePhoneInput" class="form-control" dir="ltr" placeholder="010xxxxxxxx أو 2010xxxxxxxx" style="text-align: left;">
  </div>
+                                <div class="form-group" style="margin: 0;">
+                                    <label style="font-weight: 700; font-size: 0.88rem;"><i class="fas fa-wallet" style="color: #d97706; margin-left: 4px;"></i> رقم تحويل الاشتراك (يظهر للطلاب المنتهي اشتراكهم)</label>
+                                    <input type="text" id="paymentTransferNumberInput" class="form-control" dir="ltr" placeholder="010xxxxxxxx" style="text-align: left;">
+ </div>
+                                <div class="form-group" style="margin: 0;">
+                                    <label style="font-weight: 700; font-size: 0.88rem;"><i class="fas fa-tag" style="color: #0f766e; margin-left: 4px;"></i> وسيلة / ملاحظة التحويل</label>
+                                    <input type="text" id="paymentTransferLabelInput" class="form-control" placeholder="فودافون كاش / إنستاباي">
+ </div>
  </div>
                             <div style="text-align: left;">
-                                <button type="button" class="btn btn-primary" onclick="saveOperationalLinksSettings(this)"><i class="fas fa-save"></i> حفظ رابط التسميع ورقم خدمة العملاء</button>
+                                <button type="button" class="btn btn-primary" onclick="saveOperationalLinksSettings(this)"><i class="fas fa-save"></i> حفظ الروابط ورقم التحويل</button>
  </div>
  </div>
+
+                        <!-- Auto & Manual Google Meet Link Rotation -->
+                        <div style="background: #fff; padding: 25px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+                                <h3 style="color: var(--dark); font-size: 1.05rem; margin: 0; display: flex; align-items: center; gap: 10px;"><i class="fas fa-shield-alt" style="color: #d97706;"></i> التغيير التلقائي لروابط Google Meet (حماية الحصص المباشرة)</h3>
+                                <span id="meetRotationLastRunBadge" style="font-size: 0.8rem; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 999px;">آخر تغيير: لم يتم بعد</span>
+                            </div>
+                            <p style="color: #64748b; font-size: 0.88rem; margin-bottom: 16px;">يغيّر روابط Google Meet في نفس أحداث Google Calendar تلقائياً (بنفس الاسم والـ Event ID حتى تستمر تسجيلات Drive التلقائية) ويحدّث جدول الحصص لمنع دخول الطلاب غير المشتركين بالروابط القديمة.</p>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end; margin-bottom: 16px;">
+                                <div class="form-group" style="margin: 0;">
+                                    <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer;">
+                                        <input type="checkbox" id="meetRotationEnabledInput" style="width: 18px; height: 18px;">
+                                        تفعيل التغيير التلقائي للروابط
+                                    </label>
+                                </div>
+                                <div class="form-group" style="margin: 0;">
+                                    <label style="font-weight: 700; font-size: 0.88rem;"><i class="fas fa-clock" style="color: var(--primary); margin-left: 4px;"></i> مدة تغيير الرابط تلقائياً</label>
+                                    <select id="meetRotationIntervalInput" class="form-control">
+                                        <option value="1">كل 24 ساعة (يومياً)</option>
+                                        <option value="2">كل يومين</option>
+                                        <option value="3" selected>كل 3 أيام (مُوصى به)</option>
+                                        <option value="5">كل 5 أيام</option>
+                                        <option value="7">كل أسبوع (7 أيام)</option>
+                                        <option value="30">كل شهر (30 يوم)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin: 0;">
+                                    <div style="font-size: 0.82rem; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 9px 12px; font-weight: 600;">
+                                        <i class="fas fa-info-circle"></i> يطبّق على روابط <strong>جدول الحصص</strong> فقط (لا يلمس روابط التسميع)
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-warning" onclick="runManualMeetLinkRotation(this)" style="background: linear-gradient(135deg, #d97706, #b45309); color: #fff; border: none; font-weight: 700;"><i class="fas fa-sync-alt"></i> تغيير الروابط الآن (يدوي)</button>
+                                <button type="button" class="btn btn-primary" onclick="saveMeetRotationSettings(this)"><i class="fas fa-save"></i> حفظ إعدادات التغيير التلقائي</button>
+                            </div>
+                        </div>
                         <!-- Section Order -->
                         <div style="background: #fff; padding: 25px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 20px;">
                             <h3 style="color: var(--dark); font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-sort-amount-down-alt" style="color: var(--primary);"></i> ترتيب عرض الأقسام في منصة الطلاب</h3>
@@ -4770,6 +4818,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <label class="st-sec-toggle"><input type="checkbox" value="reports" checked class="st-sec-cb"> <span><i class="fas fa-chart-line"></i> التقارير الشهرية</span></label>
                         <label class="st-sec-toggle"><input type="checkbox" value="leaderboard" checked class="st-sec-cb"> <span><i class="fas fa-crown"></i> لوحة الأوائل والشرف</span></label>
                         <label class="st-sec-toggle"><input type="checkbox" value="schedule" checked class="st-sec-cb"> <span><i class="fas fa-calendar-alt"></i> جدول الحصص</span></label>
+                        <label class="st-sec-toggle"><input type="checkbox" value="wallet" checked class="st-sec-cb"> <span><i class="fas fa-wallet"></i> المحفظة والاشتراك</span></label>
                         <label class="st-sec-toggle"><input type="checkbox" value="accounts" checked class="st-sec-cb"> <span><i class="fas fa-users"></i> إدارة الحسابات</span></label>
  </div>
  </div>
@@ -7816,7 +7865,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
 
             const orderContainer = document.getElementById('sectionOrderContainer');
             if (orderContainer) {
-                const defaultOrder = ['playlist', 'homework', 'recitation', 'exams', 'games', 'champions', 'library', 'reports', 'leaderboard', 'schedule', 'accounts'];
+                const defaultOrder = ['playlist', 'homework', 'recitation', 'exams', 'games', 'champions', 'library', 'reports', 'leaderboard', 'schedule', 'wallet', 'accounts'];
                 // دمج أي أقسام جديدة أُضيفت للمنصة بعد ما تم حفظ ترتيب قديم (زي جدول الحصص وإدارة الحسابات)
                 // عشان تظهر دايماً في قائمة الترتيب حتى لو الترتيب المحفوظ عندنا أقدم منها
                 let currentOrder = (settings.sectionOrder || defaultOrder).slice();
@@ -7838,6 +7887,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     reports: { name: "التقارير الشهرية", icon: "fas fa-chart-pie", color: "#1A563E" },
                     leaderboard: { name: "لوحة الأوائل والشرف", icon: "fas fa-crown", color: "#eab308" },
                     schedule: { name: "جدول الحصص الأسبوعي", icon: "fas fa-calendar-alt", color: "#1A563E" },
+                    wallet: { name: "المحفظة والاشتراك", icon: "fas fa-wallet", color: "#1A563E" },
                     accounts: { name: "إدارة الحسابات", icon: "fas fa-users", color: "#1A563E" }
                 };
                 
@@ -7862,6 +7912,21 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             }
             if (document.getElementById('customerServicePhoneInput')) {
                 document.getElementById('customerServicePhoneInput').value = settings.customerServicePhone || '';
+            }
+            if (document.getElementById('paymentTransferNumberInput')) {
+                document.getElementById('paymentTransferNumberInput').value = settings.paymentTransferNumber || '';
+            }
+            if (document.getElementById('paymentTransferLabelInput')) {
+                document.getElementById('paymentTransferLabelInput').value = settings.paymentTransferLabel || 'فودافون كاش / إنستاباي';
+            }
+            if (document.getElementById('meetRotationEnabledInput')) {
+                const rot = settings.meetRotation || {};
+                document.getElementById('meetRotationEnabledInput').checked = !!rot.enabled;
+                if (document.getElementById('meetRotationIntervalInput')) {
+                    document.getElementById('meetRotationIntervalInput').value = String(rot.intervalDays || 3);
+                }
+                /* يقتصر تغيير الروابط على جدول الحصص فقط بدون التسميع */
+                updateMeetRotationBadgeUI_(rot.lastRotatedAt);
             }
             if (document.getElementById('examPromptTemplateInput')) loadExamPromptTemplate();
             // Load task duration settings
@@ -7988,7 +8053,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
         function moveSectionOrder(index, dir) {
             try {
                 if (!window.currentPlatformSettings) window.currentPlatformSettings = {};
-                const defaultOrder = ['playlist', 'homework', 'recitation', 'exams', 'games', 'champions', 'library', 'reports', 'leaderboard', 'schedule', 'accounts'];
+                const defaultOrder = ['playlist', 'homework', 'recitation', 'exams', 'games', 'champions', 'library', 'reports', 'leaderboard', 'schedule', 'wallet', 'accounts'];
                 let order = (window.currentPlatformSettings.sectionOrder || defaultOrder).slice();
                 const targetIdx = index + dir;
                 if (targetIdx < 0 || targetIdx >= order.length) return;
@@ -11352,6 +11417,65 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             });
         }
 
+
+        function openStudentGraceModal(code, studentName, currentGraceUntil) {
+            const hasGrace = currentGraceUntil && Number(currentGraceUntil) > Date.now();
+            const hrsLeft = hasGrace ? Math.max(1, Math.ceil((Number(currentGraceUntil) - Date.now()) / 3600000)) : 0;
+            const infoLine = hasGrace
+                ? `<div style="background:#e0f2fe;color:#0369a1;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:0.85rem;font-weight:700;">فترة السماح مفعّلة حالياً (متبقي حوالي ${hrsLeft} ساعة)</div>`
+                : `<div style="color:#475569;font-size:0.85rem;margin-bottom:10px;">يفتح الحساب مؤقتاً حتى لو شيت الحسابات معطّله، ويُغلق تلقائياً بانتهاء المدة.</div>`;
+
+            Swal.fire({
+                title: 'فترة سماح للطالب',
+                html: `<div dir="rtl" style="text-align:right;">
+                    <div style="font-weight:800;color:#0f172a;margin-bottom:8px;">الطالب: ${studentName}</div>
+                    ${infoLine}
+                    <label style="font-weight:700;font-size:0.85rem;display:block;margin-bottom:6px;">اختر مدة السماح:</label>
+                    <select id="graceHoursSelect" class="form-control" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <option value="24" selected>24 ساعة (الافتراضي)</option>
+                        <option value="12">12 ساعة</option>
+                        <option value="48">48 ساعة (يومان)</option>
+                        <option value="72">72 ساعة (3 أيام)</option>
+                        <option value="168">أسبوع (7 أيام)</option>
+                    </select>
+                </div>`,
+                showCancelButton: true,
+                showDenyButton: hasGrace,
+                confirmButtonText: 'تفعيل السماح',
+                confirmButtonColor: '#0f766e',
+                denyButtonText: 'إلغاء السماح الآن',
+                denyButtonColor: '#dc2626',
+                cancelButtonText: 'إغلاق',
+                preConfirm: () => {
+                    const sel = document.getElementById('graceHoursSelect');
+                    return sel ? Number(sel.value) || 24 : 24;
+                }
+            }).then(result => {
+                if (result.isConfirmed) {
+                    const hrs = result.value || 24;
+                    toggleLoading(null, true);
+                    runGS('setStudentGracePeriodGS', code, hrs).then(res => {
+                        if (res && res.success) {
+                            showNotify('success', res.message);
+                            loadStudentsManagement();
+                        } else {
+                            showNotify('error', (res && res.message) || 'تعذر تفعيل السماح');
+                        }
+                    }).catch(e => showNotify('error', e.message)).finally(() => toggleLoading(null, false));
+                } else if (result.isDenied) {
+                    toggleLoading(null, true);
+                    runGS('setStudentGracePeriodGS', code, 0).then(res => {
+                        if (res && res.success) {
+                            showNotify('success', res.message);
+                            loadStudentsManagement();
+                        } else {
+                            showNotify('error', (res && res.message) || 'تعذر إلغاء السماح');
+                        }
+                    }).catch(e => showNotify('error', e.message)).finally(() => toggleLoading(null, false));
+                }
+            });
+        }
+
         function resetAllStudentsDevices(btn) {
             showConfirmModal('هل أنت متأكد من مسح كل الأجهزة والجلسات المتصلة لجميع الطلاب؟ سيحتاج الجميع لتسجيل الدخول من جديد.', function() {
                 if (btn) toggleLoading(btn, true);
@@ -11485,6 +11609,10 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 const statusColor = isDeletedAcct ? 'danger' : (isDisabledAcct ? 'warning text-dark' : 'success');
                 const statusLabel = isDeletedAcct ? 'محذوف' : (isDisabledAcct ? 'معطل / موقوف' : 'نشط');
                 const statusTooltip = isDeletedAcct ? 'حساب محذوف' : (isDisabledAcct ? 'موقوف مؤقتاً لحين سداد الاشتراك الشهري' : 'حساب نشط');
+                const graceUntil = (typeof st === 'object' && st.graceUntil) ? Number(st.graceUntil) : 0;
+                const hasGrace = graceUntil > Date.now();
+                const graceHrsLeft = hasGrace ? Math.max(1, Math.ceil((graceUntil - Date.now()) / 3600000)) : 0;
+                const graceBadgeHtml = hasGrace ? `<div style="margin-top:4px;"><span class="badge" style="background:#0284c7;color:#fff;font-size:0.7rem;" title="فترة سماح مؤقتة نشطة"><i class="fas fa-hourglass-half"></i> سماح (${graceHrsLeft} س)</span></div>` : '';
                 const toggleIcon = isDisabledAcct ? 'fa-user-check' : 'fa-user-slash';
                 const toggleClass = isDisabledAcct ? 'btn-success' : 'btn-warning';
                 const toggleTitle = isDisabledAcct ? 'إعادة تنشيط الحساب' : 'إيقاف مؤقت (عدم سداد الاشتراك)';
@@ -11497,11 +11625,12 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <td style="padding: 10px; direction: ltr; text-align: right;">${parentPhone}</td>
                     <td style="padding: 10px; direction: ltr; text-align: right;">${studentPhone}</td>
                     <td style="padding: 10px; color:var(--primary); font-family: monospace;">${code}</td>
-                    <td style="padding: 10px;"><span class="badge bg-${statusColor}" title="${statusTooltip}">${statusLabel}</span></td>
-                    <td style="padding: 10px; text-align:center; min-width: 220px;">
-                        <div style="display:flex; gap:5px; justify-content:center;">
+                    <td style="padding: 10px;"><span class="badge bg-${statusColor}" title="${statusTooltip}">${statusLabel}</span>${graceBadgeHtml}</td>
+                    <td style="padding: 10px; text-align:center; min-width: 250px;">
+                        <div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap;">
                             <button class="btn btn-primary btn-sm" onclick="openStudentContentManager('${code}', '${name}')" title="فتح المحتوى"><i class="fas fa-folder-open"></i></button>
                             <button class="btn ${toggleClass} btn-sm" onclick="toggleStudentAccountStatus('${code}', ${isDisabledAcct})" title="${toggleTitle}"><i class="fas ${toggleIcon}"></i></button>
+                            <button class="btn btn-sm" onclick="openStudentGraceModal('${code}', '${String(stripCode(name)).replace(/'/g, "\'")}', ${graceUntil})" style="background:${hasGrace ? '#0284c7' : '#0f766e'}; color:#fff;" title="${hasGrace ? 'تعديل أو إلغاء فترة السماح' : 'فتح فترة سماح مؤقتة (24 ساعة افتراضياً)'}"><i class="fas fa-hourglass-half"></i></button>
                             <button class="btn btn-sm btn-outline-primary" onclick="openStudentDevicesModal('${code}', '${String(name).replace(/'/g, "\\'")}')" title="إدارة الأجهزة المتصلة وإخراج جهاز معين"><i class="fas fa-laptop-house"></i></button>
                             <button class="btn btn-sm" onclick="resetStudentDevices('${code}')" style="background:#1A563E; color:#fff;" title="حذف كل الأجهزة"><i class="fas fa-sync-alt"></i></button>
                             <button class="btn btn-secondary btn-sm" onclick="openEditStudentModal('${code}')" title="تعديل"><i class="fas fa-edit"></i></button>
@@ -16424,6 +16553,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             { key: 'reports', label: 'التقارير' },
             { key: 'leaderboard', label: 'لوحة الشرف' },
             { key: 'schedule', label: 'جدول الحصص' },
+            { key: 'wallet', label: 'المحفظة والاشتراك' },
             { key: 'accounts', label: 'إدارة الحسابات' }
         ];
 
@@ -16690,24 +16820,47 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
         // ====================================================================
         // 1. OPERATIONAL LINKS SETTINGS (TASMIYA MEET LINK + CUSTOMER SERVICE)
         // ====================================================================
+        function updateMeetRotationBadgeUI_(isoDate) {
+            var badge = document.getElementById('meetRotationLastRunBadge');
+            if (!badge) return;
+            if (!isoDate) {
+                badge.textContent = 'آخر تغيير: لم يتم بعد';
+                return;
+            }
+            try {
+                var d = new Date(isoDate);
+                badge.textContent = 'آخر تغيير: ' + d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+            } catch (e) {
+                badge.textContent = 'آخر تغيير: ' + isoDate;
+            }
+        }
+
         function saveOperationalLinksSettings(btn) {
             var meetLink = (document.getElementById('tasmiyaMeetLinkInput') || {}).value || '';
             var csPhone = (document.getElementById('customerServicePhoneInput') || {}).value || '';
+            var payNum = (document.getElementById('paymentTransferNumberInput') || {}).value || '';
+            var payLabel = (document.getElementById('paymentTransferLabelInput') || {}).value || '';
             meetLink = meetLink.trim();
             csPhone = csPhone.trim();
+            payNum = payNum.trim();
+            payLabel = payLabel.trim() || 'فودافون كاش / إنستاباي';
 
             if (!window.currentPlatformSettings) window.currentPlatformSettings = {};
             window.currentPlatformSettings.tasmiyaMeetLink = meetLink;
             window.currentPlatformSettings.customerServicePhone = csPhone;
+            window.currentPlatformSettings.paymentTransferNumber = payNum;
+            window.currentPlatformSettings.paymentTransferLabel = payLabel;
 
             if (btn) toggleLoading(btn, true);
             runGS('savePlatformSettings', {
                 tasmiyaMeetLink: meetLink,
-                customerServicePhone: csPhone
+                customerServicePhone: csPhone,
+                paymentTransferNumber: payNum,
+                paymentTransferLabel: payLabel
             }).then(function(res) {
                 if (res && res.success) {
                     window.currentPlatformSettings = res.settings || window.currentPlatformSettings;
-                    showNotify('success', 'تم حفظ رابط التسميع ورقم خدمة العملاء بنجاح');
+                    showNotify('success', 'تم حفظ الروابط ورقم تحويل الاشتراك بنجاح');
                 } else {
                     showNotify('error', (res && res.message) || 'فشل الحفظ');
                 }
@@ -16715,6 +16868,78 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 showNotify('error', 'خطأ في الاتصال: ' + err.message);
             }).finally(function() {
                 if (btn) toggleLoading(btn, false);
+            });
+        }
+
+        function saveMeetRotationSettings(btn) {
+            var enabled = !!(document.getElementById('meetRotationEnabledInput') && document.getElementById('meetRotationEnabledInput').checked);
+            var intervalDays = Number((document.getElementById('meetRotationIntervalInput') || {}).value) || 3;
+            var prevRot = (window.currentPlatformSettings && window.currentPlatformSettings.meetRotation) ? window.currentPlatformSettings.meetRotation : {};
+            var meetRotation = {
+                enabled: enabled,
+                intervalDays: intervalDays,
+                includeTasmiya: false,
+                lastRotatedAt: prevRot.lastRotatedAt || ''
+            };
+            if (btn) toggleLoading(btn, true);
+            runGS('savePlatformSettings', { meetRotation: meetRotation }).then(function(res) {
+                if (res && res.success) {
+                    window.currentPlatformSettings = res.settings || window.currentPlatformSettings;
+                    showNotify('success', enabled ? ('تم تفعيل تغيير روابط Google Meet تلقائياً كل ' + intervalDays + ' يوم') : 'تم حفظ إعدادات تغيير الروابط (التلقائي متوقف)');
+                } else {
+                    showNotify('error', (res && res.message) || 'فشل حفظ الإعدادات');
+                }
+            }).catch(function(err) {
+                showNotify('error', 'خطأ في الاتصال: ' + err.message);
+            }).finally(function() {
+                if (btn) toggleLoading(btn, false);
+            });
+        }
+
+        function runManualMeetLinkRotation(btn) {
+            Swal.fire({
+                title: 'تغيير روابط Google Meet الآن؟',
+                text: 'سيتم تغيير روابط Google Meet في نفس أحداث Google Calendar (مع الحفاظ على نفس الاسم والتسجيلات التلقائية) وتحديث جدول الحصص فوراً، ولن تعمل الروابط القديمة بعدها.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d97706',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'نعم، غيّر الروابط الآن',
+                cancelButtonText: 'إلغاء'
+            }).then(function(result) {
+                if (!result.isConfirmed) return;
+                if (btn) toggleLoading(btn, true);
+                showNotify('info', 'جاري تغيير روابط Google Meet في التقويم وتحديث الجدول... يرجى الانتظار قليلاً.');
+                runGS('rotateAllMeetLinksNowGS').then(function(res) {
+                    if (res && res.success) {
+                        updateMeetRotationBadgeUI_(res.lastRotatedAt);
+                        if (window.currentPlatformSettings) {
+                            window.currentPlatformSettings.meetRotation = Object.assign({}, window.currentPlatformSettings.meetRotation || {}, { lastRotatedAt: res.lastRotatedAt });
+                        }
+                        if (typeof loadScheduleData === 'function') {
+                            try { loadScheduleData(); } catch (e) {}
+                        }
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'تم تغيير الروابط بنجاح',
+                            text: res.message || ('تم تغيير ' + (res.rotatedCount || 0) + ' رابط وتحديث الجدول.'),
+                            confirmButtonColor: '#1A563E',
+                            confirmButtonText: 'ممتاز'
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'تنبيه',
+                            text: (res && res.message) || 'تعذر تغيير الروابط.',
+                            confirmButtonColor: '#d97706',
+                            confirmButtonText: 'حسناً'
+                        });
+                    }
+                }).catch(function(err) {
+                    showNotify('error', 'فشل الاتصال بالسيرفر: ' + (err && err.message ? err.message : err));
+                }).finally(function() {
+                    if (btn) toggleLoading(btn, false);
+                });
             });
         }
 
