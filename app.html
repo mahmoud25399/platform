@@ -905,6 +905,11 @@
 
             
             
+            <div class="menu-card" id="moreWalletCard" onclick="loadMenuData('wallet')">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fas fa-wallet"></i></div>
+                <div class="flex-1">المحفظة والاشتراك</div>
+                <i class="fas fa-chevron-left text-slate-300"></i>
+            </div>
             <div class="menu-card" id="moreAccountsCard" onclick="openAccountsModal()">
                 <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl"><i class="fas fa-users"></i></div>
                 <div class="flex-1">إدارة الحسابات</div>
@@ -1646,7 +1651,7 @@
                 document.getElementById('modalBody').innerHTML = renderAccountsModalBody();
             } else {
                 if (res && (res.accountStatus === 'suspended' || res.accountStatus === 'not_found')) {
-                    showAccountBlockAlert_(res.accountStatus, res.message, res.supportWhatsApp);
+                    showAccountBlockAlert_(res.accountStatus, res.message, res.supportWhatsApp, res);
                 } else {
                     Swal.fire('خطأ', (res && (res.message || res.error)) || 'كود الطالب غير صحيح', 'error');
                 }
@@ -1674,10 +1679,32 @@
             el.innerHTML = html;
         }
 
+    function getDeviceFingerprint_() {
+        try {
+            var ua = String(navigator.userAgent || '');
+            var os = /Android/i.test(ua) ? 'AND' : (/iPhone|iPad|iPod/i.test(ua) ? 'IOS' : (/Windows/i.test(ua) ? 'WIN' : (/Mac/i.test(ua) ? 'MAC' : 'OTH')));
+            var br = /Edg/i.test(ua) ? 'EDG' : (/OPR|Opera/i.test(ua) ? 'OPR' : (/Chrome|CriOS/i.test(ua) ? 'CHR' : (/Firefox|FxiOS/i.test(ua) ? 'FFX' : (/Safari/i.test(ua) ? 'SAF' : 'WEB'))));
+            var scr = (window.screen ? (Math.min(screen.width, screen.height) + 'x' + Math.max(screen.width, screen.height)) : '0x0');
+            var tz = '';
+            try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+            var cores = String(navigator.hardwareConcurrency || 0);
+            var raw = [os, br, scr, tz, cores, String(navigator.platform || '')].join('|');
+            var hash = 5381;
+            for (var i = 0; i < raw.length; i++) {
+                hash = ((hash << 5) + hash) + raw.charCodeAt(i);
+                hash = hash & 0x7fffffff;
+            }
+            return 'fp_' + os.toLowerCase() + '_' + hash.toString(36);
+        } catch (e) {
+            return 'fp_default';
+        }
+    }
+
         // دالة الاتصال بالباك إند
         async function api(action, payload = {}) {
             try {
                 let deviceId = '';
+                const deviceFp = getDeviceFingerprint_();
                 try {
                     deviceId = localStorage.getItem('student_device_id');
                     if (!deviceId) {
@@ -1685,10 +1712,10 @@
                         localStorage.setItem('student_device_id', deviceId);
                     }
                 } catch(e) {
-                    deviceId = 'device_fallback_' + Math.random().toString(36).substring(2, 10);
+                    deviceId = 'device_stable_' + deviceFp;
                 }
 
-                const body = JSON.stringify({ action: action, password: session ? session.password : payload.password, deviceId: deviceId, ...payload });
+                const body = JSON.stringify({ action: action, password: session ? session.password : payload.password, deviceId: deviceId, deviceFp: deviceFp, ...payload });
                 const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
                 const timeoutMs = (action === 'upload') ? 45000 : 10000;
                 const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -1719,41 +1746,394 @@
             }
         });
 
-        function showAccountBlockAlert_(accountStatus, message, supportWhatsApp) {
-            const waUrl = supportWhatsApp || 'https://wa.me/201558251686';
-            let title = 'تنبيه الأمان';
-            let icon = 'warning';
-            let waLabel = 'تواصل مع خدمة العملاء';
-            let showWa = false;
-
-            if (accountStatus === 'suspended') {
-                title = 'الحساب موقوف مؤقتاً';
-                icon = 'warning';
-                waLabel = 'تواصل مع خدمة العملاء';
-                showWa = true;
-            } else if (accountStatus === 'not_found') {
-                title = 'الحساب غير موجود';
-                icon = 'error';
-                waLabel = 'تواصل مع الإدارة';
-                showWa = true;
+    function copyTransferNumber_(num, btnEl) {
+        var text = String(num || '').trim();
+        if (!text) return;
+        var markCopied = function() {
+            if (btnEl) {
+                var oldHtml = btnEl.getAttribute('data-orig-html') || btnEl.innerHTML;
+                btnEl.setAttribute('data-orig-html', oldHtml);
+                btnEl.innerHTML = '<i class="fas fa-check"></i> تم النسخ';
+                btnEl.style.background = '#16a34a';
+                btnEl.style.color = '#fff';
+                setTimeout(function() {
+                    btnEl.innerHTML = oldHtml;
+                    btnEl.style.background = '#1A563E';
+                    btnEl.style.color = '#fff';
+                }, 2000);
             }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(markCopied).catch(function() {
+                try {
+                    var ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    markCopied();
+                } catch (e) {}
+            });
+        } else {
+            try {
+                var ta2 = document.createElement('textarea');
+                ta2.value = text;
+                ta2.style.position = 'fixed';
+                ta2.style.opacity = '0';
+                document.body.appendChild(ta2);
+                ta2.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta2);
+                markCopied();
+            } catch (e) {}
+        }
+    }
 
-            Swal.fire({
-                title: title,
-                text: message || 'تعذر الوصول إلى الحساب. يرجى التواصل مع الإدارة.',
-                icon: icon,
-                allowOutsideClick: false,
-                confirmButtonText: 'حسناً',
-                confirmButtonColor: accountStatus === 'suspended' ? '#d97706' : '#dc2626',
-                showDenyButton: showWa,
-                denyButtonText: '<i class="fab fa-whatsapp"></i> ' + waLabel,
-                denyButtonColor: '#16a34a'
-            }).then(result => {
-                if (result.isDenied && waUrl) {
-                    window.open(waUrl, '_blank');
+    function clearSensitiveScheduleCaches_() {
+        try {
+            var toRemove = [];
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (!k) continue;
+                var kl = k.toLowerCase();
+                if (kl.indexOf('schedule') !== -1 || kl.indexOf('tasmiya') !== -1 || kl.indexOf('dash_cache') !== -1) {
+                    toRemove.push(k);
                 }
+            }
+            for (var j = 0; j < toRemove.length; j++) {
+                localStorage.removeItem(toRemove[j]);
+            }
+        } catch (e) {}
+    }
+
+    function escapeHtmlSafe_(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renderWalletHtml_(data) {
+        if (!data || data.error) {
+            return '<div class="dashboard-card" style="text-align:center;padding:2rem;color:var(--danger,#ef4444);font-weight:700;">' + escapeHtmlSafe_((data && data.error) || 'تعذر تحميل بيانات المحفظة.') + '</div>';
+        }
+        var rem = Number(data.remainingSessions || 0);
+        var tot = Number(data.totalSessions || 8);
+        if (tot < rem) tot = Math.ceil(rem);
+        var pct = tot > 0 ? Math.min(100, Math.max(0, Math.round((rem / tot) * 100))) : 0;
+        var hasGrace = !!(data.graceUntil && Number(data.graceUntil) > Date.now());
+        var isLow = hasGrace || rem <= 2;
+        var accent = isLow ? '#d97706' : 'var(--secondary, #10b981)';
+        var statusText = hasGrace
+            ? ('فترة سماح (' + Math.max(1, Math.ceil((Number(data.graceUntil) - Date.now()) / 3600000)) + ' س)')
+            : (isLow ? 'قارب على الانتهاء' : 'نشط');
+        var statusBg = hasGrace ? 'rgba(2,132,199,0.12)' : (isLow ? 'rgba(217,119,6,0.14)' : 'rgba(16,185,129,0.14)');
+        var statusClr = hasGrace ? '#0284c7' : (isLow ? '#d97706' : '#10b981');
+
+        var lastPayDate = (data.lastPayment && data.lastPayment.date) ? data.lastPayment.date : '—';
+        var lastPayAmt = (data.lastPayment && data.lastPayment.amount) ? (data.lastPayment.amount + ' ج.م') : '—';
+
+        var html = '<div dir="rtl" style="display:flex;flex-direction:column;gap:14px;">';
+
+        // 1) KPI Summary Grid
+        html +=
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">' +
+              '<div class="dashboard-card" style="background:var(--white,#fff);border:1px solid rgba(148,163,184,0.22);border-right:4px solid ' + accent + ';border-radius:14px;padding:14px;">' +
+                '<div style="font-size:0.78rem;color:var(--gray,#64748b);font-weight:700;margin-bottom:4px;"><i class="fas fa-ticket-alt" style="margin-left:5px;color:' + accent + ';"></i>الحصص المتبقية</div>' +
+                '<div style="font-size:1.35rem;font-weight:900;color:var(--dark,#0f172a);">' + rem + ' <span style="font-size:0.85rem;font-weight:700;color:var(--gray,#64748b);">من ' + tot + '</span></div>' +
+                '<div style="width:100%;height:6px;background:rgba(148,163,184,0.2);border-radius:999px;overflow:hidden;margin-top:8px;"><div style="width:' + pct + '%;height:100%;background:' + accent + ';border-radius:999px;"></div></div>' +
+              '</div>' +
+              '<div class="dashboard-card" style="background:var(--white,#fff);border:1px solid rgba(148,163,184,0.22);border-right:4px solid var(--primary,#2563eb);border-radius:14px;padding:14px;">' +
+                '<div style="font-size:0.78rem;color:var(--gray,#64748b);font-weight:700;margin-bottom:4px;"><i class="fas fa-calendar-check" style="margin-left:5px;color:var(--primary,#2563eb);"></i>آخر تجديد</div>' +
+                '<div style="font-size:1.05rem;font-weight:800;color:var(--dark,#0f172a);">' + escapeHtmlSafe_(lastPayDate) + '</div>' +
+                '<div style="font-size:0.82rem;font-weight:700;color:var(--primary,#2563eb);margin-top:4px;">' + escapeHtmlSafe_(lastPayAmt) + '</div>' +
+              '</div>' +
+              '<div class="dashboard-card" style="background:var(--white,#fff);border:1px solid rgba(148,163,184,0.22);border-right:4px solid ' + statusClr + ';border-radius:14px;padding:14px;">' +
+                '<div style="font-size:0.78rem;color:var(--gray,#64748b);font-weight:700;margin-bottom:6px;"><i class="fas fa-shield-alt" style="margin-left:5px;color:' + statusClr + ';"></i>حالة الاشتراك</div>' +
+                '<span style="display:inline-block;background:' + statusBg + ';color:' + statusClr + ';padding:4px 12px;border-radius:999px;font-size:0.84rem;font-weight:800;">' + statusText + '</span>' +
+                '<div style="font-size:0.78rem;color:var(--gray,#64748b);font-weight:600;margin-top:6px;">الرصيد الحالي: <strong style="color:var(--dark,#0f172a);">' + (data.cashBalance || 0) + ' ج.م</strong></div>' +
+              '</div>' +
+            '</div>';
+
+        // 2) Quick Renewal Card
+        var payNum = String(data.paymentTransferNumber || '').trim();
+        var payLabel = String(data.paymentTransferLabel || 'فودافون كاش / إنستاباي').trim();
+        var waUrl = data.supportWhatsApp || 'https://wa.me/201558251686';
+        var rawName = String(data.studentName || '').trim();
+        var waText = rawName
+            ? ('السلام عليكم، تم تحويل تجديد الاشتراك الشهري للطالب: ' + rawName + ' ومرفق صورة الإيصال.')
+            : 'السلام عليكم، تم تحويل تجديد الاشتراك الشهري ومرفق صورة الإيصال.';
+        var waFull = waUrl + (waUrl.indexOf('?') !== -1 ? '&' : '?') + 'text=' + encodeURIComponent(waText);
+
+        if (payNum) {
+            html +=
+                '<div class="dashboard-card" style="background:var(--white,#fff);border:1px solid rgba(148,163,184,0.22);border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">' +
+                  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                    '<span style="font-size:0.84rem;font-weight:800;color:var(--dark,#0f172a);"><i class="fas fa-wallet" style="color:var(--primary,#2563eb);margin-left:6px;"></i>تجديد الاشتراك (' + escapeHtmlSafe_(payLabel) + '):</span>' +
+                    '<strong dir="ltr" style="font-family:monospace;font-size:0.95rem;color:var(--dark,#0f172a);background:var(--light,#f8fafc);padding:3px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);">' + escapeHtmlSafe_(payNum) + '</strong>' +
+                    '<button type="button" onclick="copyTransferNumber_(\'' + escapeHtmlSafe_(payNum) + '\', this)" style="background:var(--primary,#2563eb);color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:0.78rem;font-weight:700;cursor:pointer;"><i class="fas fa-copy"></i> نسخ</button>' +
+                  '</div>' +
+                  '<a href="' + waFull + '" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;border-radius:9px;padding:6px 14px;font-size:0.8rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;"><i class="fab fa-whatsapp"></i> إرسال الإيصال</a>' +
+                '</div>';
+        }
+
+        // 3) Subscription Cycles (Current open + Previous collapsible)
+        var cycles = Array.isArray(data.cycles) ? data.cycles : [];
+        if (cycles.length === 0) {
+            html += '<div class="dashboard-card" style="background:var(--white,#fff);border:1px solid rgba(148,163,184,0.22);border-radius:14px;padding:24px;text-align:center;color:var(--gray,#64748b);font-weight:700;">لا توجد دورات اشتراك أو سجل حضور مسجل حتى الآن.</div>';
+        } else {
+            cycles.forEach(function(cyc) {
+                var ordMonths = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر'];
+                var mIdx = (Number(cyc.cycleNumber) || 1) - 1;
+                var monthLabel = (mIdx >= 0 && mIdx < ordMonths.length) ? ('الشهر ' + ordMonths[mIdx]) : ('الشهر رقم ' + cyc.cycleNumber);
+                var cycTitle = cyc.isCurrent ? (monthLabel + ' (الحالي)') : monthLabel;
+                var cycBadge = cyc.isCurrent
+                    ? '<span style="background:rgba(16,185,129,0.14);color:#10b981;padding:2px 9px;border-radius:999px;font-size:0.74rem;font-weight:800;">الحالي</span>'
+                    : '<span style="background:rgba(148,163,184,0.16);color:var(--gray,#64748b);padding:2px 9px;border-radius:999px;font-size:0.74rem;font-weight:700;">مكتمل</span>';
+
+                var metaParts = [];
+                if (cyc.paymentDate) metaParts.push('تاريخ التجديد: ' + escapeHtmlSafe_(cyc.paymentDate));
+                if (cyc.paidAmount > 0) metaParts.push('المدفوع: ' + cyc.paidAmount + ' ج.م');
+                metaParts.push('الحضور: ' + cyc.usedSessions + ' / ' + cyc.totalSessions + ' حصة');
+
+                var rowsHtml = '';
+                if (!cyc.sessions || cyc.sessions.length === 0) {
+                    rowsHtml = '<div style="padding:12px;text-align:center;font-size:0.82rem;color:var(--gray,#64748b);">لم يتم تسجيل حضور في هذه الدورة بعد.</div>';
+                } else {
+                    rowsHtml = '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">';
+                    cyc.sessions.forEach(function(ses, sIdx) {
+                        var sesNum = cyc.sessions.length - sIdx;
+                        var stBg = ses.status === 'مباشر' ? 'rgba(37,99,235,0.12)' : 'rgba(139,92,246,0.12)';
+                        var stClr = ses.status === 'مباشر' ? 'var(--primary,#2563eb)' : '#7c3aed';
+                        rowsHtml +=
+                            '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:var(--light,#f8fafc);border:1px solid rgba(148,163,184,0.18);border-radius:10px;padding:8px 12px;font-size:0.82rem;">' +
+                              '<div style="display:flex;align-items:center;gap:8px;">' +
+                                '<span style="min-width:24px;height:24px;border-radius:50%;background:rgba(37,99,235,0.12);color:var(--primary,#2563eb);display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:800;">' + sesNum + '</span>' +
+                                '<strong style="color:var(--dark,#0f172a);">' + escapeHtmlSafe_(ses.date) + '</strong>' +
+                                '<span style="background:' + stBg + ';color:' + stClr + ';padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:700;">' + escapeHtmlSafe_(ses.status) + '</span>' +
+                                (ses.isDebt ? '<span style="background:rgba(239,68,68,0.12);color:#dc2626;padding:2px 7px;border-radius:999px;font-size:0.72rem;font-weight:700;">على الحساب</span>' : '') +
+                              '</div>' +
+                              '<div style="display:flex;align-items:center;gap:12px;color:var(--gray,#64748b);font-weight:700;">' +
+                                '<span>' + (ses.duration || 60) + ' دقيقة</span>' +
+                                '<span style="color:var(--dark,#0f172a);">' + (ses.cost || 0) + ' ج.م</span>' +
+                              '</div>' +
+                            '</div>';
+                    });
+                    rowsHtml += '</div>';
+                }
+
+                html +=
+                    '<details ' + (cyc.isCurrent ? 'open' : '') + ' class="dashboard-card" style="background:var(--white,#fff);border:1px solid rgba(148,163,184,0.22);border-radius:14px;padding:12px 16px;">' +
+                      '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">' +
+                        '<div style="display:flex;align-items:center;gap:8px;">' +
+                          '<i class="fas fa-layer-group" style="color:var(--primary,#2563eb);"></i>' +
+                          '<span style="font-weight:800;font-size:0.92rem;color:var(--dark,#0f172a);">' + cycTitle + '</span>' +
+                          cycBadge +
+                        '</div>' +
+                        '<div style="font-size:0.78rem;color:var(--gray,#64748b);font-weight:700;">' + metaParts.join(' &nbsp;•&nbsp; ') + '</div>' +
+                      '</summary>' +
+                      rowsHtml +
+                    '</details>';
             });
         }
+
+        // 4) Payments History Accordion
+        var pays = Array.isArray(data.payments) ? data.payments : [];
+        if (pays.length > 0) {
+            var payRows = pays.map(function(p) {
+                return '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:var(--light,#f8fafc);border:1px solid rgba(148,163,184,0.18);border-radius:10px;padding:8px 12px;font-size:0.82rem;">' +
+                  '<div><strong style="color:var(--dark,#0f172a);">' + escapeHtmlSafe_(p.date) + '</strong> <span style="color:var(--gray,#64748b);font-size:0.76rem;margin-right:6px;">(' + escapeHtmlSafe_(p.method || 'تحويل') + ')</span></div>' +
+                  '<div style="display:flex;align-items:center;gap:10px;font-weight:800;"><span style="color:var(--secondary,#10b981);">' + p.amount + ' ج.م</span>' + (p.hours ? '<span style="color:var(--gray,#64748b);font-size:0.76rem;">' + p.hours + ' حصة</span>' : '') + '</div>' +
+                '</div>';
+            }).join('');
+
+            html +=
+                '<details class="dashboard-card" style="background:var(--white,#fff);border:1px solid rgba(148,163,184,0.22);border-radius:14px;padding:12px 16px;">' +
+                  '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:0.9rem;color:var(--dark,#0f172a);">' +
+                    '<span><i class="fas fa-receipt" style="color:var(--secondary,#10b981);margin-left:6px;"></i>سجل تجديدات الاشتراك (' + pays.length + ')</span>' +
+                    '<span style="font-size:0.78rem;color:var(--gray,#64748b);">إجمالي المدفوع: ' + (data.totalPaid || 0) + ' ج.م</span>' +
+                  '</summary>' +
+                  '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">' + payRows + '</div>' +
+                '</details>';
+        }
+
+        html += '</div>';
+        return html;
+    }
+    function renderSubscriptionWarningBanner_(warnObj) {
+        var existing = document.getElementById('ehSubWarnBanner');
+        var hasGrace = !!(warnObj && warnObj.graceUntil && Number(warnObj.graceUntil) > Date.now());
+        var hasRem = !!(warnObj && warnObj.remainingSessions !== null && warnObj.remainingSessions !== undefined && !isNaN(Number(warnObj.remainingSessions)));
+        if (!warnObj || (!hasGrace && !hasRem)) {
+            if (existing) existing.remove();
+            return;
+        }
+
+        var rem = hasRem ? Math.max(0, Number(warnObj.remainingSessions)) : 0;
+        var tot = (warnObj.totalSessions && Number(warnObj.totalSessions) > 0) ? Number(warnObj.totalSessions) : 8;
+        if (tot < rem) tot = Math.ceil(rem);
+        var pct = tot > 0 ? Math.min(100, Math.max(0, Math.round((rem / tot) * 100))) : 0;
+        var isLow = hasGrace || (hasRem && rem <= 2);
+
+        var sessionWord = (rem === 1) ? 'حصة' : (rem === 2 ? 'حصتان' : (rem >= 3 && rem <= 10 ? 'حصص' : 'حصة'));
+        var accentColor = isLow ? (rem <= 1 || hasGrace ? '#d97706' : '#f59e0b') : 'var(--secondary, #10b981)';
+        var iconClass = hasGrace ? 'fa-hourglass-half' : (isLow ? 'fa-clock' : 'fa-ticket-alt');
+
+        var titleText = hasGrace
+            ? ('فترة سماح مؤقتة — متبقي ' + Math.max(1, Math.ceil((Number(warnObj.graceUntil) - Date.now()) / 3600000)) + ' ساعة')
+            : ('رصيد حصصك المتبقي: ' + rem + ' من ' + tot + ' ' + sessionWord);
+
+        var renewSection = '';
+        if (isLow) {
+            var payNum = String(warnObj.paymentTransferNumber || '').trim();
+            var payLabel = String(warnObj.paymentTransferLabel || 'فودافون كاش / إنستاباي').trim();
+            var waUrl = warnObj.supportWhatsApp || 'https://wa.me/201558251686';
+            var rawName = String(warnObj.studentName || '').replace(/\s*[\(（]\s*\d+\s*[\)）]\s*/g, '').trim();
+            var waText = rawName
+                ? ('السلام عليكم، تم تحويل تجديد الاشتراك الشهري للطالب: ' + rawName + ' ومرفق صورة الإيصال.')
+                : 'السلام عليكم، تم تحويل تجديد الاشتراك الشهري ومرفق صورة الإيصال.';
+            var waFull = waUrl + (waUrl.indexOf('?') !== -1 ? '&' : '?') + 'text=' + encodeURIComponent(waText);
+
+            var renewMsg = hasGrace
+                ? 'يرجى تجديد الاشتراك قبل انتهاء فترة السماح حتى لا يتوقف حسابك.'
+                : (rem <= 1 ? 'قارب اشتراكك على الانتهاء — جدّد الآن لاستمرار الحصص بدون توقف.' : 'اقترب موعد تجديد اشتراكك — يمكنك التحويل الآن.');
+
+            var copyPart = payNum
+                ? '<span style="display:inline-flex;align-items:center;gap:6px;background:var(--light, #f8fafc);border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:4px 10px;font-size:0.8rem;">' +
+                    '<span style="color:var(--gray, #64748b);font-weight:600;">' + escapeHtmlSafe_(payLabel) + ':</span>' +
+                    '<strong dir="ltr" style="font-family:monospace;color:var(--dark, #0f172a);font-size:0.86rem;">' + escapeHtmlSafe_(payNum) + '</strong>' +
+                    '<button type="button" onclick="copyTransferNumber_(\'' + escapeHtmlSafe_(payNum) + '\', this)" style="background:var(--primary, #2563eb);color:#fff;border:none;border-radius:7px;padding:3px 9px;font-size:0.75rem;font-weight:700;cursor:pointer;">نسخ</button>' +
+                  '</span>'
+                : '';
+
+            renewSection =
+                '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);font-size:0.82rem;">' +
+                  '<span style="font-weight:600;color:var(--gray, #64748b);">' + renewMsg + '</span>' +
+                  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                    copyPart +
+                    '<a href="' + waFull + '" target="_blank" style="background:#16a34a;color:#fff;text-decoration:none;border-radius:9px;padding:5px 12px;font-size:0.78rem;font-weight:700;display:inline-flex;align-items:center;gap:5px;"><i class="fab fa-whatsapp"></i> إرسال الإيصال</a>' +
+                  '</div>' +
+                '</div>';
+        }
+
+        var html =
+            '<div dir="rtl" class="dashboard-card" style="background:var(--white, #ffffff);border:1px solid rgba(148,163,184,0.22);border-right:4px solid ' + accentColor + ';border-radius:14px;padding:12px 16px;margin:0 auto 14px auto;box-shadow:var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.06));">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+                '<div style="display:flex;align-items:center;gap:8px;">' +
+                  '<span style="width:28px;height:28px;border-radius:8px;background:rgba(37,99,235,0.1);color:' + accentColor + ';display:inline-flex;align-items:center;justify-content:center;font-size:0.85rem;"><i class="fas ' + iconClass + '"></i></span>' +
+                  '<span style="font-size:0.9rem;font-weight:800;color:var(--dark, #0f172a);">' + titleText + '</span>' +
+                '</div>' +
+                (hasRem ? '<span style="font-size:0.78rem;font-weight:800;color:' + accentColor + ';background:rgba(148,163,184,0.12);padding:2px 9px;border-radius:999px;">' + rem + ' / ' + tot + '</span>' : '') +
+              '</div>' +
+              (hasRem
+                ? '<div style="width:100%;height:6px;background:rgba(148,163,184,0.2);border-radius:999px;overflow:hidden;margin-top:8px;">' +
+                    '<div style="width:' + pct + '%;height:100%;background:' + accentColor + ';border-radius:999px;transition:width 0.4s ease;"></div>' +
+                  '</div>'
+                : '') +
+              renewSection +
+            '</div>';
+
+        if (!existing) {
+            existing = document.createElement('div');
+            existing.id = 'ehSubWarnBanner';
+            var anchor = document.getElementById('dashboard-home') || document.getElementById('view-home') || document.querySelector('.main-content') || document.body;
+            if (anchor && anchor.firstChild) {
+                anchor.insertBefore(existing, anchor.firstChild);
+            } else if (anchor) {
+                anchor.appendChild(existing);
+            }
+        }
+        existing.innerHTML = html;
+    }
+
+    function showAccountBlockAlert_(accountStatus, message, supportWhatsApp, extraInfo) {
+        var waUrl = supportWhatsApp || 'https://wa.me/201558251686';
+        extraInfo = extraInfo || {};
+
+        if (accountStatus === 'suspended') {
+            clearSensitiveScheduleCaches_();
+            var rawName = String(extraInfo.studentName || '').replace(/\s*[\(（]\s*\d+\s*[\)）]\s*/g, '').trim();
+            var payNum = String(extraInfo.paymentTransferNumber || '').trim();
+            var payLabel = String(extraInfo.paymentTransferLabel || 'فودافون كاش / إنستاباي').trim();
+
+            var waText = rawName
+                ? ('السلام عليكم، تم تحويل تجديد الاشتراك الشهري للطالب: ' + rawName + ' ومرفق صورة إيصال التحويل لإعادة التفعيل.')
+                : 'السلام عليكم، تم تحويل تجديد الاشتراك الشهري ومرفق صورة إيصال التحويل لإعادة التفعيل.';
+            var sep = waUrl.indexOf('?') !== -1 ? '&' : '?';
+            var waFullUrl = waUrl + sep + 'text=' + encodeURIComponent(waText);
+
+            var nameBlock = rawName
+                ? '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 12px;margin-bottom:10px;font-size:0.9rem;color:#0f172a;text-align:center;">الطالب: <strong style="color:#1A563E;">' + escapeHtmlSafe_(rawName) + '</strong></div>'
+                : '';
+
+            var payBlock = payNum
+                ? '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-top:10px;">' +
+                    '<div style="font-size:0.78rem;color:#92400e;font-weight:700;margin-bottom:6px;text-align:center;"><i class="fas fa-wallet"></i> تحويل الاشتراك (' + escapeHtmlSafe_(payLabel) + ')</div>' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #fde68a;border-radius:8px;padding:6px 10px;">' +
+                      '<span dir="ltr" style="font-size:1.08rem;font-weight:800;letter-spacing:1px;color:#0f172a;font-family:monospace;">' + escapeHtmlSafe_(payNum) + '</span>' +
+                      '<button type="button" onclick="copyTransferNumber_(\'' + escapeHtmlSafe_(payNum) + '\', this)" style="background:#1A563E;color:#fff;border:none;border-radius:7px;padding:5px 12px;font-size:0.82rem;font-weight:700;cursor:pointer;white-space:nowrap;"><i class="fas fa-copy"></i> نسخ</button>' +
+                    '</div>' +
+                  '</div>'
+                : '';
+
+            var htmlBody =
+                '<div dir="rtl" style="text-align:right;line-height:1.6;font-size:0.9rem;color:#334155;">' +
+                  nameBlock +
+                  '<p style="margin:0;text-align:center;">حسابك موقوف لحين تجديد الاشتراك. حوّل الاشتراك وأرسل صورة الإيصال على واتساب لإعادة التفعيل فوراً.</p>' +
+                  payBlock +
+                '</div>';
+
+            Swal.fire({
+                title: '<span style="font-size:1.2rem;color:#b91c1c;"><i class="fas fa-exclamation-triangle" style="color:#d97706;margin-left:6px;"></i>انتهى اشتراكك الشهري</span>',
+                html: htmlBody,
+                width: '420px',
+                padding: '1.1rem 1.2rem',
+                allowOutsideClick: false,
+                confirmButtonText: '<i class="fab fa-whatsapp"></i> إرسال الإيصال',
+                confirmButtonColor: '#16a34a',
+                showCancelButton: true,
+                cancelButtonText: 'إغلاق',
+                cancelButtonColor: '#64748b'
+            }).then(function(result) {
+                if (result.isConfirmed && waFullUrl) {
+                    window.open(waFullUrl, '_blank');
+                }
+            });
+            return;
+        }
+
+        var title = 'تم إيقاف الجلسة';
+        var icon = 'error';
+        var waLabel = 'تواصل معنا';
+        var showWa = false;
+        if (accountStatus === 'not_found') {
+            title = 'الحساب غير موجود';
+            icon = 'error';
+            waLabel = 'تواصل مع الإدارة';
+            showWa = true;
+        }
+
+        Swal.fire({
+            icon: icon,
+            title: title,
+            text: message || 'تعذر الوصول إلى الحساب. يرجى التواصل مع الإدارة.',
+            allowOutsideClick: false,
+            confirmButtonText: 'حسناً',
+            confirmButtonColor: '#dc2626',
+            showDenyButton: showWa,
+            denyButtonText: '<i class="fab fa-whatsapp"></i> ' + waLabel,
+            denyButtonColor: '#16a34a'
+        }).then(function(result) {
+            if (result.isDenied && waUrl) {
+                window.open(waUrl, '_blank');
+            }
+        });
+    }
 
         // 1. تسجيل الدخول
         async function handleLogin() {
@@ -1767,8 +2147,10 @@
                 const res = await api('login', { password: pwd });
                 if(res && res.valid) {
                     session = { password: pwd, name: res.name.replace(/\s*\(.*?\)\s*/g, ''), class: res.class, type: res.type, message: res.message, sections: res.sections || {} };
+                    if (res.subscriptionWarning) session.subscriptionWarning = res.subscriptionWarning;
                     localStorage.setItem('student_apk_session', JSON.stringify(session));
                     collectAndSendStudentSession(pwd);
+                    setTimeout(function() { renderSubscriptionWarningBanner_(session.subscriptionWarning); }, 350);
                     saveAccountToList(session);
                     syncAndroidBridgeSession();
                     document.getElementById('loginScreen').style.display = 'none';
@@ -1776,7 +2158,7 @@
                     initApp();
                 } else {
                     if (res && (res.accountStatus === 'suspended' || res.accountStatus === 'not_found')) {
-                        showAccountBlockAlert_(res.accountStatus, res.message, res.supportWhatsApp);
+                        showAccountBlockAlert_(res.accountStatus, res.message, res.supportWhatsApp, res);
                     } else {
                         Swal.fire('خطأ', (res && (res.message || res.error)) || 'تعذر تسجيل الدخول', 'error');
                     }
@@ -2097,11 +2479,14 @@ var _appTasmiyaFetching = false;
             });
         }
 
-        function forceLogout(reason, accountStatus, supportWhatsApp) {
+        function forceLogout(reason, accountStatus, supportWhatsApp, extraInfo) {
             const loggedOutPwd = session ? session.password : null;
+            const fallbackName = session ? session.name : '';
+            extraInfo = Object.assign({ studentName: fallbackName }, extraInfo || {});
             session = null;
             clearAndroidBridgeSession();
             localStorage.removeItem('student_apk_session');
+            clearSensitiveScheduleCaches_();
             if (accountStatus === 'not_found' && loggedOutPwd && typeof getSavedAccounts === 'function' && typeof setSavedAccounts === 'function') {
                 try {
                     const filtered = getSavedAccounts().filter(a => a.password !== loggedOutPwd);
@@ -2116,7 +2501,7 @@ var _appTasmiyaFetching = false;
             document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
             document.getElementById('view-home').classList.add('active');
             
-            showAccountBlockAlert_(accountStatus || 'session_stopped', reason || 'تم تسجيل خروجك لدخولك من جهاز آخر أو انتهاء الجلسة.', supportWhatsApp);
+            showAccountBlockAlert_(accountStatus || 'session_stopped', reason || 'تم تسجيل خروجك لدخولك من جهاز آخر أو انتهاء الجلسة.', supportWhatsApp, extraInfo);
         }
 
         
@@ -2124,6 +2509,7 @@ var _appTasmiyaFetching = false;
             if (!session) return;
             // 1. Instant User Details
             if (session.name) document.getElementById('headerName').textContent = session.name;
+            if (session.subscriptionWarning) renderSubscriptionWarningBanner_(session.subscriptionWarning);
             if (session.class) document.getElementById('headerClass').textContent = session.class;
             const motiEl = document.getElementById('motivationalMsg');
             if (motiEl) motiEl.textContent = getRandomMotivation();
@@ -3610,7 +3996,7 @@ var _appTasmiyaFetching = false;
                 return;
             }
 
-            const titles = { library: 'المكتبة والملفات', reports: 'التقارير الأسبوعية', schedule: 'جدول الحصص الأسبوعي' };
+            const titles = { library: 'المكتبة والملفات', reports: 'التقارير الأسبوعية', schedule: 'جدول الحصص الأسبوعي', wallet: 'المحفظة والاشتراك' };
             document.getElementById('modalTitle').textContent = titles[type];
             const cacheKey = 'menu_' + type;
             if (window.apkCache[cacheKey]) {
@@ -3625,6 +4011,12 @@ var _appTasmiyaFetching = false;
                 if (reqId !== window.activeSectionRequestId) return;
                 if (res && res.error) {
                     document.getElementById('modalBody').innerHTML = `<div class="text-center py-10 px-4"><i class="fas fa-wifi text-3xl text-amber-500 mb-3 block"></i><p class="font-bold text-slate-600 dark:text-slate-300 text-sm mb-3">${res.error}</p><button type="button" onclick="loadMenuData('${type}')" class="px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-xs shadow">إعادة المحاولة</button></div>`;
+                    return;
+                }
+                if (type === 'wallet') {
+                    const wHtml = renderWalletHtml_(res);
+                    window.apkCache[cacheKey] = wHtml;
+                    document.getElementById('modalBody').innerHTML = wHtml;
                     return;
                 }
                 let html = '<div class="flex flex-col gap-3">';
@@ -4009,8 +4401,12 @@ var _appTasmiyaFetching = false;
             }
             api('checkStatus').then(r => { 
                 if(!r || typeof r !== 'object' || r.error) return;
-                if(r.isActive === false && (r.explicitLogout === true || r.reason)) { forceLogout(r.reason || 'تم إنهاء الجلسة من الإدارة.', r.accountStatus, r.supportWhatsApp); return; }
-                else if(r.sections) {
+                if(r.isActive === false && (r.explicitLogout === true || r.reason)) { forceLogout(r.reason || 'تم إنهاء الجلسة من الإدارة.', r.accountStatus, r.supportWhatsApp, r); return; }
+                if (r.subscriptionWarning !== undefined) {
+                    session.subscriptionWarning = r.subscriptionWarning;
+                    renderSubscriptionWarningBanner_(r.subscriptionWarning);
+                }
+                if(r.sections) {
                     const oldSec = JSON.stringify(session.sections || {});
                     const newSec = JSON.stringify(r.sections);
                     let sessionChanged = false;
@@ -4126,6 +4522,7 @@ var _appTasmiyaFetching = false;
             setDisplay('moreReportsCard', sec.reports !== false);
             setDisplay('leaderboardWidget', sec.leaderboard !== false);
             setDisplay('moreScheduleCard', sec.schedule !== false);
+            setDisplay('moreWalletCard', sec.wallet !== false);
             setDisplay('moreAccountsCard', sec.accounts !== false);
             
             // 2. Ordering/Sorting
@@ -4184,6 +4581,7 @@ var _appTasmiyaFetching = false;
                     const champCard = document.getElementById('moreChampionsCard');
                     const repCard = document.getElementById('moreReportsCard');
                     const schCard = document.getElementById('moreScheduleCard');
+                    const walCard = document.getElementById('moreWalletCard');
                     const accCard = document.getElementById('moreAccountsCard');
                     const logoutCard = moreSection.querySelector('.menu-card.text-red-500');
                     
@@ -4192,6 +4590,7 @@ var _appTasmiyaFetching = false;
                         if (key === 'champions' && champCard) moreSection.appendChild(champCard);
                         if (key === 'reports' && repCard) moreSection.appendChild(repCard);
                         if (key === 'schedule' && schCard) moreSection.appendChild(schCard);
+                        if (key === 'wallet' && walCard) moreSection.appendChild(walCard);
                         if (key === 'accounts' && accCard) moreSection.appendChild(accCard);
                     });
                     
