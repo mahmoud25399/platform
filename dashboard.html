@@ -1012,7 +1012,10 @@
                     <span class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600"><i class="fa-solid fa-wallet"></i></span>
                     الحسابات والاشتراكات
                 </h2>
-                <button type="button" onclick="openModal('whatsapp_template', -1)" class="btn-secondary text-xs"><i class="fa-solid fa-gear"></i> إعدادات رسالة الواتساب</button>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" onclick="openModal('bulk_close_terms', -1)" class="btn-secondary text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50"><i class="fa-solid fa-calendar-check"></i> إقفال ترم جماعي</button>
+                    <button type="button" onclick="openModal('whatsapp_template', -1)" class="btn-secondary text-xs"><i class="fa-solid fa-gear"></i> إعدادات رسالة الواتساب</button>
+                </div>
             </div>
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="fin-stats-bar">
@@ -3836,6 +3839,7 @@ function applySystemData(data) {
     config.groups = data.groups || [];
             config.archivedAttendanceLog = data.archivedAttendanceLog || [];
     config.wallets = data.wallets || {};
+    window._waMutedStudents = data.waMutedStudents || {};
     config.expenses = data.expenses || [];
     config.potentialExpenses = data.potentialExpenses || [];
     if (Array.isArray(data.jobs)) window._jobsCache = data.jobs;
@@ -6400,7 +6404,23 @@ function openModal(type, index, defaultKind) {
                     <input type="number" step="0.1" id="m-renew-hours" class="field-input font-bold bg-slate-100 text-slate-500 cursor-not-allowed" value="${initialHours}" readonly>
                 </div>
             </div>
-            <div class="field-group"><label>طريقة الدفع</label><select id="m-renew-method" class="field-input text-sm font-bold"><option value="فودافون كاش">فودافون كاش</option><option value="إنستاباي">إنستاباي</option><option value="تحويل بنكي">تحويل بنكي</option><option value="كاش">كاش</option></select></div>
+            <div class="grid-2">
+                <div class="field-group">
+                    <label>طريقة / مصدر المبلغ</label>
+                    <select id="m-renew-method" class="field-input text-sm font-bold">
+                        <option value="فودافون كاش">فودافون كاش</option>
+                        <option value="إنستاباي">إنستاباي</option>
+                        <option value="تحويل بنكي">تحويل بنكي</option>
+                        <option value="كاش">كاش</option>
+                        <option value="رصيد محوّل من أخ/أخت">رصيد محوّل من أخ/أخت</option>
+                        <option value="رصيد مرحّل من ترم سابق">رصيد مرحّل من ترم سابق</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label>بيان / ملاحظة لولي الأمر (اختياري)</label>
+                    <input type="text" id="m-renew-note" class="field-input text-sm font-bold" placeholder="مثال: متبقي من اشتراك أخته / من الترم الأول">
+                </div>
+            </div>
             <div class="field-group">
                 <label>صورة الإيصال (اختياري)</label>
                 <div id="receipt-upload-box" class="relative flex flex-col items-center justify-center w-full h-28 border-2 border-emerald-300 border-dashed rounded-xl cursor-pointer bg-emerald-50" onclick="document.getElementById('m-renew-receipt-file').click()"><p class="text-xs text-slate-500 font-bold">اضغط لرفع الصورة</p><input id="m-renew-receipt-file" type="file" class="hidden" accept="image/*" onchange="previewReceiptImage(event.target.files[0])" /></div>
@@ -6432,65 +6452,111 @@ function openModal(type, index, defaultKind) {
     } else if (type === 'student_statement') {
         const stKey = index;
         window._tempStudentKey = stKey;
-        const st = window._lastAccountsData.find(a => a.key === stKey);
-        const wallet = config.wallets[stKey] || { payments: [], adjustments: [] };
+        const st = (window._lastAccountsData || []).find(a => a.key === stKey);
+        if (!st) { showToast('لم يتم العثور على بيانات الطالب', 'error'); closeModal(); return; }
+        const wallet = (config.wallets && config.wallets[stKey]) || { payments: [], adjustments: [], termClosures: [] };
         title.innerHTML = `<span class="text-indigo-700"><i class="fa-solid fa-file-invoice"></i> كشف حساب: ${esc(st.name)}</span>`;
-        if(saveBtn) { saveBtn.classList.add('hidden'); saveBtn.style.display = 'none'; } // إخفاء صارم لزر الحفظ
-        
-        const allAtt = window._showFullHistory ? (st.attendanceHistoryListAll || []) : (st.attendanceHistoryList || []);
-       let timelineHtml = '';
-        const allEvents = [];
-        wallet.payments.forEach(p => allEvents.push({ date: p.date, text: `تجديد باقة (${p.method})`, val: `+${p.amount} ج.م`, color: 'text-green-600', bg: 'bg-green-50', isPay: true, row: p.__rowIndex }));
-        (wallet.adjustments || []).forEach(a => {
-            const isRefund = a.type === 'استرداد';
-            const textPrefix = isRefund ? 'استرداد رصيد' : 'تسوية / خصم';
-            allEvents.push({ date: a.date, text: `${textPrefix}: ${a.note}`, val: `-${a.amount} ج.م`, color: isRefund ? 'text-amber-600' : 'text-rose-600', bg: isRefund ? 'bg-amber-50' : 'bg-rose-50', isAdj: true, row: a.__rowIndex });
-        });
-        allAtt.forEach(a => allEvents.push({ date: a.date, text: `حضور حصة (${a.status})`, val: `-${Math.round(a.cost)} ج.م`, color: 'text-indigo-600', bg: 'bg-indigo-50' }));
-        allEvents.sort((a,b) => new Date(a.date) - new Date(b.date));
-        
-        if(allEvents.length === 0) timelineHtml = '<p class="text-center text-slate-400 text-xs py-4">لا توجد حركات مالية أو حضور</p>';
-        else timelineHtml = allEvents.map(e => `
-            <div class="flex justify-between items-center p-2.5 border-b border-slate-100 text-xs hover:bg-slate-50">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-mono text-slate-400 text-[10px]" dir="ltr">${e.date}</span>
-                    <span class="font-bold text-slate-700 truncate">${e.text}</span>
-                </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
-                    <span class="font-black ${e.color} ${e.bg} px-2 py-0.5 rounded text-[10px]" dir="ltr">${e.val}</span>
-                    ${(e.isPay || e.isAdj) ? `<button onclick="deleteWalletRecord(${e.row})" class="w-5 h-5 rounded bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors" title="إلغاء العملية من الشيت"><i class="fa-solid fa-trash text-[9px]"></i></button>` : ''}
-                </div>
-            </div>`).join('');
-
+        if(saveBtn) { saveBtn.classList.add('hidden'); saveBtn.style.display = 'none'; }
+        renderStudentStatementModalContent_(st, wallet, typeof defaultKind === 'number' ? defaultKind : null);
+    } else if (type === 'close_student_term') {
+        const stKey = index;
+        window._tempStudentKey = stKey;
+        const st = (window._lastAccountsData || []).find(a => a.key === stKey);
+        if (!st) { showToast('لم يتم العثور على بيانات الطالب', 'error'); closeModal(); return; }
+        title.innerHTML = `<span class="text-indigo-700"><i class="fa-solid fa-calendar-check"></i> إقفال ترم وبداية ترم جديد: ${esc(st.name)}</span>`;
+        if (saveBtn) {
+            saveBtn.classList.remove('hidden');
+            saveBtn.style.display = 'flex';
+            saveBtn.innerHTML = '<i class="fa-solid fa-check-double"></i> تأكيد إقفال الترم وترحيل الرصيد';
+        }
+        const netAmt = Number(st.cashBalance || 0);
+        const netHrs = Number(st.balanceHours || 0);
+        const todayIso = new Date().toISOString().split('T')[0];
+        const statusSummary = netAmt > 0.01
+            ? `<div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800">للطالب رصيد متبقٍ سيتم ترحيله للترم الجديد: <strong class="text-emerald-900">+${netAmt.toFixed(2)} ج.م (${formatHoursAr_(netHrs)})</strong></div>`
+            : (netAmt < -0.01
+                ? `<div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-800">على الطالب متأخرات سيتم ترحيلها للترم الجديد: <strong class="text-rose-900">${Math.abs(netAmt).toFixed(2)} ج.م (${formatHoursAr_(Math.abs(netHrs))})</strong></div>`
+                : `<div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700">حساب الطالب خالص تماماً (0.00 ج.م) — سيبدأ الترم الجديد من الصفر.</div>`);
         body.innerHTML = `
         <div class="space-y-4">
-            <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <div class="text-center"><div class="text-[10px] text-slate-500 font-bold">المدفوع</div><div class="font-black text-green-600">${Number(st.totalPaidAmount).toFixed(2)} ج.م</div></div>
-                <div class="text-center"><div class="text-[10px] text-slate-500 font-bold">المستهلك</div><div class="font-black text-indigo-600">${Number(st.earnedRevenue).toFixed(2)} ج.م</div></div>
-                <div class="text-center"><div class="text-[10px] text-slate-500 font-bold">المتبقي (أمانة)</div><div class="font-black text-emerald-600">${Number(st.unearnedRevenue).toFixed(2)} ج.م</div></div>
+            <div class="p-3 bg-indigo-50 text-indigo-900 text-xs font-bold rounded-xl border border-indigo-200 leading-relaxed">
+                إقفال الترم يحفظ كل سجلات الترم الحالي في الأرشيف بدون مسح أي بيانات وبدون التأثير على الخزنة، ويفتح صفحة نظيفة للترم الجديد تبدأ بالرصيد أو المتأخرات المرحّلة.
             </div>
-            <div class="pt-1 flex gap-2 flex-wrap">
-                ${!st.isArchived ? `<button onclick="window._reopenStatementAfterRenew='${stKey}'; openModal('renew_subscription', '${stKey}')" class="flex-1 btn-primary bg-emerald-600 hover:bg-emerald-700 justify-center text-xs py-2.5 shadow-sm text-white"><i class="fa-solid fa-rotate"></i> تجديد الاشتراك</button>` : ''}
-                ${st.isArchived 
-                    ? `<button onclick="restoreStudentAccountFromStatement('${stKey}')" class="flex-1 btn-primary bg-emerald-600 hover:bg-emerald-700 justify-center text-xs py-2.5 shadow-sm text-white"><i class="fa-solid fa-user-check"></i> استعادة وتنشيط الحساب</button>`
-                    : `<button onclick="openModal('end_subscription', '${stKey}')" class="flex-1 btn-primary bg-slate-800 hover:bg-slate-900 justify-center text-xs py-2.5 shadow-sm text-white"><i class="fa-solid fa-user-xmark"></i> إنهاء اشتراك واسترداد</button>`
-                }
-                <button onclick="exportStudentStatementPDF('${stKey}')" class="flex-1 btn-primary bg-indigo-600 hover:bg-indigo-700 justify-center text-xs py-2.5 shadow-sm text-white"><i class="fa-solid fa-file-pdf"></i> طباعة PDF</button>
+            ${statusSummary}
+            <div class="grid-2">
+                <div class="field-group"><label>تاريخ نهاية الترم</label><input type="date" id="m-term-cutoff" class="field-input font-bold" value="${todayIso}"></div>
+                <div class="field-group"><label>اسم / وصف الترم المقفول</label><input type="text" id="m-term-label" class="field-input font-bold" value="إقفال الترم الأول"></div>
             </div>
-            <div class="border border-slate-200 rounded-xl overflow-hidden mt-2 shadow-sm">
-                <div class="bg-slate-100 px-3 py-2 font-black text-slate-700 text-xs flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-timeline text-indigo-500"></i>
-                        <span>السجل المالي والحضور</span>
-                        <span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">${window._showFullHistory ? 'كل السجل' : 'آخر ' + (st.monthlySessionsLimit || 8) + ' حصة'}</span>
-                    </div>
-                    <button type="button" onclick="window._showFullHistory = !window._showFullHistory; openModal('student_statement', '${stKey}')" class="text-[10px] bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-200 px-2 py-1 rounded-lg font-bold transition-colors">
-                        <i class="fa-solid ${window._showFullHistory ? 'fa-compress' : 'fa-expand'}"></i>
-                        ${window._showFullHistory ? 'عرض آخر ' + (st.monthlySessionsLimit || 8) + ' حصة' : 'عرض كل السجل'}
-                    </button>
+            <div class="field-group"><label>ملاحظة إضافية (اختياري)</label><input type="text" id="m-term-note" class="field-input" placeholder="مثال: ترحيل للترم الثاني 2026"></div>
+            <input type="hidden" id="m-term-carry-amt" value="${netAmt.toFixed(2)}">
+            <input type="hidden" id="m-term-carry-hrs" value="${netHrs.toFixed(2)}">
+        </div>`;
+    } else if (type === 'bulk_close_terms') {
+        title.innerHTML = `<span class="text-indigo-700"><i class="fa-solid fa-calendar-check"></i> إقفال ترم جماعي وترحيل الأرصدة</span>`;
+        if (saveBtn) {
+            saveBtn.classList.remove('hidden');
+            saveBtn.style.display = 'flex';
+            saveBtn.innerHTML = '<i class="fa-solid fa-check-double"></i> تنفيذ الإقفال الجماعي للمحددين';
+        }
+        const todayIso = new Date().toISOString().split('T')[0];
+        const activeList = (window._lastAccountsData || []).filter(s => !s.isArchived);
+        const groups = Array.from(new Set(activeList.map(s => s.groupName).filter(Boolean)));
+        body.innerHTML = `
+        <div class="space-y-4">
+            <div class="p-3 bg-indigo-50 text-indigo-900 text-xs font-bold rounded-xl border border-indigo-200">
+                اختر المجموعة (أو كل الطلاب النشطين) وراجع صافي الرصيد الذي سيتم ترحيله لكل طالب قبل التأكيد.
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="field-group"><label>المجموعة</label>
+                    <select id="m-bterm-group" class="field-input text-xs font-bold" onchange="renderBulkCloseTermsPreview_()">
+                        <option value="all">كل الطلاب النشطين (${activeList.length})</option>
+                        ${groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}
+                    </select>
                 </div>
-                <div class="max-h-96 overflow-y-auto p-1 bg-white">${timelineHtml}</div>
+                <div class="field-group"><label>تاريخ نهاية الترم</label><input type="date" id="m-bterm-cutoff" class="field-input text-xs font-bold" value="${todayIso}"></div>
+                <div class="field-group"><label>اسم الترم المقفول</label><input type="text" id="m-bterm-label" class="field-input text-xs font-bold" value="إقفال الترم الأول"></div>
             </div>
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="bg-slate-100 px-3 py-2 flex items-center justify-between text-xs font-black text-slate-700">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="m-bterm-select-all" checked onchange="document.querySelectorAll('.bterm-st-chk').forEach(c => c.checked = this.checked)" class="w-4 h-4 rounded text-indigo-600">
+                        <span>تحديد الكل</span>
+                    </label>
+                    <span id="m-bterm-count" class="text-indigo-700">0 طالب</span>
+                </div>
+                <div id="m-bterm-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 bg-white"></div>
+            </div>
+        </div>`;
+        setTimeout(() => renderBulkCloseTermsPreview_(), 30);
+    } else if (type === 'rename_student_identity') {
+        const stKey = index;
+        window._tempStudentKey = stKey;
+        const st = (window._lastAccountsData || []).find(a => a.key === stKey);
+        if (!st) { showToast('لم يتم العثور على بيانات الطالب', 'error'); closeModal(); return; }
+        title.innerHTML = `<span class="text-blue-700"><i class="fa-solid fa-user-pen"></i> تعديل اسم / رقم واتساب الطالب بأمان</span>`;
+        if (saveBtn) {
+            saveBtn.classList.remove('hidden');
+            saveBtn.style.display = 'flex';
+            saveBtn.innerHTML = '<i class="fa-solid fa-save"></i> حفظ وتحديث كل الشيتات';
+        }
+        body.innerHTML = `
+        <div class="space-y-4">
+            <div class="p-3 bg-blue-50 text-blue-900 text-xs font-bold rounded-xl border border-blue-200 leading-relaxed">
+                سيتم تحديث الاسم والرقم تلقائياً في: <strong>المحافظ والاشتراكات</strong> + <strong>المجموعات</strong> + <strong>سجل الحضور</strong> + <strong>الحجوزات</strong> + <strong>سجل الواتساب</strong> في نفس اللحظة بدون فقدان أي حصة أو جنيه.
+            </div>
+            <div class="grid-2">
+                <div class="field-group">
+                    <label>الاسم الجديد للطالب</label>
+                    <input type="text" id="m-ren-name" class="field-input font-bold" value="${esc(st.name)}">
+                </div>
+                <div class="field-group">
+                    <label>رقم الواتساب الجديد</label>
+                    <input type="text" id="m-ren-wa" class="field-input font-mono font-bold" dir="ltr" value="${esc(st.wa || '')}">
+                </div>
+            </div>
+            <input type="hidden" id="m-ren-old-key" value="${esc(st.key)}">
+            <input type="hidden" id="m-ren-old-name" value="${esc(st.name)}">
+            <input type="hidden" id="m-ren-old-wa" value="${esc(st.wa || '')}">
         </div>`;
     } else if (type === 'end_subscription') {
         const stKey = index;
@@ -7781,7 +7847,9 @@ function saveModal() {
 
             const amount = parseFloat(gv('m-renew-amount')) || 0;
             const hours = parseFloat(gv('m-renew-hours')) || 0;
-            const method = gv('m-renew-method');
+            const rawMethod = gv('m-renew-method');
+            const renewNote = gv('m-renew-note');
+            const method = renewNote ? (rawMethod + ' — ' + renewNote) : rawMethod;
             const receipt = gv('m-renew-receipt-b64');
             const date = new Date().toISOString().split('T')[0];
             const isArchived = (config.wallets[stKey] && config.wallets[stKey].archived) ? 'true' : 'false';
@@ -7880,6 +7948,88 @@ function saveModal() {
                 successMsg: 'تمت التسوية ✓',
                 onSuccess: () => loadLiveWallets()
             });
+            return;
+        } else if (type === 'close_student_term') {
+            const stKey = window._tempStudentKey;
+            const cutoffDate = gv('m-term-cutoff');
+            const termLabel = gv('m-term-label') || 'إقفال ترم';
+            const note = gv('m-term-note');
+            const carryAmt = parseFloat(gv('m-term-carry-amt')) || 0;
+            const carryHrs = parseFloat(gv('m-term-carry-hrs')) || 0;
+            if (!stKey || !cutoffDate) { showToast('يرجى تحديد تاريخ نهاية الترم', 'error'); return; }
+            const url = (config.booking && config.booking.scriptURL) || '';
+            const fd = new FormData();
+            fd.append('action', 'closeStudentTerm');
+            fd.append('adminKey', getAuthKey());
+            fd.append('studentKey', stKey);
+            fd.append('cutoffDate', cutoffDate);
+            fd.append('termLabel', termLabel);
+            fd.append('note', note);
+            fd.append('carryAmount', carryAmt);
+            fd.append('carryHours', carryHrs);
+            fd.append('txId', 'term_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+            closeModal();
+            sendInBackground(url, fd, {
+                successMsg: 'تم إقفال الترم وترحيل الرصيد بنجاح ✓',
+                isFinancial: true,
+                onSuccess: () => loadAllSystemData('hard')
+            });
+            return;
+        } else if (type === 'bulk_close_terms') {
+            const cutoffDate = gv('m-bterm-cutoff');
+            const termLabel = gv('m-bterm-label') || 'إقفال ترم';
+            const chks = Array.from(document.querySelectorAll('.bterm-st-chk:checked'));
+            if (!cutoffDate) { showToast('يرجى تحديد تاريخ نهاية الترم', 'error'); return; }
+            if (chks.length === 0) { showToast('يرجى تحديد طالب واحد على الأقل', 'warn'); return; }
+            const items = chks.map(c => ({
+                studentKey: c.getAttribute('data-key'),
+                carryAmount: parseFloat(c.getAttribute('data-amt')) || 0,
+                carryHours: parseFloat(c.getAttribute('data-hrs')) || 0,
+                note: c.getAttribute('data-note') || ''
+            }));
+            const url = (config.booking && config.booking.scriptURL) || '';
+            const fd = new FormData();
+            fd.append('action', 'closeBulkStudentTerms');
+            fd.append('adminKey', getAuthKey());
+            fd.append('cutoffDate', cutoffDate);
+            fd.append('termLabel', termLabel);
+            fd.append('items', JSON.stringify(items));
+            closeModal();
+            sendInBackground(url, fd, {
+                successMsg: `تم إقفال الترم وترحيل أرصدة ${items.length} طالب بنجاح ✓`,
+                isFinancial: true,
+                onSuccess: () => loadAllSystemData('hard')
+            });
+            return;
+        } else if (type === 'rename_student_identity') {
+            const oldKey = gv('m-ren-old-key');
+            const oldName = gv('m-ren-old-name');
+            const oldWa = gv('m-ren-old-wa');
+            const newName = gv('m-ren-name');
+            const newWa = gv('m-ren-wa').replace(/[^0-9+]/g, '').replace(/^\+/, '').trim();
+            if (!newName) { showToast('يرجى إدخال اسم الطالب الجديد', 'error'); return; }
+            const url = (config.booking && config.booking.scriptURL) || '';
+            const fd = new FormData();
+            fd.append('action', 'renameStudentIdentity');
+            fd.append('adminKey', getAuthKey());
+            fd.append('oldKey', oldKey);
+            fd.append('oldName', oldName);
+            fd.append('oldWa', oldWa);
+            fd.append('newName', newName);
+            fd.append('newWa', newWa);
+            closeModal();
+            showToast('جاري تحديث بيانات الطالب في كل الشيتات...', 'info');
+            fetch(url, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(d => {
+                    if (d && d.result === 'success') {
+                        showToast('تم تحديث الاسم والرقم في كل الشيتات بأمان ✓');
+                        loadAllSystemData('hard');
+                    } else {
+                        showToast('خطأ: ' + (d ? d.error : 'تعذر التحديث'), 'error');
+                    }
+                })
+                .catch(() => showToast('تعذر الاتصال بالسيرفر', 'error'));
             return;
                 } else if (type === 'disburse_potexp') {
             const p = config.potentialExpenses[modalEditIndex];
@@ -9688,7 +9838,7 @@ function renderAccountsTable() {
                     const sessionCost = r.cost > 0 ? r.cost : ((dur / 60) * (studentsMap[stKey].personalHourlyRate || 50));
                     studentsMap[stKey].attendedMinutes += dur;
                     studentsMap[stKey].totalDeductedCash += sessionCost;
-                    studentsMap[stKey].attendanceHistoryListAll.push({ date: recDate, status: r.status, cost: sessionCost });
+                    studentsMap[stKey].attendanceHistoryListAll.push({ date: recDate, status: r.status, cost: sessionCost, duration: dur > 0 ? dur : 60 });
                 }
             });
         });
@@ -9713,26 +9863,24 @@ function renderAccountsTable() {
 
     // الخطوة 1: معالجة كافة الطلاب (لتحديث الإيرادات والشاشة الرئيسية بشكل صحيح)
     Object.values(studentsMap).forEach(st => {
-        const wallet = config.wallets[st.key] || { payments: [], adjustments: [], archived: false };
+        const wallet = config.wallets[st.key] || { payments: [], adjustments: [], termClosures: [], archived: false };
         let totalPaidAmount = 0;
         let totalPaidHours = 0;
+        let refundsTotal = 0;
 
-            let refundsTotal = 0; 
-
-            wallet.payments.forEach(p => {
-                totalPaidAmount += (parseFloat(p.amount) || 0);
-                totalPaidHours += (parseFloat(p.hours) || 0);
-                totalRevenue += (parseFloat(p.amount) || 0);
-            });
-
-            // بنخصم الاستردادات من إجمالي الإيرادات المحصلة عشان تتطابق مع تبويب المالية
-            (wallet.adjustments || []).forEach(adj => {
-                if (adj.type === 'استرداد') {
-                    const rAmt = parseFloat(adj.amount) || 0;
-                    refundsTotal += rAmt;
-                    totalRevenue -= rAmt;
-                }
-            });
+        // إجمالي كل الوقت لحساب إيرادات اللوحة
+        (wallet.payments || []).forEach(p => {
+            totalPaidAmount += (parseFloat(p.amount) || 0);
+            totalPaidHours += (parseFloat(p.hours) || 0);
+            totalRevenue += (parseFloat(p.amount) || 0);
+        });
+        (wallet.adjustments || []).forEach(adj => {
+            if (adj.type === 'استرداد') {
+                const rAmt = parseFloat(adj.amount) || 0;
+                refundsTotal += rAmt;
+                totalRevenue -= rAmt;
+            }
+        });
 
         if (!st.personalHourlyRate && totalPaidHours > 0) {
             st.personalHourlyRate = totalPaidAmount / totalPaidHours;
@@ -9741,9 +9889,36 @@ function renderAccountsTable() {
         const isArchived = wallet.archived === true;
         const currentHourlyRate = st.personalHourlyRate || 50;
 
-        const cashBalance = totalPaidAmount - st.totalDeductedCash - refundsTotal;
+        // ✅ مراعاة آخر إقفال ترم (إن وجد) لعزل رصيد وحضور الترم الحالي بدقة
+        const sortedClosures = (wallet.termClosures || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+        const latestClosure = sortedClosures.length > 0 ? sortedClosures[sortedClosures.length - 1] : null;
+        st.latestTermClosure = latestClosure;
+        st.allTermClosures = sortedClosures;
+
+        let termPaidAmount = totalPaidAmount;
+        let termDeductedCash = st.totalDeductedCash;
+        let termRefunds = refundsTotal;
+        let termAttMinutes = st.attendedMinutes;
+        let termCarryAmount = 0;
+
+        if (latestClosure && latestClosure.date) {
+            const cutoff = String(latestClosure.date);
+            termCarryAmount = parseFloat(latestClosure.carryAmount) || 0;
+            termPaidAmount = (wallet.payments || []).filter(p => String(p.date || '') > cutoff).reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
+            termRefunds = (wallet.adjustments || []).filter(a => a.type === 'استرداد' && String(a.date || '') > cutoff).reduce((s, a) => s + (parseFloat(a.amount) || 0), 0);
+            const postAtt = (st.attendanceHistoryListAll || []).filter(a => String(a.date || '') > cutoff);
+            termDeductedCash = postAtt.reduce((s, a) => s + (parseFloat(a.cost) || 0), 0);
+            termAttMinutes = postAtt.reduce((s, a) => s + (parseFloat(a.duration) || 60), 0);
+        }
+
+        const cashBalance = latestClosure
+            ? (termCarryAmount + termPaidAmount - termDeductedCash - termRefunds)
+            : (totalPaidAmount - st.totalDeductedCash - refundsTotal);
         const balanceHours = currentHourlyRate > 0 ? (cashBalance / currentHourlyRate) : 0;
-        const attendedHours = st.attendedMinutes / 60;
+        const attendedHours = termAttMinutes / 60;
+        st.termPaidAmount = termPaidAmount;
+        st.termCarryAmount = termCarryAmount;
+        st.termDeductedCash = termDeductedCash;
 
         let status = 'red'; 
         let statusIcon = '🔴';
@@ -9810,7 +9985,11 @@ function renderAccountsTable() {
         <tr class="hover:bg-slate-50 transition-colors ${st.isArchived ? 'opacity-60 bg-slate-100' : ''}">
             <td class="px-4 py-3 text-center text-lg" title="${st.isArchived ? 'مؤرشف / مجمد' : 'نشط'}">${st.statusIcon}</td>
             <td class="px-4 py-3 font-bold text-slate-800 text-xs">
-                <div>${esc(st.name)}</div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span>${esc(st.name)}</span>
+                    ${isStudentWaMutedClient_(st.key, st.wa) ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-black" title="رسائل الواتساب التلقائية موقوفة لهذا الطالب">🔕 موقوف WA</span>' : ''}
+                    ${st.latestTermClosure ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9px] font-black" title="تم إقفال ترم بتاريخ ${esc(st.latestTermClosure.date)}">ترم جديد</span>` : ''}
+                </div>
                 <div class="text-[10px] text-slate-400 font-mono">${esc(st.wa)}</div>
             </td>
             <td class="px-4 py-3 text-xs text-slate-600">
@@ -9839,6 +10018,7 @@ function renderAccountsTable() {
                     <button onclick="openModal('student_statement', '${esc(st.key)}')" class="btn-edit text-[10px] px-2 py-1 shadow-sm" title="كشف الحساب وتفاصيل الحضور"><i class="fa-solid fa-file-invoice"></i> كشف</button>
                     <button onclick="openModal('renew_subscription', '${esc(st.key)}')" class="btn-success text-[10px] px-2 py-1 shadow-sm" ${st.isArchived?'disabled':''}><i class="fa-solid fa-rotate"></i> تجديد</button>
                     <button onclick="toggleArchiveWallet('${esc(st.key)}')" class="btn-secondary text-[10px] px-2 py-1 shadow-sm" title="${st.isArchived ? 'استعادة الحساب' : 'تجميد الحساب'}"><i class="fa-solid ${st.isArchived ? 'fa-box-open' : 'fa-box-archive'}"></i></button>
+                    <button onclick="toggleStudentWaMuteUI_('${esc(st.key)}', '${esc(st.wa)}', '${esc(st.name)}')" class="${isStudentWaMutedClient_(st.key, st.wa) ? 'bg-rose-100 text-rose-700 border border-rose-300 hover:bg-rose-200' : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'} rounded-lg text-[10px] px-2 py-1 shadow-sm font-bold transition-colors" title="${isStudentWaMutedClient_(st.key, st.wa) ? 'رسائل الواتساب موقوفة — اضغط للتشغيل' : 'إيقاف رسائل الواتساب التلقائية لهذا الطالب'}"><i class="fa-solid ${isStudentWaMutedClient_(st.key, st.wa) ? 'fa-bell-slash' : 'fa-bell'}"></i></button>
                     <button onclick="openModal('whatsapp_preview', '${esc(st.key)}')" class="btn-primary bg-emerald-500 hover:bg-emerald-600 text-[10px] px-2 py-1 shadow-sm" ${st.isArchived?'disabled':''}><i class="fa-brands fa-whatsapp"></i></button>
                 </div>
             </td>
@@ -9973,108 +10153,660 @@ function generateWhatsAppMessage(studentKey) {
     return msg;
 }
 // ══════════════════════════════════════════════════
-//  📄 PDF Export — كشف حساب الطالب
+//  🧾 محرك كشف الحساب المبسّط لولي الأمر (بدورات الحصص + مدة الحصة + إقفال الترم + كتم الواتساب)
 // ══════════════════════════════════════════════════
-function exportStudentStatementPDF(stKey) {
-    const st = window._lastAccountsData.find(a => a.key === stKey);
-    if (!st) { showToast('لم يتم العثور على بيانات الطالب', 'error'); return; }
+function normalizePhoneTailClient_(phone) {
+    const d = String(phone || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length > 10 ? d.slice(-10) : d;
+}
 
-    const wallet = config.wallets[stKey] || { payments: [], adjustments: [] };
-    const allAtt = window._showFullHistory
-        ? (st.attendanceHistoryListAll || [])
-        : (st.attendanceHistoryList || []);
+function isStudentWaMutedClient_(stKey, wa) {
+    const map = window._waMutedStudents || {};
+    const cleanKey = String(stKey || '').replace(/^'+/, '').trim();
+    if (cleanKey && map[cleanKey] && map[cleanKey].muted) return true;
+    const tail = normalizePhoneTailClient_(wa || (cleanKey.split('_')[0] || ''));
+    if (!tail) return false;
+    return Object.keys(map).some(k => map[k] && map[k].muted && normalizePhoneTailClient_(map[k].phone || k.split('_')[0]) === tail);
+}
 
-    // ═══ [NEW] حسابات الموقف المالي ═══
-    const debtAmount   = Number(st.debtAmount || 0);
-    const creditAmount = Number(st.unearnedRevenue || 0);
-    const hasDebt   = debtAmount > 0.01;
-    const hasCredit = creditAmount > 0.01;
+function toggleStudentWaMuteUI_(stKey, wa, name) {
+    const currentlyMuted = isStudentWaMutedClient_(stKey, wa);
+    const nextMuted = !currentlyMuted;
+    let reason = '';
+    if (nextMuted) {
+        reason = prompt('سبب إيقاف رسائل الواتساب للطالب "' + name + '" (اختياري):', 'طلب ولي الأمر / اتفاق خاص');
+        if (reason === null) return;
+    }
 
-    // ═══ [NEW] إحصائيات الحضور ═══
-    const attendedSessions = allAtt.filter(a => a.status === 'مباشر' || a.status === 'مسجل');
-    const sessionsCount  = attendedSessions.length;
-    const attendedHours  = Number(st.attendedHours || 0);
-    const balanceHours   = Number(st.balanceHours || 0);
-
-    // بناء الجدول الزمني الموحد
-    const events = [];
-    wallet.payments.forEach(p => events.push({
-        date: p.date || '', kind: 'دفعة',
-        desc: `تجديد باقة (${p.method || 'فودافون كاش'})`,
-        inVal: parseFloat(p.amount) || 0,
-        outVal: 0
-    }));
-    (wallet.adjustments || []).forEach(a => events.push({
-        date: a.date || '',
-        kind: a.type === 'استرداد' ? 'استرداد' : 'تسوية',
-        desc: `${a.type}: ${a.note || ''}`,
-        inVal: 0,
-        outVal: parseFloat(a.amount) || 0
-    }));
-    allAtt.forEach(a => {
-        if (a.status === 'مباشر' || a.status === 'مسجل') {
-            events.push({
-                date: a.date || '', kind: 'حصة',
-                desc: `حضور حصة (${a.status})`,
-                inVal: 0, outVal: parseFloat(a.cost) || 0
+    if (!window._waMutedStudents) window._waMutedStudents = {};
+    if (nextMuted) {
+        window._waMutedStudents[stKey] = { muted: true, phone: wa || '', reason: reason || '', mutedAt: new Date().toISOString().split('T')[0] };
+    } else {
+        delete window._waMutedStudents[stKey];
+        const tail = normalizePhoneTailClient_(wa);
+        if (tail) {
+            Object.keys(window._waMutedStudents).forEach(k => {
+                if (window._waMutedStudents[k] && normalizePhoneTailClient_(window._waMutedStudents[k].phone || k.split('_')[0]) === tail) {
+                    delete window._waMutedStudents[k];
+                }
             });
         }
+    }
+    renderAccountsTable();
+    if (document.getElementById('modal-overlay')?.classList.contains('active') && modalType === 'student_statement' && window._tempStudentKey === stKey) {
+        openModal('student_statement', stKey);
+    }
+
+    const url = (config.booking && config.booking.scriptURL) || '';
+    const fd = new FormData();
+    fd.append('action', 'toggleStudentWhatsAppMute');
+    fd.append('adminKey', getAuthKey());
+    fd.append('studentKey', stKey);
+    fd.append('phone', wa || '');
+    fd.append('muted', nextMuted ? 'true' : 'false');
+    fd.append('reason', reason || '');
+    sendInBackground(url, fd, {
+        successMsg: nextMuted ? `تم إيقاف كل رسائل الواتساب التلقائية لـ ${name} 🔕` : `تم إعادة تفعيل رسائل الواتساب لـ ${name} 🔔`
     });
-    events.sort((a, b) => new Date(a.date) - new Date(b.date));
+}
+
+function formatDurationAr_(mins) {
+    const m = Math.round(parseFloat(mins) || 60);
+    if (m <= 0) return 'ساعة واحدة';
+    if (m === 30) return 'نصف ساعة';
+    if (m === 45) return '45 دقيقة';
+    if (m === 60) return 'ساعة واحدة';
+    if (m === 75) return 'ساعة وربع';
+    if (m === 90) return 'ساعة ونصف';
+    if (m === 105) return 'ساعة و45 د';
+    if (m === 120) return 'ساعتان';
+    if (m === 150) return 'ساعتان ونصف';
+    if (m === 180) return '3 ساعات';
+    const hrs = Math.floor(m / 60);
+    const rem = m % 60;
+    const hWord = hrs === 0 ? '' : (hrs === 1 ? 'ساعة' : (hrs === 2 ? 'ساعتان' : `${hrs} ساعات`));
+    if (rem === 0) return hWord;
+    const rWord = rem === 15 ? 'ربع' : (rem === 30 ? 'نصف' : `${rem} دقيقة`);
+    return hWord ? `${hWord} و${rWord}` : rWord;
+}
+
+function formatHoursAr_(hoursVal) {
+    const h = Math.round((parseFloat(hoursVal) || 0) * 100) / 100;
+    if (h <= 0.01) return '0 ساعة';
+    if (Math.abs(h - 0.5) < 0.05) return 'نصف ساعة';
+    if (Math.abs(h - 1) < 0.05) return 'ساعة واحدة';
+    if (Math.abs(h - 1.5) < 0.05) return 'ساعة ونصف';
+    if (Math.abs(h - 2) < 0.05) return 'ساعتان';
+    const clean = Number.isInteger(h) ? h : Number(h.toFixed(1));
+    return (clean >= 3 && clean <= 10) ? `${clean} ساعات` : `${clean} ساعة`;
+}
+
+function getArabicOrdinalCycle_(n) {
+    const map = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر'];
+    return map[n] ? `الشهر ${map[n]}` : `الدورة رقم ${n}`;
+}
+
+function parsePaymentSourceMeta_(rawMethod) {
+    const str = String(rawMethod || 'فودافون كاش').trim();
+    const parts = str.split('—');
+    const source = (parts[0] || str).trim();
+    const customNote = parts.length > 1 ? parts.slice(1).join('—').trim() : '';
+    let badgeText = source || 'سداد اشتراك';
+    let badgeType = 'regular';
+    if (source.includes('محوّل') || source.includes('محول') || source.includes('أخ') || source.includes('أخت')) {
+        badgeType = 'transfer';
+    } else if (source.includes('مرحّل') || source.includes('مرحل') || source.includes('ترم سابق')) {
+        badgeType = 'carryover';
+    }
+    return { source, customNote, badgeText, badgeType };
+}
+
+function buildStudentStatementEngine_(st, wallet, requestedTermIdx) {
+    const hourlyRate = (st.personalHourlyRate && st.personalHourlyRate > 0) ? st.personalHourlyRate : 50;
+    const cycleLimitHours = Math.max(1, parseFloat(st.monthlySessionsLimit) || 8);
+    const closures = (wallet.termClosures || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+    // بناء قائمة الأترام (الترم 1، الترم 2، ...)
+    const terms = [];
+    for (let i = 0; i <= closures.length; i++) {
+        const prevClosure = i > 0 ? closures[i - 1] : null;
+        const nextClosure = i < closures.length ? closures[i] : null;
+        const isCurrent = (i === closures.length);
+        terms.push({
+            idx: i,
+            label: closures.length === 0 ? 'السجل الحالي' : (isCurrent ? `الترم الحالي (الترم ${i + 1})` : `الترم ${i + 1} (مقفول حتى ${nextClosure.date})`),
+            fromCutoff: prevClosure ? String(prevClosure.date || '') : '',
+            toCutoff: nextClosure ? String(nextClosure.date || '') : '',
+            openingCarryAmount: prevClosure ? (parseFloat(prevClosure.carryAmount) || 0) : 0,
+            openingCarryHours: prevClosure ? (parseFloat(prevClosure.carryHours) || 0) : 0,
+            openingNote: prevClosure ? String(prevClosure.note || '') : '',
+            closingInfo: nextClosure,
+            isCurrent: isCurrent
+        });
+    }
+
+    const activeTermIdx = (typeof requestedTermIdx === 'number' && requestedTermIdx >= 0 && requestedTermIdx < terms.length)
+        ? requestedTermIdx
+        : (terms.length - 1);
+    const term = terms[activeTermIdx];
+
+    const inTermRange = (dStr) => {
+        const d = String(dStr || '');
+        if (term.fromCutoff && d <= term.fromCutoff) return false;
+        if (term.toCutoff && d > term.toCutoff) return false;
+        return true;
+    };
+
+    const rawPayments = (wallet.payments || []).filter(p => inTermRange(p.date)).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const rawAdjustments = (wallet.adjustments || []).filter(a => inTermRange(a.date)).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const rawSessions = (st.attendanceHistoryListAll || [])
+        .filter(a => (a.status === 'مباشر' || a.status === 'مسجل') && inTermRange(a.date))
+        .slice()
+        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+    const totalPaid = rawPayments.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
+    const totalRefunds = rawAdjustments.filter(a => a.type === 'استرداد').reduce((s, a) => s + (parseFloat(a.amount) || 0), 0);
+    const totalSessionsCost = rawSessions.reduce((s, a) => s + (parseFloat(a.cost) || 0), 0);
+    const totalAttendedHours = rawSessions.reduce((s, a) => s + ((parseFloat(a.duration) || 60) / 60), 0);
+    const netBalance = term.openingCarryAmount + totalPaid - totalSessionsCost - totalRefunds;
+    const netHours = hourlyRate > 0 ? (netBalance / hourlyRate) : 0;
+
+    // 1) محاكاة خط زمني لتوضيح كل دفعة سددت إيه بالظبط لولي الأمر
+    const chronoEvents = [];
+    rawPayments.forEach((p, idx) => chronoEvents.push({ kind: 'pay', date: String(p.date || ''), order: 1, data: p, idx }));
+    rawAdjustments.forEach((a, idx) => chronoEvents.push({ kind: 'adj', date: String(a.date || ''), order: 2, data: a, idx }));
+    rawSessions.forEach((s, idx) => chronoEvents.push({ kind: 'att', date: String(s.date || ''), order: 0, data: s, idx }));
+    chronoEvents.sort((a, b) => {
+        const cmp = a.date.localeCompare(b.date);
+        return cmp !== 0 ? cmp : (a.order - b.order);
+    });
+
+    let simBalance = term.openingCarryAmount;
+    const paymentNotesMap = {};
+    chronoEvents.forEach(ev => {
+        if (ev.kind === 'att') {
+            simBalance -= (parseFloat(ev.data.cost) || 0);
+        } else if (ev.kind === 'adj' && ev.data.type === 'استرداد') {
+            simBalance -= (parseFloat(ev.data.amount) || 0);
+        } else if (ev.kind === 'pay') {
+            const pAmt = parseFloat(ev.data.amount) || 0;
+            const pHrs = (parseFloat(ev.data.hours) || (hourlyRate > 0 ? pAmt / hourlyRate : 0));
+            const priorDebt = simBalance < -0.01 ? Math.abs(simBalance) : 0;
+            let allocText = '';
+            if (priorDebt > 0.01) {
+                const paidDebt = Math.min(pAmt, priorDebt);
+                const paidDebtHrs = hourlyRate > 0 ? (paidDebt / hourlyRate) : 0;
+                const remForNew = Math.max(0, pAmt - paidDebt);
+                const remHrs = hourlyRate > 0 ? (remForNew / hourlyRate) : 0;
+                if (remForNew > 0.01) {
+                    allocText = `سُدّد منها ${formatHoursAr_(paidDebtHrs)} متأخرة (${paidDebt.toFixed(0)} ج) + ${formatHoursAr_(remHrs)} رصيداً جديداً (${remForNew.toFixed(0)} ج)`;
+                } else {
+                    allocText = `سُدّدت بالكامل لصالح متأخرات سابقة (${paidDebt.toFixed(0)} ج)`;
+                }
+            } else {
+                allocText = `أُضيفت كرصيد جديد (${formatHoursAr_(pHrs)})`;
+            }
+            paymentNotesMap[ev.idx] = allocText;
+            simBalance += pAmt;
+        }
+    });
+
+    const enrichedPayments = rawPayments.map((p, idx) => {
+        const meta = parsePaymentSourceMeta_(p.method);
+        const hrs = parseFloat(p.hours) || (hourlyRate > 0 ? (parseFloat(p.amount) || 0) / hourlyRate : 0);
+        return {
+            ...p,
+            hoursCalc: hrs,
+            source: meta.source,
+            customNote: meta.customNote,
+            badgeType: meta.badgeType,
+            allocationText: paymentNotesMap[idx] || `أُضيفت كرصيد (${formatHoursAr_(hrs)})`
+        };
+    });
+
+    // 2) تقسيم الحصص إلى دورات/شهور حسب عدد ساعات الباقة مع تحديد حالة السداد لكل حصة
+    let availableCredit = Math.max(0, term.openingCarryAmount + totalPaid - totalRefunds);
+    const cycles = [];
+    let currentCycle = null;
+
+    const ensureCycle = () => {
+        if (!currentCycle) {
+            const num = cycles.length + 1;
+            currentCycle = {
+                number: num,
+                title: getArabicOrdinalCycle_(num),
+                sessions: [],
+                hours: 0,
+                cost: 0,
+                paidCost: 0,
+                unpaidCost: 0,
+                startDate: '',
+                endDate: ''
+            };
+            cycles.push(currentCycle);
+        }
+    };
+
+    rawSessions.forEach(s => {
+        const durMins = parseFloat(s.duration) || 60;
+        const durHrs = durMins / 60;
+        const cost = parseFloat(s.cost) || (durHrs * hourlyRate);
+
+        if (currentCycle && (currentCycle.hours + durHrs > cycleLimitHours + 0.05) && currentCycle.sessions.length > 0) {
+            currentCycle = null;
+        }
+        ensureCycle();
+
+        let payStatus = 'unpaid';
+        let paidPortion = 0;
+        if (availableCredit >= cost - 0.01) {
+            payStatus = 'paid';
+            paidPortion = cost;
+            availableCredit -= cost;
+        } else if (availableCredit > 0.01) {
+            payStatus = 'partial';
+            paidPortion = availableCredit;
+            availableCredit = 0;
+        }
+
+        const unpaidPortion = Math.max(0, cost - paidPortion);
+        currentCycle.sessions.push({
+            date: s.date || '',
+            status: s.status || 'مباشر',
+            durationMins: durMins,
+            durationLabel: formatDurationAr_(durMins),
+            cost: cost,
+            paidPortion: paidPortion,
+            unpaidPortion: unpaidPortion,
+            payStatus: payStatus
+        });
+        currentCycle.hours += durHrs;
+        currentCycle.cost += cost;
+        currentCycle.paidCost += paidPortion;
+        currentCycle.unpaidCost += unpaidPortion;
+        if (!currentCycle.startDate) currentCycle.startDate = s.date || '';
+        currentCycle.endDate = s.date || currentCycle.startDate;
+    });
+
+    cycles.forEach((c, idx) => {
+        const isLast = (idx === cycles.length - 1);
+        const isCompletedHours = c.hours >= (cycleLimitHours - 0.05);
+        if (c.unpaidCost <= 0.01) {
+            c.statusBadge = isCompletedHours ? 'مكتمل وخالص ✅' : (isLast ? 'الشهر الحالي (مدفوع) 🟢' : 'خالص ✅');
+            c.statusClass = 'paid';
+        } else if (c.paidCost > 0.01) {
+            c.statusBadge = `متبقي عليه ${c.unpaidCost.toFixed(0)} ج 🟡`;
+            c.statusClass = 'partial';
+        } else {
+            c.statusBadge = `غير مدفوع (${c.unpaidCost.toFixed(0)} ج) 🔴`;
+            c.statusClass = 'unpaid';
+        }
+    });
+
+    return {
+        terms,
+        activeTermIdx,
+        term,
+        hourlyRate,
+        cycleLimitHours,
+        totalPaid,
+        totalRefunds,
+        totalSessionsCost,
+        totalAttendedHours,
+        sessionsCount: rawSessions.length,
+        netBalance,
+        netHours,
+        debtAmount: netBalance < -0.01 ? Math.abs(netBalance) : 0,
+        creditAmount: netBalance > 0.01 ? netBalance : 0,
+        payments: enrichedPayments,
+        adjustments: rawAdjustments,
+        cycles
+    };
+}
+
+function renderStudentStatementModalContent_(st, wallet, requestedTermIdx) {
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+
+    const eng = buildStudentStatementEngine_(st, wallet, requestedTermIdx);
+    const stKey = st.key;
+    const isMuted = isStudentWaMutedClient_(stKey, st.wa);
+
+    // 1) شريط الموقف المالي الواضح (بدون سالب!)
+    let heroHtml = '';
+    if (eng.debtAmount > 0.01) {
+        heroHtml = `
+        <div class="p-4 rounded-2xl bg-rose-50 border-2 border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <div class="text-xs font-black text-rose-700">🔴 مطلوب سداد على الطالب</div>
+                <div class="text-2xl font-black text-rose-700 mt-0.5">${eng.debtAmount.toFixed(2)} ج.م</div>
+            </div>
+            <div class="text-xs font-bold text-rose-800 bg-white px-3 py-1.5 rounded-xl border border-rose-200">
+                ${formatHoursAr_(Math.abs(eng.netHours))} غير مدفوعة
+            </div>
+        </div>`;
+    } else if (eng.creditAmount > 0.01) {
+        heroHtml = `
+        <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <div class="text-xs font-black text-emerald-700">🟢 رصيد متبقٍ للطالب</div>
+                <div class="text-2xl font-black text-emerald-700 mt-0.5">${eng.creditAmount.toFixed(2)} ج.م</div>
+            </div>
+            <div class="text-xs font-bold text-emerald-800 bg-white px-3 py-1.5 rounded-xl border border-emerald-200">
+                متبقي ${formatHoursAr_(eng.netHours)}
+            </div>
+        </div>`;
+    } else {
+        heroHtml = `
+        <div class="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-between">
+            <div class="text-sm font-black text-slate-700">✅ الحساب متوازن تماماً (0.00 ج.م)</div>
+            <div class="text-xs font-bold text-slate-500">لا توجد متأخرات</div>
+        </div>`;
+    }
+
+    // 2) شريط الرصيد المرحّل من الترم السابق (إن وجد)
+    let openingBannerHtml = '';
+    if (eng.term.fromCutoff) {
+        const oc = eng.term.openingCarryAmount;
+        const oh = eng.term.openingCarryHours;
+        if (oc > 0.01) {
+            openingBannerHtml = `<div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs font-bold text-teal-900 flex justify-between items-center gap-2">
+                <span><i class="fa-solid fa-arrow-turn-down text-teal-600 ml-1"></i> رصيد افتتاحي مرحّل من الترم السابق (${esc(eng.term.fromCutoff)}):</span>
+                <span class="font-black text-teal-700">+${oc.toFixed(2)} ج (${formatHoursAr_(oh)})</span>
+            </div>`;
+        } else if (oc < -0.01) {
+            openingBannerHtml = `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 flex justify-between items-center gap-2">
+                <span><i class="fa-solid fa-clock-rotate-left text-amber-600 ml-1"></i> متأخرات مرحّلة من الترم السابق (${esc(eng.term.fromCutoff)}):</span>
+                <span class="font-black text-rose-700">${Math.abs(oc).toFixed(2)} ج (${formatHoursAr_(Math.abs(oh))})</span>
+            </div>`;
+        } else {
+            openingBannerHtml = `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-600">
+                <i class="fa-solid fa-flag-checkered text-indigo-500 ml-1"></i> بداية ترم جديد من بعد تاريخ ${esc(eng.term.fromCutoff)} (رصيد افتتاحي 0.00 ج.م)
+            </div>`;
+        }
+    }
+
+    // 3) محوّل الأترام (لو فيه إقفالات سابقة)
+    const termSwitcherHtml = eng.terms.length > 1 ? `
+        <div class="flex items-center justify-between gap-2 bg-indigo-50/70 p-2.5 rounded-xl border border-indigo-200 text-xs">
+            <span class="font-black text-indigo-900"><i class="fa-solid fa-layer-group ml-1"></i> عرض كشف:</span>
+            <select onchange="openModal('student_statement', '${esc(stKey)}', parseInt(this.value, 10))" class="field-input py-1 px-2 text-xs font-bold w-auto">
+                ${eng.terms.map(t => `<option value="${t.idx}" ${t.idx === eng.activeTermIdx ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
+            </select>
+        </div>` : '';
+
+    // 4) كروت الدورات / الشهور (قابلة للطي — الشهور المكتملة مطوية، والحالي/غير المدفوع مفتوح)
+    const cyclesHtml = eng.cycles.length === 0
+        ? '<p class="text-center text-slate-400 text-xs py-4 font-bold">لا توجد حصص مسجلة في هذا الترم بعد</p>'
+        : eng.cycles.map((c, idx) => {
+            const isOpen = (c.statusClass !== 'paid') || (idx === eng.cycles.length - 1);
+            const borderCls = c.statusClass === 'paid' ? 'border-emerald-200' : (c.statusClass === 'partial' ? 'border-amber-300' : 'border-rose-300');
+            const headerBg = c.statusClass === 'paid' ? 'bg-emerald-50/70' : (c.statusClass === 'partial' ? 'bg-amber-50/70' : 'bg-rose-50/70');
+            return `
+            <details ${isOpen ? 'open' : ''} class="border-2 ${borderCls} rounded-xl overflow-hidden bg-white">
+                <summary class="px-3.5 py-2.5 ${headerBg} cursor-pointer flex items-center justify-between gap-2 text-xs font-black text-slate-800 select-none">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span>${c.title}</span>
+                        <span class="text-[10px] font-bold text-slate-500">(${c.sessions.length} حصة • ${formatHoursAr_(c.hours)} من ${eng.cycleLimitHours})</span>
+                    </div>
+                    <span class="text-[11px] font-black">${c.statusBadge}</span>
+                </summary>
+                <div class="divide-y divide-slate-100">
+                    ${c.sessions.map((s, si) => {
+                        const stTag = s.payStatus === 'paid'
+                            ? '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-black">مدفوعة</span>'
+                            : (s.payStatus === 'partial'
+                                ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-black">متبقي ${s.unpaidPortion.toFixed(0)} ج</span>`
+                                : '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-black">غير مدفوعة</span>');
+                        return `
+                        <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px] font-bold flex-shrink-0">${si + 1}</span>
+                                <span class="font-mono text-slate-500 text-[11px]" dir="ltr">${esc(s.date)}</span>
+                                <span class="font-bold text-slate-800">${esc(s.durationLabel)}</span>
+                                <span class="text-[10px] text-slate-400">(${esc(s.status)})</span>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <span class="font-bold text-slate-700 text-[11px]">${s.cost.toFixed(0)} ج</span>
+                                ${stTag}
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            </details>`;
+        }).join('');
+
+    // 5) سجل المدفوعات والأرصدة والتسويات
+    const paymentsHtml = (eng.payments.length === 0 && eng.adjustments.length === 0 && !eng.term.closingInfo)
+        ? '<p class="text-center text-slate-400 text-xs py-3">لا توجد مدفوعات مسجلة في هذا الترم</p>'
+        : [
+            ...eng.payments.map(p => {
+                const badgeCls = p.badgeType === 'transfer' ? 'bg-purple-100 text-purple-800'
+                    : (p.badgeType === 'carryover' ? 'bg-teal-100 text-teal-800' : 'bg-emerald-100 text-emerald-800');
+                return `
+                <div class="p-2.5 border-b border-slate-100 flex items-start justify-between gap-2 text-xs hover:bg-slate-50">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-mono text-slate-400 text-[10px]" dir="ltr">${esc(p.date)}</span>
+                            <span class="px-2 py-0.5 rounded font-black text-[10px] ${badgeCls}">${esc(p.source)}</span>
+                            ${p.customNote ? `<span class="text-slate-600 font-bold text-[11px]">— ${esc(p.customNote)}</span>` : ''}
+                        </div>
+                        <div class="text-[11px] text-indigo-700 font-bold mt-1">${esc(p.allocationText)}</div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px]">+${Number(p.amount).toFixed(0)} ج</span>
+                        <button onclick="deleteWalletRecord(${p.__rowIndex})" class="w-5 h-5 rounded bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors" title="حذف العملية"><i class="fa-solid fa-trash text-[9px]"></i></button>
+                    </div>
+                </div>`;
+            }),
+            ...eng.adjustments.map(a => `
+                <div class="p-2.5 border-b border-slate-100 flex items-center justify-between gap-2 text-xs hover:bg-slate-50">
+                    <div class="min-w-0 flex-1">
+                        <span class="font-mono text-slate-400 text-[10px]" dir="ltr">${esc(a.date)}</span>
+                        <span class="px-2 py-0.5 rounded font-black text-[10px] ${a.type === 'استرداد' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'} mr-1">${esc(a.type)}</span>
+                        <span class="text-slate-700 font-bold">${esc(a.note || '')}</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="font-black text-rose-700 bg-rose-50 px-2 py-0.5 rounded text-[11px]">${Number(a.amount).toFixed(0)} ج</span>
+                        <button onclick="deleteWalletRecord(${a.__rowIndex})" class="w-5 h-5 rounded bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors" title="حذف العملية"><i class="fa-solid fa-trash text-[9px]"></i></button>
+                    </div>
+                </div>`),
+            ...(eng.term.closingInfo ? [`
+                <div class="p-2.5 bg-indigo-50/70 flex items-center justify-between gap-2 text-xs">
+                    <div class="font-bold text-indigo-900">
+                        <i class="fa-solid fa-lock text-indigo-600 ml-1"></i> ${esc(eng.term.closingInfo.note || 'إقفال ترم')} (${esc(eng.term.closingInfo.date)})
+                    </div>
+                    <button onclick="deleteWalletRecord(${eng.term.closingInfo.__rowIndex})" class="px-2 py-0.5 rounded bg-red-50 text-red-600 hover:bg-red-500 hover:text-white text-[10px] font-bold" title="إلغاء إقفال الترم">إلغاء الإقفال</button>
+                </div>`] : [])
+        ].join('');
+
+    body.innerHTML = `
+    <div class="space-y-4">
+        ${termSwitcherHtml}
+        ${heroHtml}
+        ${openingBannerHtml}
+        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+            <div><div class="text-[10px] text-slate-500 font-bold">المدفوع بالترم</div><div class="font-black text-emerald-700 text-sm">${eng.totalPaid.toFixed(0)} ج.م</div></div>
+            <div><div class="text-[10px] text-slate-500 font-bold">قيمة الحصص</div><div class="font-black text-indigo-700 text-sm">${eng.totalSessionsCost.toFixed(0)} ج.م</div></div>
+            <div><div class="text-[10px] text-slate-500 font-bold">إجمالي الحضور</div><div class="font-black text-slate-800 text-sm">${eng.sessionsCount} حصة (${formatHoursAr_(eng.totalAttendedHours)})</div></div>
+        </div>
+
+        <div class="flex gap-1.5 flex-wrap">
+            ${!st.isArchived ? `<button onclick="window._reopenStatementAfterRenew='${esc(stKey)}'; openModal('renew_subscription', '${esc(stKey)}')" class="flex-1 btn-primary bg-emerald-600 hover:bg-emerald-700 justify-center text-xs py-2 text-white"><i class="fa-solid fa-rotate"></i> تجديد</button>` : ''}
+            <button onclick="exportStudentStatementPDF('${esc(stKey)}', 'summary', ${eng.activeTermIdx})" class="flex-1 btn-primary bg-indigo-600 hover:bg-indigo-700 justify-center text-xs py-2 text-white"><i class="fa-solid fa-file-pdf"></i> PDF مختصر لولي الأمر</button>
+            <button onclick="exportStudentStatementPDF('${esc(stKey)}', 'full', ${eng.activeTermIdx})" class="btn-secondary justify-center text-xs py-2"><i class="fa-solid fa-print"></i> PDF تفصيلي</button>
+        </div>
+
+        <div class="flex gap-1.5 flex-wrap border-t border-slate-100 pt-2">
+            ${!st.isArchived ? `<button onclick="openModal('close_student_term', '${esc(stKey)}')" class="btn-secondary text-[11px] py-1.5 px-2.5 text-indigo-700 border-indigo-200 hover:bg-indigo-50"><i class="fa-solid fa-calendar-check"></i> إقفال الترم</button>` : ''}
+            <button onclick="openModal('rename_student_identity', '${esc(stKey)}')" class="btn-secondary text-[11px] py-1.5 px-2.5 text-blue-700 border-blue-200 hover:bg-blue-50"><i class="fa-solid fa-user-pen"></i> تعديل الاسم/الرقم</button>
+            <button onclick="toggleStudentWaMuteUI_('${esc(stKey)}', '${esc(st.wa)}', '${esc(st.name)}')" class="btn-secondary text-[11px] py-1.5 px-2.5 ${isMuted ? 'text-rose-700 border-rose-300 bg-rose-50' : 'text-slate-700'}"><i class="fa-solid ${isMuted ? 'fa-bell-slash' : 'fa-bell'}"></i> ${isMuted ? 'تشغيل الواتساب' : 'إيقاف الواتساب'}</button>
+            ${st.isArchived
+                ? `<button onclick="restoreStudentAccountFromStatement('${esc(stKey)}')" class="btn-success text-[11px] py-1.5 px-2.5"><i class="fa-solid fa-user-check"></i> استعادة الحساب</button>`
+                : `<button onclick="openModal('end_subscription', '${esc(stKey)}')" class="btn-danger text-[11px] py-1.5 px-2.5"><i class="fa-solid fa-user-xmark"></i> إنهاء واسترداد</button>`
+            }
+        </div>
+
+        <div class="space-y-2">
+            <h4 class="text-xs font-black text-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-calendar-days text-indigo-500"></i> سجل الحضور حسب دورات الاشتراك (${eng.cycleLimitHours} ساعات لكل شهر)</h4>
+            <div class="space-y-2 max-h-64 overflow-y-auto pr-1">${cyclesHtml}</div>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-100 px-3 py-2 text-xs font-black text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-receipt text-emerald-600"></i> سجل المدفوعات والأرصدة المضافة
+            </div>
+            <div class="max-h-48 overflow-y-auto bg-white">${paymentsHtml}</div>
+        </div>
+    </div>`;
+}
+
+function renderBulkCloseTermsPreview_() {
+    const grp = document.getElementById('m-bterm-group')?.value || 'all';
+    const listEl = document.getElementById('m-bterm-list');
+    const cntEl = document.getElementById('m-bterm-count');
+    if (!listEl) return;
+    const activeList = (window._lastAccountsData || []).filter(s => !s.isArchived && (grp === 'all' || s.groupName === grp));
+    if (cntEl) cntEl.textContent = `${activeList.length} طالب`;
+    if (activeList.length === 0) {
+        listEl.innerHTML = '<div class="p-4 text-center text-xs text-slate-400 font-bold">لا يوجد طلاب نشطون في هذا الاختيار</div>';
+        return;
+    }
+    listEl.innerHTML = activeList.map(st => {
+        const amt = Number(st.cashBalance || 0);
+        const hrs = Number(st.balanceHours || 0);
+        const badge = amt > 0.01
+            ? `<span class="text-emerald-700 font-black">له +${amt.toFixed(0)} ج (${formatHoursAr_(hrs)})</span>`
+            : (amt < -0.01
+                ? `<span class="text-rose-700 font-black">عليه ${Math.abs(amt).toFixed(0)} ج (${formatHoursAr_(Math.abs(hrs))})</span>`
+                : `<span class="text-slate-500 font-bold">خالص (0 ج)</span>`);
+        const noteText = amt > 0.01 ? 'رصيد مرحّل' : (amt < -0.01 ? 'متأخرات مرحّلة' : 'حساب خالص');
+        return `
+        <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-slate-50 cursor-pointer text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" class="bterm-st-chk w-4 h-4 rounded text-indigo-600" checked data-key="${esc(st.key)}" data-amt="${amt.toFixed(2)}" data-hrs="${hrs.toFixed(2)}" data-note="${esc(noteText)}">
+                <div class="min-w-0">
+                    <div class="font-bold text-slate-800 truncate">${esc(st.name)}</div>
+                    <div class="text-[10px] text-slate-400">${esc(st.groupName || '')}</div>
+                </div>
+            </div>
+            <div class="text-left flex-shrink-0 text-[11px]">${badge}</div>
+        </label>`;
+    }).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  📄 PDF Export — كشف حساب الطالب (مختصر لولي الأمر / تفصيلي كامل)
+// ══════════════════════════════════════════════════
+function exportStudentStatementPDF(stKey, mode, termIdx) {
+    const st = (window._lastAccountsData || []).find(a => a.key === stKey);
+    if (!st) { showToast('لم يتم العثور على بيانات الطالب', 'error'); return; }
+
+    const wallet = (config.wallets && config.wallets[stKey]) || { payments: [], adjustments: [], termClosures: [] };
+    const eng = buildStudentStatementEngine_(st, wallet, typeof termIdx === 'number' ? termIdx : null);
+    const isSummary = (mode === 'summary');
 
     const today = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
     const header = config.header || {};
-    const teacherName = (header.prefix || '') + ' ' + (header.name || '');
+    const teacherName = ((header.prefix || '') + ' ' + (header.name || '')).trim() || 'الأستاذ محمود الهليهي';
 
-    const rowsHtml = events.length === 0
-        ? '<tr><td colspan="5" style="text-align:center;padding:20px;color:#94a3b8;">لا توجد حركات مسجلة</td></tr>'
-        : events.map((e, i) => `
-            <tr style="background:${i % 2 ? '#f8fafc' : '#fff'};">
-                <td style="padding:8px;text-align:center;font-size:11px;">${i + 1}</td>
-                <td style="padding:8px;font-family:monospace;font-size:11px;direction:ltr;text-align:center;">${e.date}</td>
-                <td style="padding:8px;font-size:11px;">
-                    <span style="background:#eef2ff;color:#4338ca;padding:2px 6px;border-radius:6px;font-weight:700;font-size:10px;">${e.kind}</span>
-                    ${e.desc}
-                </td>
-                <td style="padding:8px;text-align:center;color:#16a34a;font-weight:900;font-size:12px;">${e.inVal > 0 ? '+' + e.inVal.toFixed(2) + ' ج' : '—'}</td>
-                <td style="padding:8px;text-align:center;color:#dc2626;font-weight:900;font-size:12px;">${e.outVal > 0 ? '-' + e.outVal.toFixed(2) + ' ج' : '—'}</td>
-            </tr>`).join('');
-
-    // ═══ [NEW] بناء صندوق الموقف المالي ═══
+    // 1) صندوق الموقف المالي الواضح لولي الأمر (صفر أرقام سالبة)
     let heroClass, heroLabel, heroValue, heroDesc;
-    if (hasDebt) {
+    if (eng.debtAmount > 0.01) {
         heroClass = 'debt';
-        heroLabel = '🔴 على الطالب مديونية';
-        heroValue = debtAmount.toFixed(2);
-        heroDesc  = 'مطلوب السداد — يرجى التواصل معنا لسداد الاشتراك';
-    } else if (hasCredit) {
+        heroLabel = 'المبلغ المطلوب سداده حالياً';
+        heroValue = `${eng.debtAmount.toFixed(2)} ج.م`;
+        heroDesc = `مقابل ${formatHoursAr_(Math.abs(eng.netHours))} تم حضورها ولم يُسدّد اشتراكها بعد`;
+    } else if (eng.creditAmount > 0.01) {
         heroClass = 'credit';
-        heroLabel = '🟢 للطالب رصيد متبقٍ';
-        heroValue = creditAmount.toFixed(2);
-        heroDesc  = 'يُخصم منه قيمة الحصص القادمة';
+        heroLabel = 'الرصيد المتبقي للطالب حالياً';
+        heroValue = `${eng.creditAmount.toFixed(2)} ج.م`;
+        heroDesc = `يكفي لحضور ${formatHoursAr_(eng.netHours)} قادمة بإذن الله`;
     } else {
         heroClass = 'balanced';
-        heroLabel = '✅ الحساب متوازن';
-        heroValue = '0.00';
-        heroDesc  = 'لا يوجد رصيد أو مديونية حالياً';
+        heroLabel = 'الحساب خالص ومتوازن';
+        heroValue = '0.00 ج.م';
+        heroDesc = 'لا توجد أي مبالغ مستحقة حالياً — جاهز لبدء دورة جديدة';
     }
 
-    // ═══ [NEW] بناء ملخص الحضور ═══
-    const attendanceHTML = `
-    <div class="att-summary">
-        <div class="att-box">
-            <div class="att-label">عدد الحصص المحضورة</div>
-            <div class="att-value" style="color:#0f172a;">${sessionsCount} حصة</div>
-        </div>
-        <div class="att-box">
-            <div class="att-label">إجمالي الساعات</div>
-            <div class="att-value" style="color:#0f172a;">${attendedHours.toFixed(1)} ساعة</div>
-        </div>
-        <div class="att-box">
-            <div class="att-label">${balanceHours >= 0 ? 'ساعات متبقية' : 'ساعات مديونية'}</div>
-            <div class="att-value" style="color:${balanceHours >= 0 ? '#16a34a' : '#dc2626'};" dir="ltr">${balanceHours.toFixed(1)}</div>
-        </div>
-    </div>`;
+    // 2) شريط الرصيد المرحّل (لو فيه إقفال ترم سابق)
+    let openingHtml = '';
+    if (eng.term.fromCutoff) {
+        const oc = eng.term.openingCarryAmount;
+        const oh = eng.term.openingCarryHours;
+        if (oc > 0.01) {
+            openingHtml = `<div class="carry-box credit"><strong>رصيد افتتاحي مرحّل من الترم السابق (حتى ${esc(eng.term.fromCutoff)}):</strong> +${oc.toFixed(2)} ج.م (${formatHoursAr_(oh)}) — تم احتسابه في بداية الترم الجديد.</div>`;
+        } else if (oc < -0.01) {
+            openingHtml = `<div class="carry-box debt"><strong>متأخرات مرحّلة من الترم السابق (حتى ${esc(eng.term.fromCutoff)}):</strong> ${Math.abs(oc).toFixed(2)} ج.م (${formatHoursAr_(Math.abs(oh))}) — تُخصم من أول دفعة في الترم الجديد.</div>`;
+        }
+    }
+
+    // 3) جدول المدفوعات والأرصدة المضافة (مع التوضيح التلقائي لكل مبلغ)
+    const payRowsHtml = eng.payments.length === 0
+        ? '<tr><td colspan="4" style="text-align:center;padding:14px;color:#64748b;">لا توجد مدفوعات مسجلة في هذا الترم</td></tr>'
+        : eng.payments.map((p, i) => `
+            <tr style="background:${i % 2 ? '#f8fafc' : '#fff'};">
+                <td style="padding:8px;font-family:monospace;font-size:11px;direction:ltr;text-align:center;">${esc(p.date)}</td>
+                <td style="padding:8px;font-size:11px;font-weight:700;">
+                    <span class="tag ${p.badgeType}">${esc(p.source)}</span>
+                    ${p.customNote ? `<div style="font-size:10px;color:#475569;margin-top:2px;">${esc(p.customNote)}</div>` : ''}
+                </td>
+                <td style="padding:8px;text-align:center;color:#15803d;font-weight:900;font-size:12px;">+${Number(p.amount).toFixed(2)} ج</td>
+                <td style="padding:8px;font-size:11px;color:#334155;">${esc(p.allocationText)}</td>
+            </tr>`).join('');
+
+    // 4) دورات الحصص (الشهر الأول، الثاني، ...)
+    const cyclesHtml = eng.cycles.length === 0
+        ? '<p style="text-align:center;color:#64748b;padding:16px;">لا توجد حصص مسجلة بعد</p>'
+        : eng.cycles.map((c, idx) => {
+            const isLast = (idx === eng.cycles.length - 1);
+            const collapseInSummary = isSummary && c.statusClass === 'paid' && !isLast;
+            if (collapseInSummary) {
+                return `
+                <div class="cycle-compact">
+                    <div><strong>${c.title}</strong> <span style="color:#64748b;font-size:11px;">(${esc(c.startDate)} ← ${esc(c.endDate)})</span></div>
+                    <div style="font-size:11px;color:#334155;">${c.sessions.length} حصة • ${formatHoursAr_(c.hours)} • ${c.cost.toFixed(0)} ج</div>
+                    <div class="badge-paid">مكتمل وخالص ✓</div>
+                </div>`;
+            }
+            const rows = c.sessions.map((s, si) => {
+                const stText = s.payStatus === 'paid'
+                    ? '<span style="color:#15803d;font-weight:800;">مدفوعة ✓</span>'
+                    : (s.payStatus === 'partial'
+                        ? `<span style="color:#b45309;font-weight:800;">مدفوعة جزئياً (متبقي ${s.unpaidPortion.toFixed(0)} ج)</span>`
+                        : '<span style="color:#dc2626;font-weight:800;">غير مدفوعة</span>');
+                return `
+                <tr style="background:${si % 2 ? '#f8fafc' : '#fff'};">
+                    <td style="padding:7px;text-align:center;font-size:11px;">${si + 1}</td>
+                    <td style="padding:7px;text-align:center;font-family:monospace;font-size:11px;direction:ltr;">${esc(s.date)}</td>
+                    <td style="padding:7px;text-align:center;font-size:11px;font-weight:700;">${esc(s.durationLabel)}</td>
+                    <td style="padding:7px;text-align:center;font-size:11px;">${esc(s.status)}</td>
+                    <td style="padding:7px;text-align:center;font-size:11px;font-weight:700;">${s.cost.toFixed(0)} ج</td>
+                    <td style="padding:7px;text-align:center;font-size:11px;">${stText}</td>
+                </tr>`;
+            }).join('');
+            return `
+            <div class="cycle-card ${c.statusClass}">
+                <div class="cycle-head">
+                    <div><strong>${c.title}</strong> <span style="font-size:11px;color:#475569;">(${c.sessions.length} حصة • ${formatHoursAr_(c.hours)} من ${eng.cycleLimitHours} ساعات)</span></div>
+                    <div style="font-size:11px;font-weight:900;">${c.statusBadge}</div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:32px;">#</th>
+                            <th style="width:95px;">التاريخ</th>
+                            <th style="width:95px;">مدة الحصة</th>
+                            <th style="width:75px;">الحضور</th>
+                            <th style="width:70px;">التكلفة</th>
+                            <th>حالة السداد</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>`;
+        }).join('');
 
     const html = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -10084,123 +10816,99 @@ function exportStudentStatementPDF(stKey) {
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Cairo', sans-serif; background: #fff; color: #0f172a; padding: 25px; direction: rtl; }
-    @media print {
-        @page { margin: 12mm; size: A4; }
-        body { padding: 0; }
-    }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #4f46e5; padding-bottom: 15px; margin-bottom: 20px; }
-    .header h1 { font-size: 22px; font-weight: 900; color: #1e1b4b; margin-bottom: 4px; }
-    .header p { font-size: 12px; color: #64748b; font-weight: 600; }
-    .header .logo { font-size: 14px; font-weight: 900; color: #4f46e5; text-align: left; }
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0; }
-    .info-grid .row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+    body { font-family: 'Cairo', sans-serif; background: #fff; color: #0f172a; padding: 20px; direction: rtl; font-size: 12px; }
+    @media print { @page { margin: 10mm; size: A4; } body { padding: 0; } }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #047857; padding-bottom: 12px; margin-bottom: 16px; }
+    .header h1 { font-size: 20px; font-weight: 900; color: #064e3b; }
+    .header p { font-size: 11px; color: #64748b; font-weight: 700; margin-top: 2px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; background: #f8fafc; padding: 10px 14px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 14px; }
+    .info-grid .row { display: flex; justify-content: space-between; font-size: 11px; }
     .info-grid .row span:first-child { color: #64748b; font-weight: 700; }
     .info-grid .row span:last-child { color: #0f172a; font-weight: 900; }
-    .summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-    .summary .box { padding: 14px; border-radius: 10px; text-align: center; border: 2px solid; }
-    .summary .box.green { background: #f0fdf4; border-color: #86efac; }
-    .summary .box.indigo { background: #eef2ff; border-color: #a5b4fc; }
-    .summary .box.amber { background: #fffbeb; border-color: #fcd34d; }
-    .summary .label { font-size: 10px; color: #64748b; font-weight: 700; margin-bottom: 4px; }
-    .summary .value { font-size: 18px; font-weight: 900; }
-    .summary .green .value { color: #16a34a; }
-    .summary .indigo .value { color: #4338ca; }
-    .summary .amber .value { color: #d97706; }
-    /* ═══ [NEW] صندوق الموقف المالي ═══ */
-    .financial-hero { border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 18px; border: 3px solid; }
-    .financial-hero.debt { background: linear-gradient(135deg, #fef2f2, #fee2e2); border-color: #f87171; }
-    .financial-hero.credit { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-color: #4ade80; }
-    .financial-hero.balanced { background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-color: #cbd5e1; }
-    .financial-hero .hero-label { font-size: 13px; font-weight: 900; letter-spacing: 0.3px; margin-bottom: 6px; }
-    .financial-hero .hero-value { font-size: 42px; font-weight: 900; line-height: 1; margin: 6px 0; }
-    .financial-hero .hero-desc { font-size: 11px; font-weight: 700; }
-    .financial-hero.debt .hero-label, .financial-hero.debt .hero-desc { color: #991b1b; }
-    .financial-hero.debt .hero-value { color: #dc2626; }
-    .financial-hero.credit .hero-label, .financial-hero.credit .hero-desc { color: #166534; }
-    .financial-hero.credit .hero-value { color: #16a34a; }
-    .financial-hero.balanced .hero-label, .financial-hero.balanced .hero-desc { color: #475569; }
-    .financial-hero.balanced .hero-value { color: #64748b; }
-    /* ═══ [NEW] ملخص الحضور ═══ */
-    .att-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-    .att-summary .att-box { padding: 12px; border-radius: 10px; text-align: center; border: 2px solid #e2e8f0; background: #f8fafc; }
-    .att-summary .att-label { font-size: 10px; color: #64748b; font-weight: 700; margin-bottom: 4px; }
-    .att-summary .att-value { font-size: 18px; font-weight: 900; }
-    table { width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; }
-    thead { background: #4f46e5; color: #fff; }
-    thead th { padding: 10px; font-size: 11px; font-weight: 900; }
+    .hero { border-radius: 14px; padding: 16px; text-align: center; margin-bottom: 14px; border: 2px solid; }
+    .hero.debt { background: #fef2f2; border-color: #f87171; color: #991b1b; }
+    .hero.credit { background: #f0fdf4; border-color: #4ade80; color: #166534; }
+    .hero.balanced { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+    .hero .val { font-size: 32px; font-weight: 900; margin: 4px 0; }
+    .carry-box { padding: 10px 12px; border-radius: 10px; font-size: 11px; margin-bottom: 14px; border: 1px solid; }
+    .carry-box.credit { background: #f0fdfa; border-color: #5eead4; color: #115e59; }
+    .carry-box.debt { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; text-align: center; }
+    .kpi .l { font-size: 10px; color: #64748b; font-weight: 700; }
+    .kpi .v { font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+    h3 { font-size: 13px; font-weight: 900; color: #064e3b; margin: 14px 0 8px; }
+    table { width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; }
+    thead th { background: #0f172a; color: #fff; padding: 7px 6px; font-size: 10px; font-weight: 800; }
     tbody td { border-bottom: 1px solid #e2e8f0; }
-    .footer { margin-top: 25px; padding-top: 15px; border-top: 2px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #64748b; }
-    .signature { border-top: 1px dashed #94a3b8; padding-top: 8px; width: 180px; text-align: center; font-weight: 700; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+    .tag.regular { background: #dcfce7; color: #166534; }
+    .tag.transfer { background: #f3e8ff; color: #6b21a8; }
+    .tag.carryover { background: #ccfbf1; color: #115e59; }
+    .cycle-card { border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; margin-bottom: 12px; page-break-inside: avoid; }
+    .cycle-card.paid { border-color: #86efac; }
+    .cycle-card.partial { border-color: #fcd34d; }
+    .cycle-card.unpaid { border-color: #fca5a5; }
+    .cycle-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+    .cycle-compact { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; margin-bottom: 8px; }
+    .badge-paid { background: #16a34a; color: #fff; padding: 2px 10px; border-radius: 99px; font-size: 10px; font-weight: 800; }
+    .footer { margin-top: 20px; padding-top: 10px; border-top: 1.5px solid #e2e8f0; display: flex; justify-content: space-between; font-size: 10px; color: #64748b; }
 </style>
 </head>
 <body>
     <div class="header">
         <div>
-            <h1>كشف حساب الطالب</h1>
-            <p>${esc(teacherName)} • نظام التعليم الأونلاين</p>
+            <h1>كشف حساب الطالب — ${esc(eng.term.label)}</h1>
+            <p>${esc(teacherName)} • نظام التعليم الأونلاين (${isSummary ? 'نسخة مختصرة لولي الأمر' : 'نسخة تفصيلية كاملة'})</p>
         </div>
-        <div class="logo">
-            <div>تاريخ الطباعة</div>
-            <div style="color:#0f172a;font-weight:700;">${today}</div>
+        <div style="text-align:left;font-size:11px;color:#475569;font-weight:700;">
+            <div>تاريخ الإصدار</div>
+            <div style="color:#0f172a;font-weight:900;">${today}</div>
         </div>
     </div>
 
     <div class="info-grid">
         <div class="row"><span>اسم الطالب:</span><span>${esc(st.name)}</span></div>
-        <div class="row"><span>رقم الواتساب:</span><span>${esc(st.wa || '—')}</span></div>
+        <div class="row"><span>رقم الواتساب:</span><span dir="ltr">${esc(st.wa || '—')}</span></div>
         <div class="row"><span>الباقة:</span><span>${esc(st.pkg || '—')}</span></div>
-        <div class="row"><span>المجموعة:</span><span>${esc(st.groupName || '—')}</span></div>
-        <div class="row"><span>الصف:</span><span>${esc(st.grade || '—')}</span></div>
-        <div class="row"><span>قيمة الساعة:</span><span>${(st.personalHourlyRate || 50).toFixed(2)} ج.م</span></div>
+        <div class="row"><span>المجموعة / الصف:</span><span>${esc(st.groupName || '—')} • ${esc(st.grade || '—')}</span></div>
+        <div class="row"><span>دورة الاشتراك:</span><span>${eng.cycleLimitHours} ساعات / شهر</span></div>
+        <div class="row"><span>تكلفة الساعة:</span><span>${eng.hourlyRate.toFixed(2)} ج.م</span></div>
     </div>
 
-    <!-- [NEW] صندوق الموقف المالي -->
-    <div class="financial-hero ${heroClass}">
-        <div class="hero-label">${heroLabel}</div>
-        <div class="hero-value" dir="ltr">${heroValue} <span style="font-size:18px;">ج.م</span></div>
-        <div class="hero-desc">${heroDesc}</div>
+    <div class="hero ${heroClass}">
+        <div style="font-size:12px;font-weight:900;">${heroLabel}</div>
+        <div class="val">${heroValue}</div>
+        <div style="font-size:11px;font-weight:700;">${heroDesc}</div>
     </div>
 
-    <div class="summary">
-        <div class="box green">
-            <div class="label">إجمالي المدفوع</div>
-            <div class="value">${Number(st.totalPaidAmount || 0).toFixed(2)} ج</div>
-        </div>
-        <div class="box indigo">
-            <div class="label">المستهلك (حصص محضورة)</div>
-            <div class="value">${Number(st.earnedRevenue || 0).toFixed(2)} ج</div>
-        </div>
-        <div class="box amber">
-            <div class="label">${st.debtAmount > 0 ? 'المديونية' : 'الرصيد المتبقي'}</div>
-            <div class="value">${st.debtAmount > 0 ? Number(st.debtAmount).toFixed(2) : Number(st.unearnedRevenue || 0).toFixed(2)} ج</div>
-        </div>
+    ${openingHtml}
+
+    <div class="kpi-row">
+        <div class="kpi"><div class="l">إجمالي المدفوع بالترم</div><div class="v" style="color:#15803d;">${eng.totalPaid.toFixed(2)} ج</div></div>
+        <div class="kpi"><div class="l">إجمالي قيمة الحصص</div><div class="v" style="color:#4338ca;">${eng.totalSessionsCost.toFixed(2)} ج</div></div>
+        <div class="kpi"><div class="l">إجمالي الحضور</div><div class="v">${eng.sessionsCount} حصة (${formatHoursAr_(eng.totalAttendedHours)})</div></div>
     </div>
 
-    <!-- [NEW] ملخص الحضور -->
-    ${attendanceHTML}
-
-    <h3 style="font-size:14px;font-weight:900;color:#1e293b;margin-bottom:10px;">السجل التفصيلي للحركات</h3>
+    <h3>أولاً: سجل المدفوعات والأرصدة المضافة</h3>
     <table>
         <thead>
             <tr>
-                <th style="width:40px;">#</th>
                 <th style="width:90px;">التاريخ</th>
-                <th>البيان</th>
-                <th style="width:100px;">مدفوع (+)</th>
-                <th style="width:100px;">مستهلك (-)</th>
+                <th style="width:155px;">المصدر / البيان</th>
+                <th style="width:95px;">المبلغ</th>
+                <th>كيف تم احتسابه؟</th>
             </tr>
         </thead>
-        <tbody>
-            ${rowsHtml}
-        </tbody>
+        <tbody>${payRowsHtml}</tbody>
     </table>
 
+    <h3>ثانياً: سجل الحضور مقسّماً بدورات الاشتراك (${eng.cycleLimitHours} ساعات لكل شهر)</h3>
+    ${cyclesHtml}
+
     <div class="footer">
-        <div>
-            <strong>ملاحظة:</strong> هذا الكشف صادر إلكترونياً من نظام الإدارة.
-        </div>
-        <div class="signature">توقيع المعلم</div>
+        <div>هذا الكشف صادر إلكترونياً لولي الأمر لتوضيح مواعيد الدفع والحضور بدقة.</div>
+        <div><strong>${esc(teacherName)}</strong></div>
     </div>
 
     <script>
@@ -10213,7 +10921,7 @@ function exportStudentStatementPDF(stKey) {
     if (!win) { showToast('من فضلك اسمح بالنوافذ المنبثقة', 'error'); return; }
     win.document.write(html);
     win.document.close();
-    showToast('جاري فتح نافذة الطباعة...', 'info');
+    showToast('جاري فتح كشف الحساب للطباعة...', 'info');
 }
 
 // اختصار Ctrl+P داخل نافذة كشف الحساب
@@ -16547,6 +17255,7 @@ function getDebtorStudents() {
     (window._lastAccountsData || []).forEach(st => {
         if (st.isArchived) return;
         if (!st.wa) return;
+        if (isStudentWaMutedClient_(st.key, st.wa)) return;
         const isDebtor = (st.debtAmount > 0) || (st.balanceHours < 1 && st.attendedHours > 0);
         if (!isDebtor) return;
         list.push({ ...st, _lastSent: sentLog[st.key] || 0 });
