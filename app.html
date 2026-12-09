@@ -129,7 +129,7 @@
     <!-- Intro.js (Onboarding Tour) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intro.js/minified/introjs.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intro.js/themes/introjs-modern.css">
-    <script src="https://cdn.jsdelivr.net/npm/intro.js/minified/intro.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/intro.js/minified/intro.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <style>
@@ -2149,6 +2149,11 @@
                     session = { password: pwd, name: res.name.replace(/\s*\(.*?\)\s*/g, ''), class: res.class, type: res.type, message: res.message, sections: res.sections || {} };
                     if (res.subscriptionWarning) session.subscriptionWarning = res.subscriptionWarning;
                     localStorage.setItem('student_apk_session', JSON.stringify(session));
+                    if (Array.isArray(res.schedule)) {
+                        window.studentScheduleCache = res.schedule;
+                        window._scheduleCacheTime = Date.now();
+                        try { localStorage.setItem('student_apk_schedule_' + pwd, JSON.stringify({ schedule: res.schedule, ts: window._scheduleCacheTime })); } catch(_se) {}
+                    }
                     collectAndSendStudentSession(pwd);
                     setTimeout(function() { renderSubscriptionWarningBanner_(session.subscriptionWarning); }, 350);
                     saveAccountToList(session);
@@ -2538,6 +2543,29 @@ var _appTasmiyaFetching = false;
                     `;
                 } catch(e) {}
             }
+
+            // 4. Instant Champions Cache
+            try {
+                const sec = session.sections || {};
+                const champCard = document.getElementById('dashboardChampionsCard');
+                const champLabel = document.getElementById('dashboardChampionsStats');
+                if (sec.champions !== false && champCard && champLabel) {
+                    const cachedChamp = JSON.parse(localStorage.getItem('app_champ_cache_' + session.password) || 'null');
+                    if (cachedChamp && cachedChamp.myStats) {
+                        champCard.style.display = 'flex';
+                        champLabel.textContent = `${cachedChamp.myStats.taskCount} هدف | نسبة القوة: ${cachedChamp.myStats.percentage}%`;
+                    }
+                }
+            } catch(e) {}
+
+            // 5. Instant Social Links Cache
+            try {
+                const cachedSocial = JSON.parse(localStorage.getItem('platform_social_cache_v1') || 'null');
+                if (Array.isArray(cachedSocial) && cachedSocial.length) {
+                    window.platformSocialLinks = cachedSocial;
+                    renderPlatformSocialLinks();
+                }
+            } catch(e) {}
         }
 
         function initApp() {
@@ -2547,8 +2575,24 @@ var _appTasmiyaFetching = false;
                 localStorage.setItem('student_apk_session', JSON.stringify(session));
             }
             renderInstantHomeCache();
-            checkLiveLessonStatus();
-            checkLiveTasmiyaStatus();
+            // تقييم فوري للبانرات من الكاش المحلي (0ms) بدون إرسال طلبات منفصلة قبل حزمة الإقلاع الموحدة
+            try {
+                const prevSTs = window._scheduleCacheTime;
+                if (localStorage.getItem('student_apk_schedule_' + session.password)) {
+                    window._scheduleCacheTime = Date.now();
+                    checkLiveLessonStatus(false);
+                    window._scheduleCacheTime = prevSTs;
+                }
+            } catch(_e) {}
+            try {
+                const prevTTs = window._appTasmiyaLiveTs;
+                if (localStorage.getItem('student_apk_tasmiya_live_' + session.password)) {
+                    window._appTasmiyaLiveTs = Date.now();
+                    checkLiveTasmiyaStatus(false);
+                    window._appTasmiyaLiveTs = prevTTs;
+                }
+            } catch(_e) {}
+            startAppLiveBannerLocalTicker_();
             if (session) {
                 const headerName = document.getElementById('headerName');
                 const headerClass = document.getElementById('headerClass');
@@ -2584,8 +2628,15 @@ var _appTasmiyaFetching = false;
             initSocialLinks();
         }
         function initSocialLinks() {
+            try {
+                const cached = JSON.parse(localStorage.getItem('platform_social_cache_v1') || 'null');
+                if (Array.isArray(cached) && cached.length) {
+                    window.platformSocialLinks = cached;
+                    renderPlatformSocialLinks();
+                }
+            } catch(_e) {}
+            if (session) return; // يتم تحديثها تلقائياً داخل حزمة الإقلاع الموحدة (bootstrap)
             if (typeof google === 'undefined' || !google.script) {
-                // Default fallback if not in Apps Script context (for debugging/testing)
                 window.platformSocialLinks = [
                     { label: "فيسبوك المدرس", icon: "fab fa-facebook-f", url: "https://www.facebook.com/arabicbymahmoud", active: true, showInSide: true },
                     { label: "يوتيوب", icon: "fab fa-youtube", url: "https://youtube.com/@arabicbymahmoud", active: true, showInSide: true },
@@ -2596,6 +2647,7 @@ var _appTasmiyaFetching = false;
             }
             google.script.run.withSuccessHandler(function(links) {
                 window.platformSocialLinks = links || [];
+                try { localStorage.setItem('platform_social_cache_v1', JSON.stringify(window.platformSocialLinks)); } catch(_e) {}
                 renderPlatformSocialLinks();
             }).getPlatformSocialLinks();
         }
@@ -2768,6 +2820,135 @@ var _appTasmiyaFetching = false;
             }
         }
 
+        var _appBootstrapInFlight = false;
+        var _appBootstrapLastTs = 0;
+        var _appLiveBannerTicker = null;
+
+        function startAppLiveBannerLocalTicker_() {
+            if (_appLiveBannerTicker) return;
+            _appLiveBannerTicker = setInterval(() => {
+                if (!session || document.hidden) return;
+                try {
+                    if (window.studentScheduleCache) checkLiveLessonStatus(false);
+                    if (window.appTasmiyaLiveCache) checkLiveTasmiyaStatus(false);
+                } catch(_e) {}
+            }, 15000);
+        }
+
+        function applyAppBootstrapPayload_(data, reqId) {
+            if (!session || !data || !data.ok) return;
+            const pwd = session.password;
+
+            // 1. حالة الحساب + الأقسام + تنبيه الاشتراك
+            if (data.status && typeof data.status === 'object') {
+                const r = data.status;
+                if (r.isActive === false && (r.explicitLogout === true || r.reason)) {
+                    forceLogout(r.reason || 'تم إنهاء الجلسة من الإدارة.', r.accountStatus, r.supportWhatsApp, r);
+                    return;
+                }
+                if (r.subscriptionWarning !== undefined) {
+                    session.subscriptionWarning = r.subscriptionWarning;
+                    renderSubscriptionWarningBanner_(r.subscriptionWarning);
+                }
+                let sessionChanged = false;
+                if (r.sections && JSON.stringify(session.sections || {}) !== JSON.stringify(r.sections)) {
+                    session.sections = r.sections;
+                    sessionChanged = true;
+                }
+                if (r.grade && session.grade !== r.grade) { session.grade = r.grade; sessionChanged = true; }
+                if (r.group && session.group !== r.group) { session.group = r.group; sessionChanged = true; }
+                if (r.class && session.class !== r.class) { session.class = r.class; sessionChanged = true; }
+                if (sessionChanged) {
+                    try { localStorage.setItem('student_apk_session', JSON.stringify(session)); } catch(_e) {}
+                    applyPlatformSettings();
+                }
+            }
+
+            // 2. جدول الحصص + بانر الحصة المباشرة (متزامن)
+            if (Array.isArray(data.schedule)) {
+                window.studentScheduleCache = data.schedule;
+                window._scheduleCacheTime = Date.now();
+                try { localStorage.setItem('student_apk_schedule_' + pwd, JSON.stringify({ schedule: data.schedule, ts: window._scheduleCacheTime })); } catch(_e) {}
+                checkLiveLessonStatus(false);
+            }
+
+            // 3. بانر التسميع المباشر
+            if (Array.isArray(data.tasmiyaBookings)) {
+                window.appTasmiyaLiveCache = data.tasmiyaBookings;
+                window._appTasmiyaLiveTs = Date.now();
+                try { localStorage.setItem('student_apk_tasmiya_live_' + pwd, JSON.stringify({ items: data.tasmiyaBookings, ts: window._appTasmiyaLiveTs })); } catch(_e) {}
+                checkLiveTasmiyaStatus(false);
+            }
+
+            // 4. إحصائيات الداشبورد
+            if (data.dashboard && !data.dashboard.error && (!reqId || reqId === window.activeSectionRequestId)) {
+                document.getElementById('statHW').textContent = data.dashboard.completedAssignments || 0;
+                document.getElementById('statRec').textContent = data.dashboard.completedRecitations || 0;
+                document.getElementById('statExam').textContent = data.dashboard.completedExams || 0;
+                updateDashboardProgressDOM(data.dashboard);
+                try { localStorage.setItem('app_dash_cache_' + pwd, JSON.stringify(data.dashboard)); } catch(_e) {}
+            }
+
+            // 5. دوري الأبطال
+            const sec = session.sections || {};
+            const champCard = document.getElementById('dashboardChampionsCard');
+            const champLabel = document.getElementById('dashboardChampionsStats');
+            if (sec.champions !== false && champCard && champLabel) {
+                if (data.champions && data.champions.myStats) {
+                    champCard.style.display = 'flex';
+                    champLabel.textContent = `${data.champions.myStats.taskCount} هدف | نسبة القوة: ${data.champions.myStats.percentage}%`;
+                    try { localStorage.setItem('app_champ_cache_' + pwd, JSON.stringify(data.champions)); } catch(_e) {}
+                } else if (data.champions === null) {
+                    champCard.style.display = 'none';
+                }
+            } else if (champCard) {
+                champCard.style.display = 'none';
+            }
+
+            // 6. روابط السوشيال
+            if (Array.isArray(data.socialLinks) && data.socialLinks.length) {
+                window.platformSocialLinks = data.socialLinks;
+                try { localStorage.setItem('platform_social_cache_v1', JSON.stringify(data.socialLinks)); } catch(_e) {}
+                renderPlatformSocialLinks();
+            }
+        }
+
+        function loadAppDashboardLegacyFallback_(reqId) {
+            if (!session) return;
+            api('dashboard').then(dash => {
+                if (reqId !== window.activeSectionRequestId || !dash || dash.error) return;
+                document.getElementById('statHW').textContent = dash.completedAssignments || 0;
+                document.getElementById('statRec').textContent = dash.completedRecitations || 0;
+                document.getElementById('statExam').textContent = dash.completedExams || 0;
+                updateDashboardProgressDOM(dash);
+                try { localStorage.setItem('app_dash_cache_' + session.password, JSON.stringify(dash)); } catch(e) {}
+            });
+            checkLiveLessonStatus(true);
+            checkLiveTasmiyaStatus(true);
+        }
+
+        function loadAppBootstrap_(reqId, forceRefresh) {
+            if (!session || !session.password) return;
+            startAppLiveBannerLocalTicker_();
+            const now = Date.now();
+            if (_appBootstrapInFlight) return;
+            if (!forceRefresh && _appBootstrapLastTs && (now - _appBootstrapLastTs) < 15000) return;
+
+            _appBootstrapInFlight = true;
+            api('bootstrap').then(res => {
+                _appBootstrapInFlight = false;
+                _appBootstrapLastTs = Date.now();
+                if (res && res.ok) {
+                    applyAppBootstrapPayload_(res, reqId);
+                } else {
+                    loadAppDashboardLegacyFallback_(reqId);
+                }
+            }).catch(() => {
+                _appBootstrapInFlight = false;
+                loadAppDashboardLegacyFallback_(reqId);
+            });
+        }
+
         function loadDashboard(reqId = null) {
             if (!reqId) {
                 window.activeSectionRequestId = (window.activeSectionRequestId || 0) + 1;
@@ -2778,26 +2959,14 @@ var _appTasmiyaFetching = false;
                 if (motiApp) motiApp.textContent = getRandomMotivation();
             }, 50);
 
-            // 1. طلب الداشبورد أولاً (يشتغل فوراً)
-            api('dashboard').then(dash => {
-                if (reqId !== window.activeSectionRequestId || dash.error) return;
-                document.getElementById('statHW').textContent = dash.completedAssignments || 0;
-                document.getElementById('statRec').textContent = dash.completedRecitations || 0;
-                document.getElementById('statExam').textContent = dash.completedExams || 0;
-                updateDashboardProgressDOM(dash);
-                if (session && session.password) {
-                    try { localStorage.setItem('app_dash_cache_' + session.password, JSON.stringify(dash)); } catch(e) {}
-                }
-            });
+            // 1. طلب موحد واحد يرجّع الحالة + الجدول + البانر + التسميع + الداشبورد + دوري الأبطال + السوشيال معاً
+            loadAppBootstrap_(reqId, false);
 
-            // 2. طلب جدول الحصص والتسميع المباشر
-            checkLiveLessonStatus();
-            checkLiveTasmiyaStatus();
-
-            // 3. طلب لوحة الشرف (نأخره ثانية واحدة بس عشان السيرفر ميهنجش)
+            // 2. طلب لوحة الشرف بهدوء بعد ثانية (والكاش المحلي معروض بالفعل من 0ms)
             setTimeout(() => {
+                if (!session || reqId !== window.activeSectionRequestId) return;
                 api('leaderboard').then(lead => {
-                    if (reqId !== window.activeSectionRequestId || lead.error) return;
+                    if (reqId !== window.activeSectionRequestId || !lead || lead.error) return;
                     document.getElementById('leaderboardSnippet').innerHTML = `
                         <div class="text-4xl font-black text-blue-600 mb-1">${lead.myRank}</div>
                         <div class="text-xs font-bold text-slate-500">رتبتك الحالية (بمجموع ${lead.myScore} نقطة)</div>
@@ -2808,32 +2977,6 @@ var _appTasmiyaFetching = false;
                     }
                 });
             }, 1000);
-
-            // 4. طلب دوري الأبطال (نأخره ثانيتين)
-            const sec = session ? (session.sections || {}) : {};
-            const champCard = document.getElementById('dashboardChampionsCard');
-            const champLabel = document.getElementById('dashboardChampionsStats');
-            if (sec.champions !== false && champCard && champLabel) {
-                champCard.style.display = 'flex';
-                setTimeout(() => {
-                    api('champions').then(cRes => {
-                        if (reqId !== window.activeSectionRequestId) return;
-                        try {
-                            if (cRes.myStats) {
-                                champLabel.textContent = `${cRes.myStats.taskCount} هدف | نسبة القوة: ${cRes.myStats.percentage}%`;
-                            } else {
-                                champCard.style.display = 'none';
-                            }
-                        } catch(e) {
-                            champCard.style.display = 'none';
-                        }
-                    }).catch(() => {
-                        if (champCard) champCard.style.display = 'none';
-                    });
-                }, 2000);
-            } else {
-                if (champCard) champCard.style.display = 'none';
-            }
         }
 
         // نظام الذاكرة الفورية لتطبيق الموبايل
@@ -4369,7 +4512,7 @@ var _appTasmiyaFetching = false;
         }
 
         async function pollBackgroundData() {
-            if(!session) return;
+            if(!session || document.hidden) return;
             const res = await api('notifications');
             if(res.notifications) {
                 if (!window._androidNotifsSeeded && window.AndroidBridge && typeof window.AndroidBridge.seedSeenNotifications === 'function') {
