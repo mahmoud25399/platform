@@ -38,7 +38,7 @@
   <!-- Intro.js (Onboarding Tour) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intro.js/minified/introjs.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intro.js/themes/introjs-modern.css">
-  <script src="https://cdn.jsdelivr.net/npm/intro.js/minified/intro.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/intro.js/minified/intro.min.js"></script>
 
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
@@ -2364,11 +2364,9 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
       
       applyPlatformSettings();
       
-      checkLiveLessonStatus();
-      checkLiveTasmiyaStatus();
-      loadDashboardStats();
-      loadLeaderboard();
-      checkNewNotifications(); 
+      loadStudentBootstrap_(false);
+      setTimeout(() => { if (currentUser && currentSection === 'dashboard') loadLeaderboard(); }, 900);
+      setTimeout(() => { if (currentUser) checkNewNotifications(); }, 1600);
       startStatusMonitoring(); 
       
       const champBtn = document.querySelector('.nav-link[data-section="champions"]');
@@ -2550,6 +2548,11 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
              };
              if (res.subscriptionWarning) currentUser.subscriptionWarning = res.subscriptionWarning;
              localStorage.setItem('studentSession', JSON.stringify(currentUser));
+             if (Array.isArray(res.schedule)) {
+               window.studentScheduleCache = res.schedule;
+               window._scheduleCacheTime = Date.now();
+               try { localStorage.setItem('student_schedule_cache_' + pwd, JSON.stringify({ schedule: res.schedule, ts: window._scheduleCacheTime })); } catch(_se) {}
+             }
              saveAccountToList(currentUser);
              setTimeout(function() { renderSubscriptionWarningBanner_(currentUser.subscriptionWarning); }, 350);
              collectAndSendStudentSession(pwd);
@@ -2768,7 +2771,8 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         document.getElementById('motivationalMessage').textContent = (typeof getRandomMotivation === 'function' ? getRandomMotivation() : 'بالتوفيق يا بطل!');
         
         applyPlatformSettings();
-        checkNewNotifications(); 
+        renderStudentInstantSnapshot_();
+        setTimeout(() => { if (currentUser) checkNewNotifications(); }, 1600);
         startStatusMonitoring();
       }
       
@@ -3070,38 +3074,211 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         }
     }
 
-    function loadDashboardStats() {
-      google.script.run.withSuccessHandler(res => {
-         const data = JSON.parse(res);
-         updateDashboardStatsDOM(data);
-         loadNotifications();
-      }).getDashboardData(currentUser.password);
-      checkLiveLessonStatus();
-      checkLiveTasmiyaStatus();
-      
-      // Load Champions League stats for dashboard highlight card
-      if (currentUser && currentUser.sections && currentUser.sections.champions !== false) {
-         const card = document.getElementById('dashboardChampionsCard');
-         const label = document.getElementById('dashboardChampionsStats');
-         if (card && label) {
-             card.style.display = 'block';
-             google.script.run.withSuccessHandler(res => {
-                 try {
-                     const data = JSON.parse(res);
-                     if (data.myStats) {
-                         label.textContent = `${data.myStats.taskCount} هدف | قوة: ${data.myStats.percentage}%`;
-                     } else {
-                         card.style.display = 'none';
-                     }
-                 } catch(e) {
-                     card.style.display = 'none';
-                 }
-             }).getChampionsLeagueData(currentUser.password);
-         }
-      } else {
-         const card = document.getElementById('dashboardChampionsCard');
-         if (card) card.style.display = 'none';
+    var _studentBootstrapInFlight = false;
+    var _studentBootstrapLastTs = 0;
+    var _liveBannerLocalTicker = null;
+
+    function startLiveBannerLocalTicker_() {
+      if (_liveBannerLocalTicker) return;
+      _liveBannerLocalTicker = setInterval(() => {
+        if (!currentUser || document.hidden) return;
+        try {
+          if (window.studentScheduleCache) checkLiveLessonStatus(false);
+          if (window.studentTasmiyaLiveCache) checkLiveTasmiyaStatus(false);
+        } catch (_e) {}
+      }, 15000);
+    }
+
+    function renderStudentInstantSnapshot_() {
+      if (!currentUser || !currentUser.password) return;
+      const pwd = currentUser.password;
+      // 1. بانر الحصة + الجدول (0ms من الكاش المحلي بدون طلب سيرفر)
+      try {
+        if (!window.studentScheduleCache) {
+          const savedSched = JSON.parse(localStorage.getItem('student_schedule_cache_' + pwd) || 'null');
+          if (savedSched && Array.isArray(savedSched.schedule)) {
+            window.studentScheduleCache = savedSched.schedule;
+            window._scheduleCacheTime = savedSched.ts || 0;
+          }
+        }
+        if (window.studentScheduleCache) {
+          const prevTs = window._scheduleCacheTime;
+          window._scheduleCacheTime = Date.now(); // منع طلب منفصل أثناء الرسم الفوري
+          checkLiveLessonStatus(false);
+          window._scheduleCacheTime = prevTs;
+        }
+      } catch (_e) {}
+
+      // 2. بانر التسميع (0ms من الكاش المحلي)
+      try {
+        if (!window.studentTasmiyaLiveCache) {
+          const savedTas = JSON.parse(localStorage.getItem('student_tasmiya_live_' + pwd) || 'null');
+          if (savedTas && Array.isArray(savedTas.items)) {
+            window.studentTasmiyaLiveCache = savedTas.items;
+            window._tasmiyaLiveTs = savedTas.ts || 0;
+          }
+        }
+        if (window.studentTasmiyaLiveCache) {
+          const prevTasTs = window._tasmiyaLiveTs;
+          window._tasmiyaLiveTs = Date.now();
+          checkLiveTasmiyaStatus(false);
+          window._tasmiyaLiveTs = prevTasTs;
+        }
+      } catch (_e) {}
+
+      // 3. إحصائيات الداشبورد (0ms من الكاش المحلي)
+      try {
+        const savedDash = JSON.parse(localStorage.getItem('student_dash_cache_' + pwd) || 'null');
+        if (savedDash && typeof savedDash === 'object') {
+          updateDashboardStatsDOM(savedDash);
+        }
+      } catch (_e) {}
+
+      // 4. كارت دوري الأبطال (0ms من الكاش المحلي)
+      try {
+        const card = document.getElementById('dashboardChampionsCard');
+        const label = document.getElementById('dashboardChampionsStats');
+        if (currentUser.sections && currentUser.sections.champions !== false && card && label) {
+          const savedChamp = JSON.parse(localStorage.getItem('student_champ_cache_' + pwd) || 'null');
+          if (savedChamp && savedChamp.myStats) {
+            card.style.display = 'block';
+            label.textContent = `${savedChamp.myStats.taskCount} هدف | قوة: ${savedChamp.myStats.percentage}%`;
+          }
+        } else if (card) {
+          card.style.display = 'none';
+        }
+      } catch (_e) {}
+
+      // 5. روابط السوشيال (0ms من الكاش المحلي)
+      try {
+        if (!window.platformSocialLinks || !window.platformSocialLinks.length) {
+          const savedSocial = JSON.parse(localStorage.getItem('platform_social_cache_v1') || 'null');
+          if (Array.isArray(savedSocial) && savedSocial.length) {
+            window.platformSocialLinks = savedSocial;
+            renderPlatformSocialLinks();
+          }
+        }
+      } catch (_e) {}
+    }
+
+    function applyBootstrapPayload_(data) {
+      if (!currentUser || !data || !data.ok) return;
+      const pwd = currentUser.password;
+
+      // 1. حالة الحساب + الأقسام + تنبيه الاشتراك
+      if (data.status && typeof data.status === 'object') {
+        const st = data.status;
+        if (st.isActive === false && (st.explicitLogout === true || st.reason)) {
+          forceLogout(st.reason || 'تم إنهاء الجلسة من الإدارة.', st.accountStatus, st.supportWhatsApp, st);
+          return;
+        }
+        if (st.subscriptionWarning !== undefined) {
+          currentUser.subscriptionWarning = st.subscriptionWarning;
+          renderSubscriptionWarningBanner_(st.subscriptionWarning);
+        }
+        let sessionChanged = false;
+        if (st.sections && JSON.stringify(currentUser.sections || {}) !== JSON.stringify(st.sections)) {
+          currentUser.sections = st.sections;
+          sessionChanged = true;
+        }
+        if (st.grade && currentUser.grade !== st.grade) { currentUser.grade = st.grade; sessionChanged = true; }
+        if (st.group && currentUser.group !== st.group) { currentUser.group = st.group; sessionChanged = true; }
+        if (st.class && currentUser.class !== st.class) { currentUser.class = st.class; sessionChanged = true; }
+        if (sessionChanged) {
+          try { localStorage.setItem('studentSession', JSON.stringify(currentUser)); } catch (_e) {}
+          applyPlatformSettings();
+        }
       }
+
+      // 2. جدول الحصص وبانر الحصة المباشرة (تحديث فوري متزامن)
+      if (Array.isArray(data.schedule)) {
+        window.studentScheduleCache = data.schedule;
+        window._scheduleCacheTime = Date.now();
+        try { localStorage.setItem('student_schedule_cache_' + pwd, JSON.stringify({ schedule: data.schedule, ts: window._scheduleCacheTime })); } catch (_e) {}
+        checkLiveLessonStatus(false);
+      }
+
+      // 3. بانر التسميع المباشر
+      if (Array.isArray(data.tasmiyaBookings)) {
+        window.studentTasmiyaLiveCache = data.tasmiyaBookings;
+        window._tasmiyaLiveTs = Date.now();
+        try { localStorage.setItem('student_tasmiya_live_' + pwd, JSON.stringify({ items: data.tasmiyaBookings, ts: window._tasmiyaLiveTs })); } catch (_e) {}
+        checkLiveTasmiyaStatus(false);
+      }
+
+      // 4. إحصائيات الداشبورد
+      if (data.dashboard && !data.dashboard.error) {
+        updateDashboardStatsDOM(data.dashboard);
+        try { localStorage.setItem('student_dash_cache_' + pwd, JSON.stringify(data.dashboard)); } catch (_e) {}
+      }
+
+      // 5. كارت دوري الأبطال
+      const card = document.getElementById('dashboardChampionsCard');
+      const label = document.getElementById('dashboardChampionsStats');
+      if (currentUser.sections && currentUser.sections.champions !== false && card && label) {
+        if (data.champions && data.champions.myStats) {
+          card.style.display = 'block';
+          label.textContent = `${data.champions.myStats.taskCount} هدف | قوة: ${data.champions.myStats.percentage}%`;
+          try { localStorage.setItem('student_champ_cache_' + pwd, JSON.stringify(data.champions)); } catch (_e) {}
+        } else if (data.champions === null) {
+          card.style.display = 'none';
+        }
+      } else if (card) {
+        card.style.display = 'none';
+      }
+
+      // 6. روابط السوشيال
+      if (Array.isArray(data.socialLinks) && data.socialLinks.length) {
+        window.platformSocialLinks = data.socialLinks;
+        try { localStorage.setItem('platform_social_cache_v1', JSON.stringify(data.socialLinks)); } catch (_e) {}
+        renderPlatformSocialLinks();
+      }
+    }
+
+    function loadDashboardStatsLegacyFallback_() {
+      if (!currentUser) return;
+      google.script.run.withSuccessHandler(res => {
+        try {
+          const data = JSON.parse(res);
+          updateDashboardStatsDOM(data);
+          localStorage.setItem('student_dash_cache_' + currentUser.password, JSON.stringify(data));
+        } catch (_e) {}
+      }).getDashboardData(currentUser.password);
+      checkLiveLessonStatus(true);
+      checkLiveTasmiyaStatus(true);
+    }
+
+    function loadStudentBootstrap_(forceRefresh) {
+      if (!currentUser || !currentUser.password) return;
+      renderStudentInstantSnapshot_();
+      startLiveBannerLocalTicker_();
+
+      const now = Date.now();
+      if (_studentBootstrapInFlight) return;
+      if (!forceRefresh && _studentBootstrapLastTs && (now - _studentBootstrapLastTs) < 15000) return;
+
+      _studentBootstrapInFlight = true;
+      google.script.run.withSuccessHandler(res => {
+        _studentBootstrapInFlight = false;
+        _studentBootstrapLastTs = Date.now();
+        try {
+          const data = typeof res === 'string' ? JSON.parse(res) : res;
+          if (data && data.ok) {
+            applyBootstrapPayload_(data);
+          } else {
+            loadDashboardStatsLegacyFallback_();
+          }
+        } catch (_e) {
+          loadDashboardStatsLegacyFallback_();
+        }
+      }).withFailureHandler(() => {
+        _studentBootstrapInFlight = false;
+        loadDashboardStatsLegacyFallback_();
+      }).getStudentBootstrapData(currentUser.password, typeof getDeviceId === 'function' ? getDeviceId() : '');
+    }
+
+    function loadDashboardStats() {
+      loadStudentBootstrap_(false);
     }
 
     async function checkNewNotifications() {
@@ -5012,31 +5189,22 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
     var _isVerifyingStatus = false;
     function startStatusMonitoring() {
         if (currentUser && currentUser.subscriptionWarning) { renderSubscriptionWarningBanner_(currentUser.subscriptionWarning); }
+        startLiveBannerLocalTicker_();
         if (statusCheckInterval) clearInterval(statusCheckInterval);
-        if (currentUser) setTimeout(() => { if (currentUser) verifyAccountStatus(true); }, 2500);
-        statusCheckInterval = setInterval(() => { if (currentUser) verifyAccountStatus(false); }, 45000);
+        statusCheckInterval = setInterval(() => {
+            if (currentUser && !document.hidden) verifyAccountStatus(false);
+        }, 90000);
 
         if (realTimeInterval) clearInterval(realTimeInterval);
         realTimeInterval = setInterval(() => {
-            if (currentUser) {
-                checkNewNotifications(); 
-                
-                if (notificationPanel.style.display !== 'block') {
-                    loadNotifications();
-                }
-
-                if (currentSection === 'dashboard') {
-                    google.script.run.withSuccessHandler(res => {
-                        try {
-                            const data = JSON.parse(res);
-                            updateDashboardStatsDOM(data);
-                        } catch(e) {}
-                    }).getDashboardData(currentUser.password);
-                    checkLiveLessonStatus();
-                    checkLiveTasmiyaStatus();
-                }
+            if (!currentUser || document.hidden) return;
+            if (currentSection === 'dashboard') {
+                loadStudentBootstrap_(true);
             }
-        }, 25000); 
+            if (notificationPanel.style.display !== 'block') {
+                setTimeout(() => { if (currentUser && !document.hidden) loadNotifications(); }, 1200);
+            }
+        }, 60000);
     }
 
     function verifyAccountStatus(isInitialLoad) {
@@ -5812,8 +5980,14 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
     }
 
     function initSocialLinks() {
+        try {
+            const cached = JSON.parse(localStorage.getItem('platform_social_cache_v1') || 'null');
+            if (Array.isArray(cached) && cached.length) {
+                window.platformSocialLinks = cached;
+                renderPlatformSocialLinks();
+            }
+        } catch (_e) {}
         if (typeof google === 'undefined' || !google.script) {
-            // Default fallback if not in Apps Script context (for debugging/testing)
             window.platformSocialLinks = [
                 { label: "فيسبوك المدرس", icon: "fab fa-facebook-f", url: "https://www.facebook.com/arabicbymahmoud", active: true, showInSide: true, showInFooter: true },
                 { label: "يوتيوب", icon: "fab fa-youtube", url: "https://youtube.com/@arabicbymahmoud", active: true, showInSide: true, showInFooter: true },
@@ -5822,8 +5996,10 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             renderPlatformSocialLinks();
             return;
         }
+        if (currentUser) return; // يتم جلب الروابط تلقائياً داخل حزمة الإقلاع الموحدة بدون طلب إضافي
         google.script.run.withSuccessHandler(function(links) {
             window.platformSocialLinks = links || [];
+            try { localStorage.setItem('platform_social_cache_v1', JSON.stringify(window.platformSocialLinks)); } catch (_e) {}
             renderPlatformSocialLinks();
         }).getPlatformSocialLinks();
     }
