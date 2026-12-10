@@ -3521,68 +3521,66 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 <!-- Customer Service Section -->
                 <div id="customerServiceSection" class="hidden">
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
-                        <h2 class="section-title" style="margin:0;"><i class="fas fa-headset" style="color:#1A563E;"></i> خدمة العملاء</h2>
+                        <h2 class="section-title" style="margin:0;"><i class="fas fa-headset" style="color:#1A563E;"></i> خدمة العملاء <span style="font-size:0.78rem; font-weight:700; color:#0f766e; background:#f0fdfa; border:1px solid #99f6e4; padding:2px 10px; border-radius:99px; margin-right:6px;">متابعة يدوية</span></h2>
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm btn-success" onclick="openCsManualTicketModal()" style="font-weight:800;"><i class="fas fa-plus"></i> تسجيل رسالة جديدة</button>
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadCustomerServiceUI(true)"><i class="fas fa-sync-alt"></i> تحديث</button>
-                            <button type="button" class="btn btn-sm btn-success" onclick="openCsManualTicketModal()"><i class="fas fa-plus"></i> تذكرة جديدة</button>
-                            <button type="button" id="csToggleAlertsBtn" class="btn btn-sm btn-outline-secondary hidden" onclick="toggleCsSlaAlertsQuick_(this)" title="تفعيل أو تعطيل رسائل تنبيه تأخير الرد عبر واتساب"><i class="fas fa-bell"></i> <span>تنبيهات التأخير: مفعّلة</span></button>
+                            <button type="button" id="csToggleAlertsBtn" class="btn btn-sm btn-outline-secondary hidden" onclick="toggleCsSlaAlertsQuick_(this)" title="تفعيل أو تعطيل تنبيهات الواتساب للموظف والمدير"><i class="fas fa-bell"></i> <span>التنبيهات: مفعّلة</span></button>
                             <button type="button" id="csSettingsBtn" class="btn btn-sm btn-secondary hidden" onclick="openCsSettingsModal()"><i class="fas fa-cog"></i> الإعدادات</button>
+                            <button type="button" id="csCleanAutoBtn" class="btn btn-sm btn-outline-danger hidden" onclick="cleanOldAutoCsTickets_(this)" title="حذف التذاكر التلقائية القديمة القادمة من الواتساب"><i class="fas fa-broom"></i> تنظيف القديم</button>
                         </div>
                     </div>
 
-                    <!-- KPI Cards -->
+                    <!-- Clean Manual KPI Cards -->
                     <div class="cs-kpi-grid">
-                        <div class="cs-kpi-card" onclick="setCsStatusFilter('جديد')">
-                            <div>
-                                <div class="cs-kpi-val" id="csStatUnanswered" style="color:#1A563E;">0</div>
-                                <div class="cs-kpi-lbl">لم يُرد عليها</div>
-                            </div>
-                            <span class="cs-kpi-ico" style="background:rgba(26,86,62,0.12); color:#1A563E;"><i class="fas fa-inbox"></i></span>
-                        </div>
                         <div class="cs-kpi-card" onclick="setCsStatusFilter('قيد المتابعة')">
                             <div>
                                 <div class="cs-kpi-val" id="csStatFollowUp" style="color:#d97706;">0</div>
-                                <div class="cs-kpi-lbl">قيد المتابعة</div>
+                                <div class="cs-kpi-lbl">مجدول للمتابعة</div>
                             </div>
                             <span class="cs-kpi-ico" style="background:rgba(217,119,6,0.12); color:#d97706;"><i class="fas fa-clock"></i></span>
                         </div>
                         <div class="cs-kpi-card" onclick="setCsStatusFilter('OVERDUE')">
                             <div>
                                 <div class="cs-kpi-val" id="csStatOverdue" style="color:#dc2626;">0</div>
-                                <div class="cs-kpi-lbl">متأخرة / مستحقة</div>
+                                <div class="cs-kpi-lbl">متأخر / مُصعَّد</div>
                             </div>
                             <span class="cs-kpi-ico" style="background:rgba(220,38,38,0.12); color:#dc2626;"><i class="fas fa-exclamation-triangle"></i></span>
                         </div>
+                        <div class="cs-kpi-card" onclick="setCsStatusFilter('تم الحل')">
+                            <div>
+                                <div class="cs-kpi-val" id="csStatResolved" style="color:#15803d;">0</div>
+                                <div class="cs-kpi-lbl">تم الحل</div>
+                            </div>
+                            <span class="cs-kpi-ico" style="background:rgba(21,128,61,0.12); color:#15803d;"><i class="fas fa-check-circle"></i></span>
+                        </div>
                         <div class="cs-kpi-card" onclick="setCsStatusFilter('ALL')">
                             <div>
-                                <div class="cs-kpi-val" id="csStatAvgResp" style="color:#0f766e;">—</div>
-                                <div class="cs-kpi-lbl">متوسط سرعة الرد</div>
+                                <div class="cs-kpi-val" id="csStatTotal" style="color:#0f766e;">0</div>
+                                <div class="cs-kpi-lbl">إجمالي التذاكر</div>
                             </div>
-                            <span class="cs-kpi-ico" style="background:rgba(15,118,110,0.12); color:#0f766e;"><i class="fas fa-bolt"></i></span>
+                            <span class="cs-kpi-ico" style="background:rgba(15,118,110,0.12); color:#0f766e;"><i class="fas fa-clipboard-list"></i></span>
                         </div>
                     </div>
 
-                    <!-- Filters -->
+                    <!-- Clean Manual Filters -->
                     <div class="cs-filter-bar">
-                        <button type="button" class="cs-pill active" data-cs-status="OPEN" onclick="setCsStatusFilter('OPEN')">المفتوحة</button>
-                        <button type="button" class="cs-pill" data-cs-status="جديد" onclick="setCsStatusFilter('جديد')">لم يُرد عليها</button>
-                        <button type="button" class="cs-pill" data-cs-status="قيد المتابعة" onclick="setCsStatusFilter('قيد المتابعة')">قيد المتابعة</button>
-                        <button type="button" class="cs-pill pill-urgent" data-cs-status="OVERDUE" onclick="setCsStatusFilter('OVERDUE')">المتأخرة</button>
-                        <button type="button" class="cs-pill" data-cs-status="بانتظار رد العميل" onclick="setCsStatusFilter('بانتظار رد العميل')">بانتظار العميل</button>
+                        <button type="button" class="cs-pill active" data-cs-status="قيد المتابعة" onclick="setCsStatusFilter('قيد المتابعة')">مجدول للمتابعة</button>
+                        <button type="button" class="cs-pill pill-urgent" data-cs-status="OVERDUE" onclick="setCsStatusFilter('OVERDUE')">متأخر / مُصعَّد</button>
                         <button type="button" class="cs-pill" data-cs-status="تم الحل" onclick="setCsStatusFilter('تم الحل')">تم الحل</button>
                         <button type="button" class="cs-pill" data-cs-status="ALL" onclick="setCsStatusFilter('ALL')">الكل</button>
 
                         <select id="csFilterCategory" class="form-control" style="max-width:210px; margin-right:auto;" onchange="loadCustomerServiceUI(true)">
-                            <option value="ALL">كل البنود</option>
+                            <option value="ALL">كل التصنيفات</option>
                         </select>
-                        <input type="text" id="csSearchInput" class="form-control" placeholder="بحث بالاسم أو الرقم أو الرسالة..." style="max-width:230px;" oninput="debounceCsSearch_()">
+                        <input type="text" id="csSearchInput" class="form-control" placeholder="بحث باسم الطالب أو التصنيف..." style="max-width:230px;" oninput="debounceCsSearch_()">
                     </div>
 
                     <!-- Master-Detail Workspace -->
                     <div class="cs-workspace">
                         <div class="cs-list-panel">
                             <div style="padding:10px 14px; border-bottom:1px solid var(--border,#e5e7eb); display:flex; align-items:center; justify-content:space-between;">
-                                <strong style="font-size:0.86rem; color:var(--primary-dark,#134230);">التذاكر</strong>
+                                <strong style="font-size:0.86rem; color:var(--primary-dark,#134230);">سجل المتابعات</strong>
                                 <span id="csListCount" style="font-size:0.76rem; color:var(--gray,#64748b); font-weight:700;">0</span>
                             </div>
                             <div id="csTicketList" class="cs-list-scroll">
@@ -3592,8 +3590,8 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
 
                         <div id="csDetailPanel" class="cs-detail-panel">
                             <div style="text-align:center; padding:64px 20px; color:var(--gray);">
-                                <i class="fas fa-comments" style="font-size:2.4rem; opacity:0.35; margin-bottom:10px; display:block;"></i>
-                                <div style="font-weight:700;">اختر محادثة من القائمة لعرض التفاصيل والرد</div>
+                                <i class="fas fa-headset" style="font-size:2.4rem; opacity:0.35; margin-bottom:10px; display:block;"></i>
+                                <div style="font-weight:700;">اختر تذكرة من القائمة لعرض التفاصيل أو اضغط "تسجيل رسالة جديدة"</div>
                             </div>
                         </div>
                     </div>
@@ -4405,19 +4403,26 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
 
     <!-- Customer Service: Manual Ticket Modal -->
     <div id="csManualTicketModal" class="modal">
-        <div class="modal-content" style="max-width:520px;">
-            <h3 style="margin-bottom:14px; color:var(--primary); display:flex; align-items:center; gap:8px;"><i class="fas fa-plus-circle"></i> تسجيل تذكرة خدمة عملاء</h3>
+        <div class="modal-content" style="max-width:560px;">
+            <h3 style="margin-bottom:14px; color:var(--primary); display:flex; align-items:center; gap:8px;"><i class="fas fa-headset"></i> تسجيل رسالة / متابعة خدمة عملاء</h3>
+            <div class="form-group" style="position:relative; margin-bottom:12px;">
+                <label style="font-weight:800; font-size:0.84rem; color:var(--primary);"><i class="fas fa-search"></i> بحث ذكي عن الطالب (يتغاضى عن الهمزات والـ ة/هـ والأخطاء الإملائية)</label>
+                <input type="text" id="csManualStudentSearch" class="form-control" placeholder="اكتب اسم الطالب أو كوده أو رقم تليفونه..." autocomplete="off" oninput="onCsFuzzyStudentSearch_(this.value)">
+                <div id="csManualStudentDropdown" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:99; background:#fff; border:1.5px solid #cbd5e1; border-radius:10px; max-height:210px; overflow-y:auto; box-shadow:0 10px 25px rgba(15,23,42,0.14); margin-top:4px;"></div>
+                <input type="hidden" id="csManualStudentCode">
+                <input type="hidden" id="csManualGradeGroup">
+            </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="form-group">
-                    <label style="font-weight:700; font-size:0.84rem;">اسم العميل / الطالب *</label>
-                    <input type="text" id="csManualName" class="form-control" required>
+                    <label style="font-weight:700; font-size:0.84rem;">اسم الطالب / العميل *</label>
+                    <input type="text" id="csManualName" class="form-control" placeholder="يتعبأ تلقائياً أو اكتبه يدوياً" required>
                 </div>
                 <div class="form-group">
                     <label style="font-weight:700; font-size:0.84rem;">رقم الواتساب</label>
                     <input type="text" id="csManualPhone" class="form-control" dir="ltr" placeholder="01xxxxxxxxx">
                 </div>
                 <div class="form-group">
-                    <label style="font-weight:700; font-size:0.84rem;">البند / التصنيف</label>
+                    <label style="font-weight:700; font-size:0.84rem;">نوع الرسالة / التصنيف</label>
                     <select id="csManualCategory" class="form-control"></select>
                 </div>
                 <div class="form-group">
@@ -4431,20 +4436,31 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             </div>
             <div class="form-group" style="margin-top:8px;">
                 <label style="font-weight:700; font-size:0.84rem;">تفاصيل الرسالة / الطلب *</label>
-                <textarea id="csManualMessage" class="form-control" rows="3"></textarea>
+                <textarea id="csManualMessage" class="form-control" rows="3" placeholder="اكتب ملخص الرسالة أو المشكلة..."></textarea>
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
-                <div class="form-group">
-                    <label style="font-weight:700; font-size:0.84rem;">موعد المتابعة (اختياري)</label>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-top:10px;">
+                <label style="font-weight:800; font-size:0.84rem; display:block; margin-bottom:8px;">حالة الرسالة:</label>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <label style="flex:1; min-width:170px; display:flex; align-items:center; gap:8px; padding:8px 10px; border:1.5px solid #86efac; background:#f0fdf4; border-radius:8px; cursor:pointer; font-weight:800; font-size:0.82rem; color:#166534;">
+                        <input type="radio" name="csManualResStatus" value="تم الحل" onchange="toggleCsManualFollowUpField_()">
+                        <span><i class="fas fa-check-circle"></i> تم الحل فوراً</span>
+                    </label>
+                    <label style="flex:1; min-width:170px; display:flex; align-items:center; gap:8px; padding:8px 10px; border:1.5px solid #fcd34d; background:#fffbeb; border-radius:8px; cursor:pointer; font-weight:800; font-size:0.82rem; color:#92400e;">
+                        <input type="radio" name="csManualResStatus" value="قيد المتابعة" checked onchange="toggleCsManualFollowUpField_()">
+                        <span><i class="fas fa-clock"></i> مجدول للمتابعة</span>
+                    </label>
+                </div>
+                <div id="csManualFollowUpWrap" style="margin-top:10px;">
+                    <label style="font-weight:700; font-size:0.82rem; color:#92400e;">موعد المتابعة * (سيصلك تنبيه واتساب في هذا الموعد)</label>
                     <input type="datetime-local" id="csManualFollowUpAt" class="form-control">
                 </div>
-                <div class="form-group">
-                    <label style="font-weight:700; font-size:0.84rem;">ملاحظات داخلية</label>
-                    <input type="text" id="csManualNotes" class="form-control">
-                </div>
+            </div>
+            <div class="form-group" style="margin-top:8px;">
+                <label style="font-weight:700; font-size:0.84rem;">ملاحظات داخلية (اختياري)</label>
+                <input type="text" id="csManualNotes" class="form-control">
             </div>
             <div style="display:flex; gap:10px; margin-top:16px;">
-                <button type="button" class="btn btn-success" style="flex:1;" onclick="submitCsManualTicket(this)"><i class="fas fa-check"></i> تسجيل التذكرة</button>
+                <button type="button" class="btn btn-success" style="flex:1;" onclick="submitCsManualTicket(this)"><i class="fas fa-check"></i> حفظ التذكرة</button>
                 <button type="button" class="btn btn-secondary" onclick="closeModal('csManualTicketModal')">إلغاء</button>
             </div>
         </div>
@@ -4459,8 +4475,11 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <label style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.86rem; cursor:pointer;">
                         <input type="checkbox" id="csCfgEnabled"> <span>تفعيل النظام</span>
                     </label>
+                    <label style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.86rem; cursor:pointer; color:#166534;">
+                        <input type="checkbox" id="csCfgManualOnly" checked> <span>الوضع اليدوي فقط (إلغاء الاستقبال التلقائي)</span>
+                    </label>
                     <label style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.86rem; cursor:pointer;">
-                        <input type="checkbox" id="csCfgAiEnabled"> <span>التصنيف التلقائي للمحادثات</span>
+                        <input type="checkbox" id="csCfgAiEnabled"> <span>التصنيف التلقائي</span>
                     </label>
                 </div>
 
@@ -5943,7 +5962,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
         function shouldReloadSection_(secId, forceRefresh) {
             if (forceRefresh) return true;
             const last = window._ehSectionLoadedAt[secId] || 0;
-            const TTL_MS = 5 * 60 * 1000; // 5 دقائق كاش للتنقل الفوري بين الأقسام
+            const TTL_MS = 15 * 60 * 1000; // 15 دقيقة كاش للتنقل الفوري بدون إعادة تحميل
             if (last && (Date.now() - last) < TTL_MS) return false;
             window._ehSectionLoadedAt[secId] = Date.now();
             return true;
@@ -5995,8 +6014,8 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 if (typeof loadAdminFilesUI === 'function') loadAdminFilesUI();
             } else if (id === 'perfControl' && _needsLoad) {
                 if (typeof loadPerfControlHub === 'function') loadPerfControlHub();
-            } else if (id === 'customerService') {
-                if (typeof loadCustomerServiceUI === 'function') loadCustomerServiceUI(true);
+            } else if (id === 'customerService' && _needsLoad) {
+                if (typeof loadCustomerServiceUI === 'function') loadCustomerServiceUI(false);
             }
 
             // Refresh & Initialize section data (Protected with Try-Catch — cached for 5 min on tab switch)
@@ -6147,15 +6166,17 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 });
             }
 
-            // تحميل البيانات حسب التبويب
-            if (tabId === 'leaderboard') {
-                var fVal = (document.getElementById('leaderboardAdminFilter') || {}).value || 'all|all';
-                var parts = fVal.split('|');
-                loadAdminLeaderboard(parts[0] === 'all' ? '' : parts[0], parts[1] === 'all' ? '' : parts[1]);
-            } else if (tabId === 'marketing') {
-                loadMarketingAnalytics();
-            } else if (tabId === 'archive') {
-                if (typeof loadGeneratedReportsArchive === 'function') loadGeneratedReportsArchive();
+            // تحميل البيانات حسب التبويب (مع كاش فوري لمنع إعادة التحميل عند التنقل)
+            if (shouldReloadSection_('report_' + tabId, false)) {
+                if (tabId === 'leaderboard') {
+                    var fVal = (document.getElementById('leaderboardAdminFilter') || {}).value || 'all|all';
+                    var parts = fVal.split('|');
+                    loadAdminLeaderboard(parts[0] === 'all' ? '' : parts[0], parts[1] === 'all' ? '' : parts[1]);
+                } else if (tabId === 'marketing') {
+                    loadMarketingAnalytics();
+                } else if (tabId === 'archive') {
+                    if (typeof loadGeneratedReportsArchive === 'function') loadGeneratedReportsArchive();
+                }
             }
         }
 
@@ -11109,6 +11130,20 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
         // 1. runGS - Communication bridge with Google Apps Script backend
         // ─── runGS ─ اتصال موحد بـ Google Apps Script Web App ──────────────
         
+        window._ehRunGsCache = window._ehRunGsCache || new Map();
+        window._ehRunGsInFlight = window._ehRunGsInFlight || new Map();
+        function _ehIsReadOnlyGS_(fn) {
+            if (!fn) return false;
+            var s = String(fn);
+            if (/^(login|auth|check|verify|ping)/i.test(s)) return false;
+            if (s === 'getEmployeesKPIDashboardGS' || s === 'getManagerDailyActivityReportGS') return false;
+            return /^(get|list|load|fetch|search)/i.test(s);
+        }
+        function _ehIsWriteGS_(fn) {
+            if (!fn) return false;
+            return /^(save|update|delete|remove|add|create|set|grade|evaluate|approve|reject|exclude|send|publish|toggle|mark|reset|submit|record|assign|cancel|restore|sync|bulk|import)/i.test(String(fn));
+        }
+
         function runGS(funcName) {
             var args = Array.prototype.slice.call(arguments, 1);
 
@@ -11121,18 +11156,53 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 return Promise.reject(new Error('GAS_API_URL غير معرّف - تحقق من إعدادات المنصة'));
             }
 
-            var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            var timer = null;
-            if (controller) {
-                var _reqTimeoutMs = (funcName === 'generateExamWithGeminiGS' || funcName === 'prepareCurriculumForGeminiGS') ? 240000 : 120000;
-                timer = setTimeout(function() { controller.abort(); }, _reqTimeoutMs);
+            var isReadOnly = _ehIsReadOnlyGS_(funcName);
+            var isWrite = _ehIsWriteGS_(funcName);
+            var cacheKey = '';
+            if (isReadOnly) {
+                try { cacheKey = funcName + '::' + JSON.stringify(args); } catch (_ckE) { cacheKey = ''; }
+                if (cacheKey && window._ehRunGsCache.has(cacheKey)) {
+                    var hit = window._ehRunGsCache.get(cacheKey);
+                    if (hit && (Date.now() - hit.ts) < 180000) {
+                        return Promise.resolve(hit.data);
+                    }
+                }
+                if (cacheKey && window._ehRunGsInFlight.has(cacheKey)) {
+                    return window._ehRunGsInFlight.get(cacheKey);
+                }
+            } else if (isWrite) {
+                // مسح كاش القراءة تلقائياً عند أي حفظ أو تعديل أو حذف لضمان حداثة البيانات
+                window._ehRunGsCache.clear();
             }
-            return fetch(url, {
-                method : 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body   : JSON.stringify({ action: funcName, params: args }),
-                signal : controller ? controller.signal : undefined
-            })
+
+            function _doFetchOnce_(attempt) {
+                var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                var timer = null;
+                if (controller) {
+                    var _reqTimeoutMs = (funcName === 'generateExamWithGeminiGS' || funcName === 'prepareCurriculumForGeminiGS') ? 240000 : 120000;
+                    timer = setTimeout(function() { controller.abort(); }, _reqTimeoutMs);
+                }
+                return fetch(url, {
+                    method : 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body   : JSON.stringify({ action: funcName, params: args }),
+                    signal : controller ? controller.signal : undefined
+                }).then(function(r) {
+                    if (timer) clearTimeout(timer);
+                    return r;
+                }).catch(function(err) {
+                    if (timer) clearTimeout(timer);
+                    if (isReadOnly && attempt < 1) {
+                        return new Promise(function(res) { setTimeout(res, 1200); }).then(function() {
+                            return _doFetchOnce_(attempt + 1);
+                        });
+                    }
+                    throw err;
+                });
+            }
+
+            var timer = null;
+            var reqPromise = _doFetchOnce_(0)
             .then(function(r) {
                 if (timer) clearTimeout(timer);
                 if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -11188,7 +11258,13 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         setTimeout(processBrowserWhatsAppQueue, 300);
                     }
                     
+                    if (isReadOnly && cacheKey) {
+                        window._ehRunGsCache.set(cacheKey, { data: ret, ts: Date.now() });
+                    }
                     return ret;
+                }
+                if (isReadOnly && cacheKey) {
+                    window._ehRunGsCache.set(cacheKey, { data: envelope, ts: Date.now() });
                 }
                 return envelope;
             })
@@ -11198,7 +11274,14 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     throw new Error('انتهت مهلة الاتصال بالسيرفر - تحقق من الإنترنت');
                 }
                 throw err;
+            })
+            .finally(function() {
+                if (cacheKey) window._ehRunGsInFlight.delete(cacheKey);
             });
+            if (isReadOnly && cacheKey) {
+                window._ehRunGsInFlight.set(cacheKey, reqPromise);
+            }
+            return reqPromise;
         }
         // ──────────────────────────────────────────────────────────────────────
 
@@ -12755,10 +12838,18 @@ function escapeHtml_(str) {
 //  زر التحديث اليدوي — يمسح الكاش ويجيب بيانات جديدة من السيرفر
 function refreshEmpPerfDashboard(btn) {
     __empPerfCache = { data: null, timestamp: 0, range: null };
+    window._lastDailySyncedKey = '';
+    if (window._ehRunGsCache) window._ehRunGsCache.clear();
+    try {
+        for (var i = localStorage.length - 1; i >= 0; i--) {
+            var k = localStorage.key(i);
+            if (k && k.indexOf('cache_emp_perf_') === 0) localStorage.removeItem(k);
+        }
+    } catch (_e) {}
     const from = document.getElementById('empPerfFromDate') ? document.getElementById('empPerfFromDate').value : '';
     const to = document.getElementById('empPerfToDate') ? document.getElementById('empPerfToDate').value : '';
     if (btn) toggleLoading(btn, true);
-    loadEmployeesPerformanceDashboard(from, to);
+    loadEmployeesPerformanceDashboard(from, to, true);
     if (typeof loadManagerDailyReportUI === 'function') loadManagerDailyReportUI();
     setTimeout(function() { if (btn) toggleLoading(btn, false); }, 700);
 }
@@ -12848,7 +12939,8 @@ function formatDateYMD_(d) {
             toEl.disabled = (preset !== 'custom');
 
             if (preset !== 'custom') {
-                loadEmployeesPerformanceDashboard(fromEl.value, toEl.value);
+                window._lastDailySyncedKey = '';
+                loadEmployeesPerformanceDashboard(fromEl.value, toEl.value, true);
                 if (typeof loadManagerDailyReportUI === 'function') loadManagerDailyReportUI();
             }
         }
@@ -12858,9 +12950,13 @@ function applyEmployeePerfDateFilter() {
     const from = document.getElementById('empPerfFromDate').value;
     const to = document.getElementById('empPerfToDate').value;
     if (!from || !to) return showNotify('error', 'يرجى تحديد تاريخ البداية والنهاية');
-    //  نمسح الكاش عشان "عرض" يبقى دايماً بيجيب بيانات جديدة
+    // مسح الكاش عشان "عرض" يجيب بيانات الفترة الجديدة فوراً للبطاقات العلوية والتقرير اليومي معاً
     __empPerfCache = { data: null, timestamp: 0, range: null };
-    loadEmployeesPerformanceDashboard(from, to);
+    window._lastDailySyncedKey = '';
+    try {
+        localStorage.removeItem('cache_emp_perf_' + adminCacheKey_(from + '_' + to));
+    } catch (_e) {}
+    loadEmployeesPerformanceDashboard(from, to, true);
     if (typeof loadManagerDailyReportUI === 'function') loadManagerDailyReportUI();
 }
 
@@ -12971,11 +13067,11 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
 
     if (cachedObj && cachedObj.data) {
         renderEmpPerfData(cachedObj.data);
-        // لو الكاش أحدث من 3 دقايق ومش تحديث يدوي، مانعيدش طلب السيرفر خالص
-        if (!forceRefresh && (now - (cachedObj.timestamp || 0) < 180000)) {
+        // لو الكاش أحدث من 5 دقايق ومش تحديث يدوي، مانعيدش طلب السيرفر خالص
+        if (!forceRefresh && (now - (cachedObj.timestamp || 0) < 300000)) {
             return;
         }
-    } else {
+    } else if (!forceRefresh || !container.innerHTML || container.innerHTML.trim().length < 50) {
         container.innerHTML = getEmpPerfSkeletonHtml();
         if (rangeLabelEl) rangeLabelEl.textContent = 'جاري تحميل التحليل...';
     }
@@ -14371,7 +14467,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                             <i class="fas fa-user-graduate"></i> عرض الطلاب <span id="gsCountStudents" class="eh-gs-vt-cnt">0</span>
                         </button>
                     </div>
-                    <input type="text" id="gsResultsQuickFilter" class="form-control" placeholder="تصفية سريعة داخل النتائج..." oninput="filterGlobalSearchResultsInView()" style="width: 210px; padding: 6px 12px; font-size: 0.84rem; height: 34px;" />
+                    <input type="text" id="gsResultsQuickFilter" class="form-control" placeholder="تصفية بالدرس أو القسم (واجب، تسميع، اختبار، مكتبة)..." oninput="filterGlobalSearchResultsInView()" style="width: 210px; padding: 6px 12px; font-size: 0.84rem; height: 34px;" />
                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="openGlobalSearch()" style="font-weight:bold;"><i class="fas fa-search"></i> بحث جديد</button>
                     <button type="button" onclick="closeModal('globalSearchResultsModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--gray);"><i class="fas fa-times"></i></button>
                 </div>
@@ -19606,92 +19702,91 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 var hasAnyTaskTime = (Number(tmCfg.wajib) > 0) || (Number(tmCfg.tasmiya) > 0) || (Number(tmCfg.ikhtibarat) > 0) || (Number(tmCfg.customerService) > 0);
                 var hasDailyShift = (Number(res.dailyShiftMins) > 0) || (Number(tmCfg.dailyWorkHours) > 0);
                 var reportEmpCode = (res.employee && res.employee.code) ? String(res.employee.code) : String(empCode || '');
+                window._pcDailyReportEmpCode = reportEmpCode;
+                window._pcDailyDaysMap = {};
+                days.forEach(function(itemD) { if (itemD && itemD.date) window._pcDailyDaysMap[itemD.date] = itemD; });
 
-                var rowsHtml = days.map(function(d) {
+                var cardsHtml = days.map(function(d) {
                     var badgeBg = d.status === 'ممتاز' ? '#dcfce7; color:#166534'
                         : (d.status === 'جيد' ? '#EAF4EF; color:#134230'
                         : (d.status === 'فترة السماح' ? '#fef3c7; color:#92400e'
                         : (d.status === 'غياب مدفوع' ? '#e0f2fe; color:#0369a1'
                         : ((d.status === 'ناقص' || d.status === 'غياب غير مدفوع') ? '#fee2e2; color:#991b1b' : '#f1f5f9; color:#64748b'))));
-                    var wDur = (d.wajibMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(d.wajibMinutes) + ')</span>') : '';
-                    var tDur = (d.tasmiyaMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(d.tasmiyaMinutes) + ')</span>') : '';
-                    var eDur = (d.examsMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(d.examsMinutes) + ')</span>') : '';
-                    var csDur = (d.csMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(d.csMinutes) + ')</span>') : '';
-                    var totDurStr = (d.totalMinutes > 0) ? formatArabicDuration_(d.totalMinutes) : '—';
+                    var scoreColor = d.dayScore === null ? '#64748b' : (d.dayScore >= 85 ? '#15803d' : (d.dayScore >= 65 ? '#b45309' : '#dc2626'));
+                    var cardBorder = d.status === 'ناقص' ? '#fecaca' : (d.override ? '#93c5fd' : 'var(--border, #e2e8f0)');
+                    var safeEmpC = escapeHtml_(reportEmpCode).replace(/'/g, "\\'");
+                    var safeDateC = escapeHtml_(d.date).replace(/'/g, "\\'");
+                    var safeAbsC = escapeHtml_(d.manualAbsence || '').replace(/'/g, "\\'");
+                    var itemsCount = Array.isArray(d.items) ? d.items.length : 0;
+                    var missedCount = Array.isArray(d.missedItems) ? d.missedItems.length : 0;
+                    var totDurStr = (d.totalMinutes > 0) ? formatArabicDuration_(d.totalMinutes) : '';
 
-                    var shiftCellHtml = '';
+                    var shiftBadge = '';
                     if (hasDailyShift) {
-                        var shiftInner = '—';
-                        if (d.manualAbsence === 'paid') {
-                            shiftInner = '<span style="color:#0369a1; font-weight:800;">' + escapeHtml_(formatArabicDuration_(d.accountedBaseMins) || '—') + '</span> <span style="font-size:0.72rem; color:#0284c7;">(غياب مدفوع)</span>';
-                        } else if (d.manualAbsence === 'unpaid') {
-                            shiftInner = '<span style="color:#dc2626; font-weight:800;">0 (غياب غير مدفوع)</span>';
-                        } else if (d.accountedBaseMins > 0 && d.overtimeMins > 0) {
-                            shiftInner = '<span style="color:#166534; font-weight:800;">' + escapeHtml_(formatArabicDuration_(d.accountedBaseMins)) + '</span>' +
-                                ' <span style="background:#fef3c7; color:#92400e; padding:1px 7px; border-radius:99px; font-size:0.72rem; font-weight:800;">+ ' + escapeHtml_(formatArabicDuration_(d.overtimeMins)) + ' إضافي</span>';
-                        } else if (d.accountedBaseMins === 0 && d.overtimeMins > 0) {
-                            shiftInner = '<span style="background:#fef3c7; color:#92400e; padding:1px 7px; border-radius:99px; font-size:0.72rem; font-weight:800;">+ ' + escapeHtml_(formatArabicDuration_(d.overtimeMins)) + ' إضافي</span>';
-                        } else if (d.accountedBaseMins > 0) {
-                            shiftInner = '<span style="color:#166534; font-weight:800;">' + escapeHtml_(formatArabicDuration_(d.accountedBaseMins)) + '</span>';
-                        }
-                        shiftCellHtml = '<td>' + shiftInner + '</td>';
+                        if (d.manualAbsence === 'paid') shiftBadge = '<span style="background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:6px; font-size:0.7rem; font-weight:700;">غياب مدفوع</span>';
+                        else if (d.manualAbsence === 'unpaid') shiftBadge = '<span style="background:#fee2e2; color:#dc2626; padding:2px 7px; border-radius:6px; font-size:0.7rem; font-weight:700;">غياب غير مدفوع</span>';
+                        else if (d.overtimeMins > 0) shiftBadge = '<span style="background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:6px; font-size:0.7rem; font-weight:700;">+ ' + escapeHtml_(formatArabicDuration_(d.overtimeMins)) + ' إضافي</span>';
                     }
 
-                    var safeEmpC = escapeHtml_(reportEmpCode).replace(/'/g, "\'");
-                    var safeDateC = escapeHtml_(d.date).replace(/'/g, "\'");
-                    var safeAbsC = escapeHtml_(d.manualAbsence || '').replace(/'/g, "\'");
                     var absBtnHtml = (!d.isHolidayOrPaused || d.manualAbsence)
-                        ? (' <button type="button" onclick="promptManualAbsenceModal(\'' + safeEmpC + '\', \'' + safeDateC + '\', \'' + safeAbsC + '\')" title="تسجيل أو تعديل غياب يدوي" style="background:transparent; border:1px solid #cbd5e1; color:#475569; border-radius:6px; padding:1px 6px; font-size:0.7rem; cursor:pointer; margin-right:4px;">' + (d.manualAbsence ? 'تعديل' : 'غياب') + '</button>')
+                        ? ('<button type="button" onclick="event.stopPropagation(); promptManualAbsenceModal(\'' + safeEmpC + '\', \'' + safeDateC + '\', \'' + safeAbsC + '\')" style="background:#f8fafc; border:1px solid #cbd5e1; color:#475569; border-radius:8px; padding:5px 8px; font-size:0.72rem; font-weight:700; cursor:pointer;">' + (d.manualAbsence ? 'غياب ✓' : 'غياب') + '</button>')
                         : '';
 
-                    return '<tr>' +
-                        '<td><strong>' + escapeHtml_(d.dayName) + '</strong> <span style="font-size:0.78rem; color:var(--gray);">' + escapeHtml_(d.date) + '</span></td>' +
-                        '<td><b>' + d.wajibDone + '</b> / ' + d.wajibReq + wDur + '</td>' +
-                        '<td><b>' + d.tasmiyaDone + '</b> / ' + d.tasmiyaReq + tDur + '</td>' +
-                        '<td><b>' + d.examsDone + '</b> / ' + d.examsReq + eDur + '</td>' +
-                        (hasCSCol ? ('<td><b>' + (d.csDone || 0) + '</b>' + csDur + '</td>') : '') +
-                        (hasAnyTaskTime ? ('<td style="font-weight:800; color:#0f766e;">' + escapeHtml_(totDurStr) + '</td>') : '') +
-                        shiftCellHtml +
-                        '<td style="font-weight:900;">' + (d.dayScore !== null ? d.dayScore + '%' : '—') + '</td>' +
-                        '<td><span style="background:' + badgeBg + '; padding:2px 10px; border-radius:99px; font-size:0.74rem; font-weight:800;">' + escapeHtml_(d.status) + '</span>' + absBtnHtml + '</td>' +
-                    '</tr>';
+                    return '<div onclick="openDailyReportItemsModal(\'' + safeDateC + '\')" style="background:var(--surface, #fff); border:1.5px solid ' + cardBorder + '; border-radius:14px; padding:13px; cursor:pointer; transition:transform 0.15s, box-shadow 0.15s; display:flex; flex-direction:column; gap:10px; box-shadow:0 2px 6px rgba(15,23,42,0.04);" onmouseover="this.style.transform=\'translateY(-2px)\'; this.style.boxShadow=\'0 6px 16px rgba(15,23,42,0.08)\';" onmouseout="this.style.transform=\'none\'; this.style.boxShadow=\'0 2px 6px rgba(15,23,42,0.04)\';">' +
+                        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+                            '<div>' +
+                                '<div style="font-weight:900; font-size:0.92rem; color:var(--dark, #0f172a);">' + escapeHtml_(d.dayName) + '</div>' +
+                                '<div style="font-size:0.75rem; color:var(--gray, #64748b); margin-top:2px;">' + escapeHtml_(d.date) + '</div>' +
+                            '</div>' +
+                            '<div style="text-align:left;">' +
+                                '<div style="font-size:1.15rem; font-weight:900; color:' + scoreColor + '; line-height:1.1;">' + (d.dayScore !== null ? d.dayScore + '%' : '—') + '</div>' +
+                                '<span style="display:inline-block; margin-top:3px; background:' + badgeBg + '; padding:2px 8px; border-radius:99px; font-size:0.68rem; font-weight:800;">' + escapeHtml_(d.status) + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; text-align:center;">' +
+                            '<div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:6px 4px;">' +
+                                '<div style="font-size:0.66rem; color:#92400e; font-weight:700;">واجب</div>' +
+                                '<div style="font-size:0.84rem; font-weight:900; color:#78350f;">' + d.wajibDone + '/' + d.wajibReq + '</div>' +
+                            '</div>' +
+                            '<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:6px 4px;">' +
+                                '<div style="font-size:0.66rem; color:#166534; font-weight:700;">تسميع</div>' +
+                                '<div style="font-size:0.84rem; font-weight:900; color:#14532d;">' + d.tasmiyaDone + '/' + d.tasmiyaReq + '</div>' +
+                            '</div>' +
+                            '<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:6px 4px;">' +
+                                '<div style="font-size:0.66rem; color:#991b1b; font-weight:700;">اختبار</div>' +
+                                '<div style="font-size:0.84rem; font-weight:900; color:#7f1d1d;">' + d.examsDone + '/' + d.examsReq + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        ((missedCount > 0 || totDurStr || shiftBadge || d.override) ? (
+                            '<div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">' +
+                                (missedCount > 0 ? '<span style="background:#fee2e2; color:#b91c1c; padding:2px 8px; border-radius:99px; font-size:0.7rem; font-weight:800;"><i class="fas fa-exclamation-circle"></i> ' + missedCount + ' ناقص</span>' : '') +
+                                (d.override ? '<span style="background:#dbeafe; color:#1d4ed8; padding:2px 8px; border-radius:99px; font-size:0.7rem; font-weight:800;"><i class="fas fa-sliders-h"></i> معدّل</span>' : '') +
+                                (totDurStr ? '<span style="background:#f0fdfa; color:#0f766e; padding:2px 8px; border-radius:99px; font-size:0.7rem; font-weight:700;"><i class="far fa-clock"></i> ' + escapeHtml_(totDurStr) + '</span>' : '') +
+                                shiftBadge +
+                            '</div>'
+                        ) : '') +
+                        '<div style="display:flex; gap:6px; margin-top:auto; padding-top:6px; border-top:1px solid #f1f5f9;">' +
+                            '<button type="button" onclick="event.stopPropagation(); openDailyReportItemsModal(\'' + safeDateC + '\')" style="flex:1; background:#f0fdf4; border:1px solid #86efac; color:#166534; border-radius:8px; padding:5px 8px; font-size:0.72rem; font-weight:800; cursor:pointer;"><i class="fas fa-list-ul"></i> التفاصيل (' + itemsCount + ')</button>' +
+                            '<button type="button" onclick="event.stopPropagation(); openDailyEvalEditModal(\'' + safeDateC + '\')" style="background:#eff6ff; border:1px solid #93c5fd; color:#1d4ed8; border-radius:8px; padding:5px 8px; font-size:0.72rem; font-weight:800; cursor:pointer;"><i class="fas fa-edit"></i> تعديل</button>' +
+                            absBtnHtml +
+                        '</div>' +
+                    '</div>';
                 }).join('');
 
-                var sumWDur = (s.wajibMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(s.wajibMinutes) + ')</span>') : '';
-                var sumTDur = (s.tasmiyaMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(s.tasmiyaMinutes) + ')</span>') : '';
-                var sumEDur = (s.examsMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(s.examsMinutes) + ')</span>') : '';
-                var sumCsDur = (s.csMinutes > 0) ? (' <span style="font-size:0.75rem; color:#0f766e; font-weight:700;">(' + formatArabicDuration_(s.csMinutes) + ')</span>') : '';
-                var sumTotDur = (s.totalMinutes > 0) ? formatArabicDuration_(s.totalMinutes) : '—';
-
-                var sumShiftCell = '';
-                if (hasDailyShift) {
-                    var baseStr = (s.accountedBaseMins > 0) ? formatArabicDuration_(s.accountedBaseMins) : '0';
-                    var otStr = (s.overtimeMins > 0) ? (' <span style="background:#fef3c7; color:#92400e; padding:1px 7px; border-radius:99px; font-size:0.73rem;">+ ' + escapeHtml_(formatArabicDuration_(s.overtimeMins)) + ' إضافي</span>') : '';
-                    sumShiftCell = '<td style="color:#166534; font-weight:900;">' + escapeHtml_(baseStr) + otStr + '</td>';
-                }
-
-                var absSummaryNote = '';
-                if ((s.paidAbsenceDays || 0) > 0 || (s.unpaidAbsenceDays || 0) > 0) {
-                    var pParts = [];
-                    if (s.paidAbsenceDays > 0) pParts.push('مدفوع: ' + s.paidAbsenceDays);
-                    if (s.unpaidAbsenceDays > 0) pParts.push('غير مدفوع: ' + s.unpaidAbsenceDays);
-                    absSummaryNote = '<span style="font-size:0.74rem; color:#475569;">غياب (' + pParts.join(' | ') + ')</span>';
-                }
-
-                var tfootHtml = '<tr style="background:#f8fafc; font-weight:800; border-top:2px solid var(--border, #e2e8f0);">' +
-                    '<td>الإجمالي خلال الفترة</td>' +
-                    '<td><b>' + (s.wajibDone || 0) + '</b> / ' + (s.wajibReq || 0) + sumWDur + '</td>' +
-                    '<td><b>' + (s.tasmiyaDone || 0) + '</b> / ' + (s.tasmiyaReq || 0) + sumTDur + '</td>' +
-                    '<td><b>' + (s.examsDone || 0) + '</b> / ' + (s.examsReq || 0) + sumEDur + '</td>' +
-                    (hasCSCol ? ('<td><b>' + (s.csDone || 0) + '</b>' + sumCsDur + '</td>') : '') +
-                    (hasAnyTaskTime ? ('<td style="color:#0f766e; font-weight:900;">' + escapeHtml_(sumTotDur) + '</td>') : '') +
-                    sumShiftCell +
-                    '<td style="font-weight:900;">' + (s.avgScore !== null ? s.avgScore + '%' : '—') + '</td>' +
-                    '<td>' + (absSummaryNote || '—') + '</td>' +
-                '</tr>';
+                var sumTotDur = (s.totalMinutes > 0) ? formatArabicDuration_(s.totalMinutes) : '';
+                var summaryStripHtml = '<div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid var(--border, #e2e8f0); border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:0.82rem;">' +
+                    '<div style="font-weight:900; color:var(--dark, #0f172a);"><i class="fas fa-chart-pie" style="color:#0f766e;"></i> ملخص الفترة (' + days.length + ' يوم):</div>' +
+                    '<div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">' +
+                        '<span>واجب: <b>' + (s.wajibDone || 0) + '/' + (s.wajibReq || 0) + '</b></span>' +
+                        '<span>تسميع: <b>' + (s.tasmiyaDone || 0) + '/' + (s.tasmiyaReq || 0) + '</b></span>' +
+                        '<span>اختبارات: <b>' + (s.examsDone || 0) + '/' + (s.examsReq || 0) + '</b></span>' +
+                        (sumTotDur ? '<span style="color:#0f766e;">الوقت: <b>' + escapeHtml_(sumTotDur) + '</b></span>' : '') +
+                        '<span>المتوسط: <b style="color:#15803d;">' + (s.avgScore !== null ? s.avgScore + '%' : '—') + '</b></span>' +
+                    '</div>' +
+                '</div>';
 
                 if (tbl) {
-                    tbl.innerHTML = '<table class="table" style="width:100%; font-size:0.84rem;"><thead><tr><th>اليوم / التاريخ</th><th>الواجب (منجز/مطلوب)</th><th>التسميع (مقيّم/مطلوب)</th><th>الاختبارات (مرفوع/مطلوب)</th>' + (hasCSCol ? '<th>خدمة العملاء</th>' : '') + (hasAnyTaskTime ? '<th>مدة العمل الفعلي</th>' : '') + (hasDailyShift ? '<th>فترة العمل (طبيعي + إضافي)</th>' : '') + '<th>التقييم</th><th>الحالة</th></tr></thead><tbody>' + rowsHtml + '</tbody><tfoot>' + tfootHtml + '</tfoot></table>';
+                    tbl.innerHTML = summaryStripHtml + '<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(235px, 1fr)); gap:12px;">' + cardsHtml + '</div>';
                 }
             }).catch(function(err) {
                 if (btn) toggleLoading(btn, false);
@@ -19703,6 +19798,212 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
         // واجهة الاختبارات الأسبوعية المجدولة للمساعد + معالج الإعداد من خطوتين
         // ====================================================================
         window._guidedExamCtx = null;
+
+        function openDailyReportItemsModal(dateStr) {
+            var d = window._pcDailyDaysMap && window._pcDailyDaysMap[dateStr];
+            var empCode = window._pcDailyReportEmpCode || '';
+            if (!d || !empCode) return;
+            var items = Array.isArray(d.items) ? d.items : [];
+            var missed = Array.isArray(d.missedItems) ? d.missedItems : [];
+            var typeLabels = {
+                wajib: { label: 'واجب مصحّح', missLabel: 'واجب لم يُصحَّح', bg: '#fef3c7', color: '#92400e', icon: 'fa-book-open' },
+                tasmiya: { label: 'تسميع مقيّم', missLabel: 'تسميع لم يُقيَّم', bg: '#dcfce7', color: '#166534', icon: 'fa-microphone-alt' },
+                ikhtibarat: { label: 'اختبار مرفوع', missLabel: 'اختبار لم يُرفع', bg: '#fee2e2', color: '#991b1b', icon: 'fa-file-alt' },
+                customerService: { label: 'خدمة عملاء', missLabel: 'خدمة عملاء', bg: '#e0f2fe', color: '#0369a1', icon: 'fa-headset' }
+            };
+
+            var missedHtml = '';
+            if (missed.length > 0) {
+                missedHtml = '<div style="margin-bottom:14px; text-align:right;">' +
+                    '<div style="font-weight:900; font-size:0.84rem; color:#b91c1c; margin-bottom:6px; display:flex; align-items:center; gap:6px;"><i class="fas fa-exclamation-triangle"></i> مهام مطلوبة ولم تُنجز في هذا اليوم (' + missed.length + ')</div>' +
+                    '<div style="display:flex; flex-direction:column; gap:8px;">' +
+                    missed.map(function(m) {
+                        var meta = typeLabels[m.taskType] || { missLabel: 'مهمة ناقصة', icon: 'fa-exclamation-circle' };
+                        var safeType = escapeHtml_(m.taskType || '').replace(/'/g, "\\'");
+                        var safeKey = escapeHtml_(m.itemKey || '').replace(/'/g, "\\'");
+                        var safeLabel = escapeHtml_((m.studentName || '') + (m.taskTitle ? ' - ' + m.taskTitle : '')).replace(/'/g, "\\'");
+                        return '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #fecaca; border-radius:10px; background:#fef2f2;">' +
+                            '<div style="flex:1; min-width:0;">' +
+                                '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
+                                    '<span style="background:#fee2e2; color:#b91c1c; padding:2px 8px; border-radius:99px; font-size:0.72rem; font-weight:800;"><i class="fas ' + meta.icon + '"></i> ' + meta.missLabel + '</span>' +
+                                    (m.time ? '<span style="font-size:0.74rem; color:#7f1d1d;">' + escapeHtml_(m.time) + '</span>' : '') +
+                                '</div>' +
+                                '<div style="font-weight:800; font-size:0.86rem; color:#0f172a;">' + escapeHtml_(m.studentName || '—') + '</div>' +
+                                (m.taskTitle ? '<div style="font-size:0.78rem; color:#475569; margin-top:2px;">' + escapeHtml_(m.taskTitle) + '</div>' : '') +
+                                (m.reason ? '<div style="font-size:0.74rem; color:#b91c1c; font-weight:700; margin-top:3px;"><i class="fas fa-info-circle"></i> ' + escapeHtml_(m.reason) + '</div>' : '') +
+                            '</div>' +
+                            '<button type="button" onclick="confirmExcludeMissedDailyItem(\'' + dateStr + '\', \'' + safeType + '\', \'' + safeKey + '\', \'' + safeLabel + '\')" style="background:#fff; color:#b91c1c; border:1px solid #fca5a5; border-radius:8px; padding:6px 10px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;" title="استبعاد من المطلوب في هذا اليوم وإنقاص العدد بـ 1"><i class="fas fa-minus-circle"></i> استثناء (-1)</button>' +
+                        '</div>';
+                    }).join('') +
+                    '</div></div>';
+            }
+
+            var doneHtml = '<div style="text-align:right;">' +
+                '<div style="font-weight:900; font-size:0.84rem; color:#15803d; margin-bottom:6px; display:flex; align-items:center; gap:6px;"><i class="fas fa-check-circle"></i> المهام المنجزة في هذا اليوم (' + items.length + ')</div>';
+            if (items.length === 0) {
+                doneHtml += '<div style="text-align:center; padding:16px; color:#64748b; font-size:0.86rem; background:#f8fafc; border-radius:10px;">لا توجد مهام مسجلة في سجل الإنجاز لهذا اليوم.</div>';
+            } else {
+                doneHtml += '<div style="display:flex; flex-direction:column; gap:8px;">' +
+                    items.map(function(it) {
+                        var meta = typeLabels[it.taskType] || { label: it.taskType || 'مهمة', bg: '#f1f5f9', color: '#334155', icon: 'fa-check' };
+                        var safeType = escapeHtml_(it.taskType || '').replace(/'/g, "\\'");
+                        var safeTitle = escapeHtml_(it.taskTitle || it.studentName || 'مهمة').replace(/'/g, "\\'");
+                        return '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; background:#fff;">' +
+                            '<div style="flex:1; min-width:0;">' +
+                                '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
+                                    '<span style="background:' + meta.bg + '; color:' + meta.color + '; padding:2px 8px; border-radius:99px; font-size:0.72rem; font-weight:800;"><i class="fas ' + meta.icon + '"></i> ' + meta.label + '</span>' +
+                                    (it.time ? '<span style="font-size:0.74rem; color:#64748b;">' + escapeHtml_(it.time) + '</span>' : '') +
+                                '</div>' +
+                                '<div style="font-weight:800; font-size:0.86rem; color:#0f172a;">' + escapeHtml_(it.studentName || '—') + '</div>' +
+                                (it.taskTitle ? '<div style="font-size:0.78rem; color:#475569; margin-top:2px;">' + escapeHtml_(it.taskTitle) + '</div>' : '') +
+                            '</div>' +
+                            '<button type="button" onclick="confirmDeleteDailyAchievementItem(' + Number(it.rowIndex || 0) + ', \'' + dateStr + '\', \'' + safeType + '\', \'' + safeTitle + '\')" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; border-radius:8px; padding:6px 10px; font-size:0.76rem; font-weight:800; cursor:pointer; white-space:nowrap;"><i class="fas fa-trash-alt"></i> حذف</button>' +
+                        '</div>';
+                    }).join('') +
+                '</div>';
+            }
+            doneHtml += '</div>';
+
+            var headerInfo = '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; background:#f8fafc; padding:10px 12px; border-radius:10px; margin-bottom:10px; font-size:0.82rem; text-align:right;">' +
+                '<span>واجب: <b>' + d.wajibDone + ' / ' + d.wajibReq + '</b></span>' +
+                '<span>تسميع: <b>' + d.tasmiyaDone + ' / ' + d.tasmiyaReq + '</b></span>' +
+                '<span>اختبارات: <b>' + d.examsDone + ' / ' + d.examsReq + '</b></span>' +
+                '<span>التقييم: <b>' + (d.dayScore !== null ? d.dayScore + '%' : '—') + '</b></span>' +
+            '</div>';
+
+            var bodyScroll = '<div style="max-height:420px; overflow-y:auto; padding-left:4px;">' + missedHtml + doneHtml + '</div>';
+            Swal.fire({
+                title: 'تفاصيل يوم ' + escapeHtml_(d.dayName) + ' (' + escapeHtml_(dateStr) + ')',
+                html: headerInfo + bodyScroll,
+                width: '650px',
+                showConfirmButton: false,
+                showCancelButton: true,
+                cancelButtonText: 'إغلاق'
+            });
+        }
+
+        function confirmExcludeMissedDailyItem(dateStr, taskType, itemKey, labelText) {
+            var empCode = window._pcDailyReportEmpCode || '';
+            if (!empCode) return;
+            Swal.fire({
+                title: 'استثناء المهمة من التقييم؟',
+                html: '<div style="text-align:right; font-size:0.88rem;">سيتم استبعاد <b>' + escapeHtml_(labelText) + '</b> من المهام المطلوبة في يوم <b>' + escapeHtml_(dateStr) + '</b>، وينزل العدد الكلي المطلوب بمقدار (1) ويعاد حساب التقييم تلقائياً.</div>',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'نعم، استثنِ (-1)',
+                cancelButtonText: 'إلغاء'
+            }).then(function(res) {
+                if (!res.isConfirmed) return;
+                Swal.fire({ title: 'جاري تطبيق الاستثناء وتحديث التقييم بالكامل...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+                runGS('excludeMissedDailyItemGS', empCode, dateStr, taskType, itemKey).then(function(r) {
+                    if (r && r.success) {
+                        Swal.fire({ icon: 'success', title: 'تم الاستثناء', text: r.message || 'تم تحديث التقييم بنجاح', timer: 1600, showConfirmButton: false });
+                        if (typeof refreshEmpPerfDashboard === 'function') refreshEmpPerfDashboard(); else loadManagerDailyReportUI();
+                    } else {
+                        Swal.fire('تعذر الاستبعاد', (r && r.message) || 'حدث خطأ', 'error');
+                    }
+                }).catch(function(err) {
+                    Swal.fire('خطأ', err.message || 'تعذر الاتصال بالسيرفر', 'error');
+                });
+            });
+        }
+
+        function confirmDeleteDailyAchievementItem(rowIndex, dateStr, taskType, labelText) {
+            var empCode = window._pcDailyReportEmpCode || '';
+            if (!empCode || !rowIndex) return;
+            Swal.fire({
+                title: 'حذف المهمة من التقرير اليومي؟',
+                html: '<div style="text-align:right; font-size:0.88rem;">' +
+                    '<p style="margin:0 0 10px;">سيتم حذف: <b>' + escapeHtml_(labelText) + '</b> من سجل إنجاز اليوم.</p>' +
+                    '<label style="display:flex; align-items:center; gap:8px; background:#fffbeb; border:1px solid #fde68a; padding:10px; border-radius:8px; cursor:pointer;">' +
+                        '<input type="checkbox" id="chkDecReqOnDel" checked style="width:18px; height:18px;">' +
+                        '<span style="font-size:0.82rem; color:#92400e; font-weight:700;">إنقاص العدد الكلي للمهام المطلوبة في هذا اليوم بمقدار (1) أيضاً (مناسب بعد معاد التقفيل)</span>' +
+                    '</label>' +
+                '</div>',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'نعم، احذف',
+                cancelButtonText: 'إلغاء'
+            }).then(function(res) {
+                if (!res.isConfirmed) return;
+                var decReq = !!(document.getElementById('chkDecReqOnDel') && document.getElementById('chkDecReqOnDel').checked);
+                Swal.fire({ title: 'جاري الحذف وإعادة الحساب...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+                runGS('deleteDailyAchievementItemGS', empCode, rowIndex, dateStr, taskType, decReq).then(function(r) {
+                    if (r && r.success) {
+                        Swal.fire({ icon: 'success', title: 'تم الحذف', text: r.message || 'تم التحديث بنجاح', timer: 1600, showConfirmButton: false });
+                        if (typeof refreshEmpPerfDashboard === 'function') refreshEmpPerfDashboard(); else loadManagerDailyReportUI();
+                    } else {
+                        Swal.fire('تعذر الحذف', (r && r.message) || 'حدث خطأ', 'error');
+                    }
+                }).catch(function(err) {
+                    Swal.fire('خطأ', err.message || 'تعذر الاتصال بالسيرفر', 'error');
+                });
+            });
+        }
+
+        function openDailyEvalEditModal(dateStr) {
+            var d = window._pcDailyDaysMap && window._pcDailyDaysMap[dateStr];
+            var empCode = window._pcDailyReportEmpCode || '';
+            if (!d || !empCode) return;
+            var ov = d.override || {};
+            var html = '<div style="text-align:right; font-size:0.84rem; display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
+                '<div><label style="font-weight:700; display:block; margin-bottom:4px;">الواجب (منجز)</label><input id="edWDone" type="number" min="0" class="swal2-input" style="width:100%; margin:0; height:38px;" value="' + d.wajibDone + '"></div>' +
+                '<div><label style="font-weight:700; display:block; margin-bottom:4px;">الواجب (مطلوب)</label><input id="edWReq" type="number" min="0" class="swal2-input" style="width:100%; margin:0; height:38px;" value="' + d.wajibReq + '"></div>' +
+                '<div><label style="font-weight:700; display:block; margin-bottom:4px;">التسميع (مقيّم)</label><input id="edTDone" type="number" min="0" class="swal2-input" style="width:100%; margin:0; height:38px;" value="' + d.tasmiyaDone + '"></div>' +
+                '<div><label style="font-weight:700; display:block; margin-bottom:4px;">التسميع (مطلوب)</label><input id="edTReq" type="number" min="0" class="swal2-input" style="width:100%; margin:0; height:38px;" value="' + d.tasmiyaReq + '"></div>' +
+                '<div><label style="font-weight:700; display:block; margin-bottom:4px;">الاختبارات (مرفوع)</label><input id="edEDone" type="number" min="0" class="swal2-input" style="width:100%; margin:0; height:38px;" value="' + d.examsDone + '"></div>' +
+                '<div><label style="font-weight:700; display:block; margin-bottom:4px;">الاختبارات (مطلوب)</label><input id="edEReq" type="number" min="0" class="swal2-input" style="width:100%; margin:0; height:38px;" value="' + d.examsReq + '"></div>' +
+                '<div style="grid-column:span 2;"><label style="font-weight:700; display:block; margin-bottom:4px;">تعديل نسبة التقييم يدوياً % (اتركه فارغاً للحساب التلقائي)</label><input id="edManualScore" type="number" min="0" max="100" class="swal2-input" style="width:100%; margin:0; height:38px;" placeholder="مثال: 95" value="' + (ov.manualScore !== undefined && ov.manualScore !== null ? ov.manualScore : '') + '"></div>' +
+                '<div style="grid-column:span 2;"><label style="font-weight:700; display:block; margin-bottom:4px;">ملاحظة إدارية (اختياري)</label><input id="edEvalNote" type="text" class="swal2-input" style="width:100%; margin:0; height:38px;" placeholder="سبب التعديل..." value="' + escapeHtml_(ov.note || '') + '"></div>' +
+            '</div>';
+
+            Swal.fire({
+                title: 'تعديل تقييم يوم ' + escapeHtml_(d.dayName) + ' (' + escapeHtml_(dateStr) + ')',
+                html: html,
+                showCancelButton: true,
+                showDenyButton: !!d.override,
+                confirmButtonText: 'حفظ التعديل',
+                denyButtonText: 'إرجاع للتلقائي',
+                cancelButtonText: 'إلغاء',
+                confirmButtonColor: '#1A563E',
+                denyButtonColor: '#64748b'
+            }).then(function(res) {
+                if (res.isDenied) {
+                    Swal.fire({ title: 'جاري الإرجاع للتلقائي...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+                    runGS('saveDailyEvaluationOverrideGS', empCode, dateStr, { reset: true }).then(function(r) {
+                        if (r && r.success) {
+                            Swal.fire({ icon: 'success', title: 'تم', text: r.message, timer: 1400, showConfirmButton: false });
+                            loadManagerDailyReportUI();
+                        } else Swal.fire('خطأ', (r && r.message) || 'تعذر التنفيذ', 'error');
+                    });
+                    return;
+                }
+                if (!res.isConfirmed) return;
+                var payload = {
+                    wajibDone: document.getElementById('edWDone').value,
+                    wajibReq: document.getElementById('edWReq').value,
+                    tasmiyaDone: document.getElementById('edTDone').value,
+                    tasmiyaReq: document.getElementById('edTReq').value,
+                    examsDone: document.getElementById('edEDone').value,
+                    examsReq: document.getElementById('edEReq').value,
+                    manualScore: document.getElementById('edManualScore').value,
+                    note: document.getElementById('edEvalNote').value
+                };
+                Swal.fire({ title: 'جاري حفظ التعديل...', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
+                runGS('saveDailyEvaluationOverrideGS', empCode, dateStr, payload).then(function(r) {
+                    if (r && r.success) {
+                        Swal.fire({ icon: 'success', title: 'تم الحفظ', text: r.message, timer: 1500, showConfirmButton: false });
+                        loadManagerDailyReportUI();
+                    } else {
+                        Swal.fire('خطأ', (r && r.message) || 'تعذر الحفظ', 'error');
+                    }
+                }).catch(function(err) {
+                    Swal.fire('خطأ', err.message || 'تعذر الاتصال بالسيرفر', 'error');
+                });
+            });
+        }
 
         function promptManualAbsenceModal(empCode, dateStr, currentType) {
             if (!empCode || !dateStr) return;
@@ -23031,7 +23332,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             tickets: [],
             config: null,
             selectedId: null,
-            statusFilter: 'OPEN',
+            statusFilter: 'قيد المتابعة',
             searchTimer: null,
             pollTimer: null
         };
@@ -23136,8 +23437,13 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 alertsBtn.classList.add('hidden');
                 alertsBtn.style.setProperty('display', 'none', 'important');
             }
+            var cleanBtn = document.getElementById('csCleanAutoBtn');
+            if (cleanBtn) {
+                cleanBtn.classList.toggle('hidden', !isAdminCs);
+                cleanBtn.style.setProperty('display', isAdminCs ? 'inline-flex' : 'none', 'important');
+            }
 
-            var sf = window._csState.statusFilter || 'OPEN';
+            var sf = window._csState.statusFilter || 'قيد المتابعة';
             var cf = (document.getElementById('csFilterCategory') || {}).value || 'ALL';
             var q = (document.getElementById('csSearchInput') || {}).value || '';
 
@@ -23183,14 +23489,14 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
         }
 
         function renderCsStats_(st) {
-            var u = document.getElementById('csStatUnanswered');
             var f = document.getElementById('csStatFollowUp');
             var o = document.getElementById('csStatOverdue');
-            var a = document.getElementById('csStatAvgResp');
-            if (u) u.textContent = String(st.unanswered || 0);
+            var r = document.getElementById('csStatResolved');
+            var tot = document.getElementById('csStatTotal');
             if (f) f.textContent = String(st.followUp || 0);
             if (o) o.textContent = String((st.overdue || 0) + (st.dueFollowUp || 0));
-            if (a) a.textContent = (st.avgResponseMinutes !== null && st.avgResponseMinutes !== undefined) ? (st.avgResponseMinutes + ' د') : '—';
+            if (r) r.textContent = String(st.closed || 0);
+            if (tot) tot.textContent = String(st.total || 0);
         }
 
         function renderCsTicketList_() {
@@ -23262,47 +23568,47 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 : ['اشتراكات وماليات', 'دعم فني ومنصة', 'استفسار طالب جديد', 'واجبات وحصص وتسميع واختبارات', 'شكاوى', 'أخرى'];
             if (cats.indexOf(t.category) === -1) cats = cats.concat([t.category]);
 
-            var displayName = t.customerName || (t.isPhone ? t.contactId : ('معرّف واتساب #' + t.contactId.slice(-5)));
+            var displayName = t.customerName || (t.isPhone ? t.contactId : 'عميل');
             var subMeta = [];
-            if (t.contactId) subMeta.push('<span dir="ltr">' + csEscape_(t.contactId) + '</span>');
             if (t.gradeGroup) subMeta.push(csEscape_(t.gradeGroup));
-            if (t.assignedName) subMeta.push('المسؤول: <b>' + csEscape_(t.assignedName) + '</b>');
+            if (t.studentCode) subMeta.push('كود: ' + csEscape_(t.studentCode));
+            if (t.isPhone && t.contactId) subMeta.push('<span dir="ltr">' + csEscape_(t.contactId) + '</span>');
+            if (t.assignedName) subMeta.push('الموظف: <b>' + csEscape_(t.assignedName) + '</b>');
 
-            var fuVal = '';
-            if (t.followUpAt) {
-                fuVal = String(t.followUpAt).replace(' ', 'T').slice(0, 16);
+            var fuVal = t.followUpAt ? String(t.followUpAt).replace(' ', 'T').slice(0, 16) : '';
+            var isAdminCs = (typeof isPlatformAdmin === 'function') && isPlatformAdmin(window.currentEmployee);
+            var waDirectBtn = (t.isPhone && t.contactId)
+                ? '<a href="https://wa.me/' + encodeURIComponent(String(t.contactId).replace(/\D/g, '')) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success" style="text-decoration:none;"><i class="fab fa-whatsapp"></i> واتساب الطالب</a>'
+                : '';
+            var quickResolveBtn = (t.status !== 'تم الحل')
+                ? '<button type="button" class="btn btn-sm btn-success" onclick="quickResolveCsTicket_(\'' + csEscape_(t.id) + '\', this)"><i class="fas fa-check-circle"></i> تم الحل</button>'
+                : '<span style="background:#dcfce7; color:#166534; padding:4px 10px; border-radius:99px; font-size:0.76rem; font-weight:800;"><i class="fas fa-check-circle"></i> محلولة</span>';
+            var delBtn = isAdminCs
+                ? '<button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteCsTicketConfirm_(\'' + csEscape_(t.id) + '\')"><i class="fas fa-trash-alt"></i> حذف</button>'
+                : '';
+
+            var alertStatusHtml = '';
+            if (t.status === 'قيد المتابعة' && t.followUpAt) {
+                var alertBits = ['<span><i class="fas fa-clock"></i> موعد المتابعة: <b dir="ltr">' + csEscape_(t.followUpAt) + '</b></span>'];
+                if (t.empAlertSent) alertBits.push('<span style="color:#0369a1;"><i class="fas fa-bell"></i> تم تنبيه الموظف</span>');
+                if (t.mgrEscalatedAt) alertBits.push('<span style="color:#dc2626; font-weight:800;"><i class="fas fa-exclamation-triangle"></i> تم التصعيد للمدير</span>');
+                alertStatusHtml = '<div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:10px 14px; background:' + (t.mgrEscalatedAt ? '#fef2f2' : '#fffbeb') + '; border-bottom:1px solid ' + (t.mgrEscalatedAt ? '#fecaca' : '#fde68a') + '; font-size:0.8rem; color:#78350f;">' + alertBits.join(' • ') + '</div>';
             }
-
-            var msgs = Array.isArray(t.messages) ? t.messages : [];
-            var threadHtml = msgs.length
-                ? msgs.map(function(m) {
-                    var isOut = m.dir === 'out';
-                    return '<div class="' + (isOut ? 'cs-msg-out' : 'cs-msg-in') + '">' +
-                        '<div>' + csEscape_(m.text || '') + '</div>' +
-                        '<div class="cs-msg-meta">' +
-                            (m.by ? ('<span>' + csEscape_(m.by) + '</span>') : '') +
-                            '<span dir="ltr">' + csEscape_(m.at || m.time || '') + '</span>' +
-                        '</div>' +
-                    '</div>';
-                }).join('')
-                : '<div style="text-align:center; padding:24px; color:#64748b; font-size:0.84rem;">' + csEscape_(t.lastMessage || 'لا توجد رسائل مسجلة') + '</div>';
 
             panel.innerHTML =
                 '<div class="cs-detail-header">' +
                     '<div>' +
-                        '<div style="font-size:1rem; font-weight:900; color:var(--primary-dark,#134230);">' + csEscape_(displayName) + '</div>' +
-                        '<div style="font-size:0.78rem; color:var(--gray,#64748b); margin-top:2px;">' + subMeta.join(' • ') + '</div>' +
+                        '<div style="font-size:1.02rem; font-weight:900; color:var(--primary-dark,#134230);">' + csEscape_(displayName) + '</div>' +
+                        '<div style="font-size:0.78rem; color:var(--gray,#64748b); margin-top:3px;">' + subMeta.join(' • ') + '</div>' +
                     '</div>' +
-                    '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-                        '<button type="button" class="btn btn-sm btn-outline-primary" onclick="openCsLinkStudentModal_(\'' + csEscape_(t.id) + '\')"><i class="fas fa-link"></i> ربط بطالب</button>' +
-                        '<button type="button" class="btn btn-sm btn-outline-success" onclick="reclassifyCsTicket_(\'' + csEscape_(t.id) + '\', this)"><i class="fas fa-sync-alt"></i> تصنيف ذكي</button>' +
-                        '<button type="button" class="btn btn-sm btn-warning" onclick="claimCsTicket_(\'' + csEscape_(t.id) + '\', this)"><i class="fas fa-hand-paper"></i> استلام</button>' +
+                    '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
+                        quickResolveBtn + waDirectBtn + delBtn +
                     '</div>' +
                 '</div>' +
-
+                alertStatusHtml +
                 '<div class="cs-controls-grid">' +
                     '<div>' +
-                        '<label style="font-size:0.74rem; font-weight:800; color:var(--gray); display:block; margin-bottom:3px;">البند</label>' +
+                        '<label style="font-size:0.74rem; font-weight:800; color:var(--gray); display:block; margin-bottom:3px;">التصنيف</label>' +
                         '<select id="csDetCategory" class="form-control">' +
                             cats.map(function(c) { return '<option value="' + csEscape_(c) + '"' + (c === t.category ? ' selected' : '') + '>' + csEscape_(c) + '</option>'; }).join('') +
                         '</select>' +
@@ -23316,7 +23622,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     '<div>' +
                         '<label style="font-size:0.74rem; font-weight:800; color:var(--gray); display:block; margin-bottom:3px;">الحالة</label>' +
                         '<select id="csDetStatus" class="form-control">' +
-                            ['جديد', 'قيد المتابعة', 'بانتظار رد العميل', 'تم الحل'].map(function(s) { return '<option value="' + s + '"' + (s === t.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+                            ['قيد المتابعة', 'تم الحل'].map(function(s) { return '<option value="' + s + '"' + (s === t.status ? ' selected' : '') + '>' + (s === 'قيد المتابعة' ? 'مجدول للمتابعة' : s) + '</option>'; }).join('') +
                         '</select>' +
                     '</div>' +
                     '<div>' +
@@ -23328,29 +23634,83 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                         '<button type="button" class="cs-quick-rem-btn" onclick="setCsQuickFollowUp_(180)">+ بعد 3 ساعات</button>' +
                         '<button type="button" class="cs-quick-rem-btn" onclick="setCsQuickFollowUpTomorrow_()">+ بكرة 10 ص</button>' +
                         '<input type="text" id="csDetNotes" class="form-control" placeholder="ملاحظة داخلية..." value="' + csEscape_(t.internalNotes || '') + '" style="flex:1; min-width:170px;">' +
-                        '<button type="button" class="btn btn-sm btn-primary" onclick="saveCsTicketUpdates_(\'' + csEscape_(t.id) + '\', this)"><i class="fas fa-save"></i> حفظ</button>' +
+                        '<button type="button" class="btn btn-sm btn-primary" onclick="saveCsTicketUpdates_(\'' + csEscape_(t.id) + '\', this)"><i class="fas fa-save"></i> حفظ التعديلات</button>' +
                     '</div>' +
                 '</div>' +
-
-                '<div id="csMessagesThread" class="cs-thread-box">' + threadHtml + '</div>' +
-
-                '<div class="cs-composer">' +
-                    '<textarea id="csReplyText" class="form-control" rows="2" placeholder="اكتب ردك للعميل (يُرسل مباشرة عبر واتساب)..."></textarea>' +
-                    '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
-                        '<div style="display:flex; align-items:center; gap:6px;">' +
-                            '<span style="font-size:0.78rem; font-weight:700; color:var(--gray);">الحالة بعد الرد:</span>' +
-                            '<select id="csReplyNextStatus" class="form-control" style="width:auto;">' +
-                                '<option value="بانتظار رد العميل">بانتظار رد العميل</option>' +
-                                '<option value="قيد المتابعة">قيد المتابعة</option>' +
-                                '<option value="تم الحل">تم الحل</option>' +
-                            '</select>' +
-                        '</div>' +
-                        '<button type="button" class="btn btn-success" onclick="sendCsReply_(\'' + csEscape_(t.id) + '\', this)"><i class="fab fa-whatsapp"></i> إرسال الرد</button>' +
+                '<div style="padding:18px; flex:1; overflow-y:auto;">' +
+                    '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px;">' +
+                        '<div style="font-size:0.78rem; font-weight:800; color:#64748b; margin-bottom:6px;"><i class="fas fa-align-right"></i> تفاصيل الرسالة / الطلب <span style="float:left;" dir="ltr">' + csEscape_(t.createdAt || '') + '</span></div>' +
+                        '<div style="font-size:0.92rem; color:#0f172a; line-height:1.7; white-space:pre-wrap;">' + csEscape_(t.lastMessage || t.summary || 'لا توجد تفاصيل') + '</div>' +
                     '</div>' +
+                    (t.internalNotes ? ('<div style="margin-top:12px; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:12px 14px; font-size:0.84rem; color:#78350f;"><b>ملاحظات المتابعة:</b> ' + csEscape_(t.internalNotes) + '</div>') : '') +
+                    (t.closedAt ? ('<div style="margin-top:10px; font-size:0.78rem; color:#15803d; font-weight:700;"><i class="fas fa-check-double"></i> تم الإغلاق بتاريخ: <span dir="ltr">' + csEscape_(t.closedAt) + '</span></div>') : '') +
                 '</div>';
+        }
 
-            var thr = document.getElementById('csMessagesThread');
-            if (thr) thr.scrollTop = thr.scrollHeight;
+        function quickResolveCsTicket_(ticketId, btn) {
+            if (btn) toggleLoading(btn, true);
+            runGS('updateCustomerServiceTicketGS', { ticketId: ticketId, status: 'تم الحل' }).then(function(res) {
+                if (btn) toggleLoading(btn, false);
+                if (res && res.success) {
+                    showNotify('success', 'تم إغلاق التذكرة وتسجيلها كإنجاز بنجاح');
+                    loadCustomerServiceUI(true);
+                } else {
+                    showNotify('error', (res && res.message) || 'تعذر التحديث');
+                }
+            }).catch(function(err) {
+                if (btn) toggleLoading(btn, false);
+                showNotify('error', err.message);
+            });
+        }
+
+        function deleteCsTicketConfirm_(ticketId) {
+            Swal.fire({
+                title: 'حذف التذكرة نهائياً؟',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'نعم، احذف',
+                cancelButtonText: 'إلغاء'
+            }).then(function(r) {
+                if (!r.isConfirmed) return;
+                runGS('deleteCustomerServiceTicketGS', ticketId).then(function(res) {
+                    if (res && res.success) {
+                        window._csState.selectedId = null;
+                        showNotify('success', res.message || 'تم الحذف');
+                        loadCustomerServiceUI(true);
+                    } else {
+                        showNotify('error', (res && res.message) || 'تعذر الحذف');
+                    }
+                });
+            });
+        }
+
+        function cleanOldAutoCsTickets_(btn) {
+            Swal.fire({
+                title: 'تنظيف التذاكر التلقائية القديمة؟',
+                text: 'سيتم حذف جميع التذاكر القديمة القادمة تلقائياً من الواتساب ("لم يُرد عليها" / "بانتظار العميل") مع الإبقاء على التذاكر اليدوية المجدولة والمحلولة.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                confirmButtonText: 'نعم، نظّف الآن',
+                cancelButtonText: 'إلغاء'
+            }).then(function(r) {
+                if (!r.isConfirmed) return;
+                if (btn) toggleLoading(btn, true);
+                runGS('archiveOldAutoCsTicketsGS').then(function(res) {
+                    if (btn) toggleLoading(btn, false);
+                    if (res && res.success) {
+                        window._csState.selectedId = null;
+                        showNotify('success', res.message || 'تم التنظيف بنجاح');
+                        loadCustomerServiceUI(true);
+                    } else {
+                        showNotify('error', (res && res.message) || 'تعذر التنظيف');
+                    }
+                }).catch(function(err) {
+                    if (btn) toggleLoading(btn, false);
+                    showNotify('error', err.message);
+                });
+            });
         }
 
         function formatDatetimeLocal_(d) {
@@ -23540,30 +23900,149 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             });
         }
 
+        // --- Arabic-Tolerant Fuzzy Search Helper for Customer Service ---
+        function normArFuzzyCS_(s) {
+            return String(s || '')
+                .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+                .replace(/[أإآٱ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/ؤ/g, 'و')
+                .replace(/ئ/g, 'ي')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+        function _csLevenshtein1_(a, b) {
+            if (a === b) return true;
+            if (Math.abs(a.length - b.length) > 1) return false;
+            var i = 0, j = 0, diffs = 0;
+            while (i < a.length && j < b.length) {
+                if (a[i] === b[j]) { i++; j++; }
+                else {
+                    diffs++;
+                    if (diffs > 1) return false;
+                    if (a.length > b.length) i++;
+                    else if (b.length > a.length) j++;
+                    else { i++; j++; }
+                }
+            }
+            return true;
+        }
+        function _csGetStudentPool_() {
+            var pool = window.allStudentsData || window.studentsData || window._allStudentsCache || [];
+            if (Array.isArray(pool) && pool.length > 0) return Promise.resolve(pool);
+            if (window._csStudentsPoolCache && window._csStudentsPoolCache.length > 0) return Promise.resolve(window._csStudentsPoolCache);
+            return runGS('getAllStudentsFullData').then(function(res) {
+                var arr = Array.isArray(res) ? res : ((res && Array.isArray(res.students)) ? res.students : []);
+                window._csStudentsPoolCache = arr;
+                return arr;
+            }).catch(function() { return []; });
+        }
+        function onCsFuzzyStudentSearch_(rawVal) {
+            var dd = document.getElementById('csManualStudentDropdown');
+            if (!dd) return;
+            var q = normArFuzzyCS_(rawVal);
+            if (!q || q.length < 2) { dd.style.display = 'none'; dd.innerHTML = ''; return; }
+            var tokens = q.split(' ').filter(Boolean);
+            _csGetStudentPool_().then(function(list) {
+                var matches = [];
+                for (var i = 0; i < list.length; i++) {
+                    var st = list[i] || {};
+                    var name = String(st.name || st['اسم الطالب'] || '').trim();
+                    var code = String(st.code || st['الكود'] || '').trim();
+                    var phone = String(st.parentPhone || st.phone || st.studentPhone || st['رقم ولي الأمر'] || '').trim();
+                    var grade = String(st.grade || st['الصف الدراسي'] || '').trim();
+                    var group = String(st.group || st['المجموعة'] || '').trim();
+                    var hay = normArFuzzyCS_(name + ' ' + code + ' ' + phone + ' ' + grade + ' ' + group);
+                    var hayWords = hay.split(' ').filter(Boolean);
+                    var allMatch = tokens.every(function(tok) {
+                        if (hay.indexOf(tok) !== -1) return true;
+                        if (tok.length >= 3) {
+                            return hayWords.some(function(w) { return _csLevenshtein1_(tok, w.slice(0, tok.length + 1)) || _csLevenshtein1_(tok, w); });
+                        }
+                        return false;
+                    });
+                    if (allMatch) {
+                        matches.push({ name: name, code: code, phone: phone, gradeGroup: [grade, group].filter(Boolean).join(' - ') });
+                        if (matches.length >= 8) break;
+                    }
+                }
+                if (matches.length === 0) {
+                    dd.innerHTML = '<div style="padding:10px 12px; font-size:0.82rem; color:#64748b; text-align:center;">لم يتم العثور على طالب مطابق — يمكنك كتابة الاسم يدوياً بالأسفل</div>';
+                } else {
+                    window._csFuzzyMatches = matches;
+                    dd.innerHTML = matches.map(function(m, idx) {
+                        return '<div onclick="selectCsFuzzyStudent_(' + idx + ')" style="padding:9px 12px; border-bottom:1px solid #f1f5f9; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px;" onmouseover="this.style.background=\'#f0fdf4\'" onmouseout="this.style.background=\'#fff\'">' +
+                            '<div><div style="font-weight:800; font-size:0.86rem; color:#0f172a;">' + escapeHtml_(m.name) + '</div>' +
+                            '<div style="font-size:0.74rem; color:#64748b;">' + escapeHtml_(m.gradeGroup || '—') + (m.code ? ' • كود: ' + escapeHtml_(m.code) : '') + '</div></div>' +
+                            (m.phone ? '<span dir="ltr" style="font-size:0.74rem; color:#166534; font-weight:700;">' + escapeHtml_(m.phone) + '</span>' : '') +
+                        '</div>';
+                    }).join('');
+                }
+                dd.style.display = 'block';
+            });
+        }
+        function selectCsFuzzyStudent_(idx) {
+            var m = window._csFuzzyMatches && window._csFuzzyMatches[idx];
+            if (!m) return;
+            document.getElementById('csManualName').value = m.name || '';
+            document.getElementById('csManualPhone').value = m.phone || '';
+            document.getElementById('csManualStudentCode').value = m.code || '';
+            document.getElementById('csManualGradeGroup').value = m.gradeGroup || '';
+            document.getElementById('csManualStudentSearch').value = m.name || '';
+            var dd = document.getElementById('csManualStudentDropdown');
+            if (dd) dd.style.display = 'none';
+        }
+        function toggleCsManualFollowUpField_() {
+            var checked = document.querySelector('input[name="csManualResStatus"]:checked');
+            var val = checked ? checked.value : 'قيد المتابعة';
+            var wrap = document.getElementById('csManualFollowUpWrap');
+            if (wrap) wrap.style.display = (val === 'قيد المتابعة') ? 'block' : 'none';
+        }
+
         // --- Manual Ticket Modal ---
         function openCsManualTicketModal() {
+            var sInp = document.getElementById('csManualStudentSearch');
+            if (sInp) sInp.value = '';
+            var dd = document.getElementById('csManualStudentDropdown');
+            if (dd) dd.style.display = 'none';
+            if (document.getElementById('csManualStudentCode')) document.getElementById('csManualStudentCode').value = '';
+            if (document.getElementById('csManualGradeGroup')) document.getElementById('csManualGradeGroup').value = '';
             document.getElementById('csManualName').value = '';
             document.getElementById('csManualPhone').value = '';
             document.getElementById('csManualMessage').value = '';
             document.getElementById('csManualFollowUpAt').value = '';
             document.getElementById('csManualNotes').value = '';
             document.getElementById('csManualPriority').value = 'عادي';
+            var rSched = document.querySelector('input[name="csManualResStatus"][value="قيد المتابعة"]');
+            if (rSched) rSched.checked = true;
+            toggleCsManualFollowUpField_();
+            _csGetStudentPool_(); // preload silently
             openModal('csManualTicketModal');
         }
 
         function submitCsManualTicket(btn) {
+            var checkedRes = document.querySelector('input[name="csManualResStatus"]:checked');
+            var resStatus = checkedRes ? checkedRes.value : 'قيد المتابعة';
             var fuRaw = (document.getElementById('csManualFollowUpAt') || {}).value || '';
             var payload = {
                 customerName: (document.getElementById('csManualName') || {}).value.trim(),
+                studentCode: (document.getElementById('csManualStudentCode') || {}).value.trim(),
+                gradeGroup: (document.getElementById('csManualGradeGroup') || {}).value.trim(),
                 phone: (document.getElementById('csManualPhone') || {}).value.trim(),
                 category: (document.getElementById('csManualCategory') || {}).value || 'أخرى',
                 priority: (document.getElementById('csManualPriority') || {}).value || 'عادي',
+                resolutionStatus: resStatus,
                 message: (document.getElementById('csManualMessage') || {}).value.trim(),
-                followUpAt: fuRaw ? fuRaw.replace('T', ' ') : '',
+                followUpAt: (resStatus === 'قيد المتابعة' && fuRaw) ? fuRaw.replace('T', ' ') : '',
                 internalNotes: (document.getElementById('csManualNotes') || {}).value.trim()
             };
             if (!payload.customerName || !payload.message) {
-                return showNotify('warning', 'يرجى إدخال اسم العميل وتفاصيل الطلب');
+                return showNotify('warning', 'يرجى إدخال اسم الطالب/العميل وتفاصيل الطلب');
+            }
+            if (resStatus === 'قيد المتابعة' && !payload.followUpAt) {
+                return showNotify('warning', 'يرجى تحديد موعد المتابعة للتذكرة المجدولة');
             }
             if (btn) toggleLoading(btn, true);
             runGS('createManualCustomerServiceTicketGS', payload).then(function(res) {
@@ -23622,7 +24101,8 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             var cfg = window._csState.config || {};
             var defCats = ['اشتراكات وماليات', 'دعم فني ومنصة', 'استفسار طالب جديد', 'واجبات وحصص وتسميع واختبارات', 'شكاوى', 'أخرى'];
             document.getElementById('csCfgEnabled').checked = cfg.enabled !== false;
-            document.getElementById('csCfgAiEnabled').checked = cfg.aiEnabled !== false;
+            document.getElementById('csCfgAiEnabled').checked = cfg.aiEnabled === true;
+            if (document.getElementById('csCfgManualOnly')) document.getElementById('csCfgManualOnly').checked = cfg.manualOnlyMode !== false;
             var slaEl = document.getElementById('csCfgSlaAlertsEnabled');
             if (slaEl) slaEl.checked = cfg.slaAlertsEnabled !== false;
             document.getElementById('csCfgSlaMins').value = cfg.replySlaMinutes || 30;
@@ -23653,9 +24133,10 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             var csSettings = {
                 enabled: !!document.getElementById('csCfgEnabled').checked,
                 slaAlertsEnabled: !!(document.getElementById('csCfgSlaAlertsEnabled') ? document.getElementById('csCfgSlaAlertsEnabled').checked : true),
+                manualOnlyMode: !!(document.getElementById('csCfgManualOnly') ? document.getElementById('csCfgManualOnly').checked : true),
                 aiEnabled: !!document.getElementById('csCfgAiEnabled').checked,
                 replySlaMinutes: Math.max(5, Number(document.getElementById('csCfgSlaMins').value) || 30),
-                escalateAfterMinutes: Math.max(10, Number(document.getElementById('csCfgEscalateMins').value) || 60),
+                escalateAfterMinutes: Math.max(5, Number(document.getElementById('csCfgEscalateMins').value) || 60),
                 whatsappAlertEmployee: !!document.getElementById('csCfgAlertEmp').checked,
                 whatsappAlertManager: !!document.getElementById('csCfgAlertMgr').checked,
                 managerPhone: (document.getElementById('csCfgMgrPhone').value || '').trim(),
@@ -24806,10 +25287,30 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             var qfEl = document.getElementById('gsResultsQuickFilter');
             var qf = qfEl ? normAr(qfEl.value) : '';
 
+            var _secKeywordsMap = {
+                wajib: 'واجب واجبات الواجب الواجبات',
+                tasmiya: 'تسميع تسميعات التسميع التسميعات حفظ',
+                ikhtibarat: 'اختبار اختبارات امتحان امتحانات الاختبار الامتحان',
+                hossas: 'حصة حصص فيديو شرح درس دروس الحصة الحصص',
+                library: 'مكتبة المكتبة ملزمة ملازم ملف ملفات كتاب كتب مذكرة',
+                student: 'طالب طلاب تلميذ الطلاب'
+            };
+            var qfTokens = qf ? qf.split(/\s+/).filter(Boolean) : [];
             var list = sourceList.filter(function(item) {
-                if (!qf) return true;
-                var hay = normAr((item.title || '') + ' ' + (item.name || '') + ' ' + (item.targetStudentName || '') + ' ' + (item.grade || '') + ' ' + (item.group || '') + ' ' + (item.date || '') + ' ' + (item.currentGrade || ''));
-                return hay.indexOf(qf) !== -1;
+                if (qfTokens.length === 0) return true;
+                var secKey = item.resultType === 'student' ? 'student' : (item.contentType || item.type || item.section || '');
+                var secTags = _secKeywordsMap[secKey] || secKey;
+                var hay = normAr(
+                    secTags + ' ' +
+                    (item.title || '') + ' ' +
+                    (item.name || '') + ' ' +
+                    (item.targetStudentName || '') + ' ' +
+                    (item.grade || '') + ' ' +
+                    (item.group || '') + ' ' +
+                    (item.date || '') + ' ' +
+                    (item.currentGrade || '')
+                );
+                return qfTokens.every(function(tok) { return hay.indexOf(tok) !== -1; });
             });
 
             window._lastGlobalSearchData = list;
