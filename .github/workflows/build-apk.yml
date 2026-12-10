@@ -1,4 +1,4 @@
-name: Build Elhelihey Android APK
+name: Build & Release Elhelihey Android APK
 
 on:
   workflow_dispatch:
@@ -7,6 +7,9 @@ on:
       - 'android-app/**'
       - 'icon.png'
       - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -53,14 +56,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Release Signing Keystore
+      - name: Restore Permanent Release Signing Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          keytool -genkey -v \
-            -keystore android-app/app/elhelihey-release.jks \
-            -alias elhelihey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass elhelihey2026 -keypass elhelihey2026 \
-            -dname "CN=Elhelihey Platform, OU=Education, O=Elhelihey, L=Cairo, S=Cairo, C=EG"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android-app/app/elhelihey-release.jks
+            echo "✅ Permanent signing keystore restored from GitHub Secrets!"
+          else
+            echo "⚠️ ANDROID_KEYSTORE_BASE64 secret not set yet - generating temporary keystore..."
+            keytool -genkeypair -v \
+              -keystore android-app/app/elhelihey-release.jks \
+              -alias elhelihey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass elhelihey2026 -keypass elhelihey2026 \
+              -dname "CN=Elhelihey Platform, OU=Education, O=Elhelihey, L=Cairo, S=Cairo, C=EG"
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -71,9 +82,33 @@ jobs:
         working-directory: android-app
         run: gradle assembleRelease --no-daemon
 
+      - name: Extract Version & Prepare Release APK
+        id: ver
+        run: |
+          VNAME=$(grep -oP 'versionName\s+"\K[^"]+' android-app/app/build.gradle | head -n1)
+          if [ -z "$VNAME" ]; then VNAME="2.0.0"; fi
+          echo "version=$VNAME" >> "$GITHUB_OUTPUT"
+          cp android-app/app/build/outputs/apk/release/app-release.apk elhelihey-latest.apk
+          cp android-app/app/build/outputs/apk/release/app-release.apk default.apk
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Elhelihey-Platform-APK
-          path: android-app/app/build/outputs/apk/release/app-release.apk
+          name: Elhelihey-Platform-APK-v${{ steps.ver.outputs.version }}
+          path: elhelihey-latest.apk
           retention-days: 90
+
+      - name: Publish Latest GitHub Release Automatically
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: "منصة الهليهي - الإصدار v${{ steps.ver.outputs.version }}"
+          body: |
+            تحديث تلقائي لتطبيق منصة الهليهي للأندرويد:
+            - نظام التحديث المباشر من داخل التطبيق (بدون حذف النسخة القديمة)
+            - دعم الإشعارات الفورية (FCM) حتى عند إغلاق التطبيق
+            - تحسينات السرعة واستقرار الاتصال
+          make_latest: true
+          files: |
+            elhelihey-latest.apk
+            default.apk
