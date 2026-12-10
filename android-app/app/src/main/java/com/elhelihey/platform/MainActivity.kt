@@ -76,6 +76,7 @@ class MainActivity : AppCompatActivity() {
 
         NotificationHelper.ensureChannels(this)
         requestNotificationPermissionIfNeeded()
+        window.decorView.postDelayed({ AppUpdateManager.checkForUpdates(this) }, 3000)
 
         rootContainer = FrameLayout(this)
         webView = WebView(this)
@@ -268,6 +269,14 @@ class MainActivity : AppCompatActivity() {
             }
             editor.apply()
             scheduleBackgroundWorker()
+            try {
+                com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+                    .addOnSuccessListener { token ->
+                        if (!token.isNullOrBlank()) {
+                            MyFirebaseMessagingService.sendTokenToServer(applicationContext, token)
+                        }
+                    }
+            } catch (_: Throwable) {}
         }
 
         @JavascriptInterface
