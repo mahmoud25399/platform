@@ -2145,16 +2145,56 @@
             
             try {
                 const res = await api('login', { password: pwd });
+                if (res && res.isSupport) {
+                    let sHtml = '<div style="text-align:right;margin-bottom:10px;font-weight:bold;">ابحث باسم الطالب أو الكود:</div>';
+                    sHtml += '<input list="appSupportStudentsList" id="appSupportStudentInput" class="swal2-input" placeholder="اكتب اسم الطالب..." style="width:85%;margin:0 auto;direction:rtl;">';
+                    sHtml += '<datalist id="appSupportStudentsList">';
+                    (res.students || []).forEach(st => { sHtml += `<option value="${st.code} - ${st.name}"></option>`; });
+                    sHtml += '</datalist>';
+                    Swal.fire({
+                        title: 'الدعم الفني (دخول الإدارة)',
+                        html: sHtml,
+                        confirmButtonText: 'دخول لحساب الطالب',
+                        showCancelButton: true,
+                        cancelButtonText: 'إلغاء',
+                        preConfirm: () => {
+                            const val = document.getElementById('appSupportStudentInput').value;
+                            if (!val) { Swal.showValidationMessage('يرجى اختيار طالب أولاً'); return false; }
+                            return val.split(' - ')[0].trim();
+                        }
+                    }).then(result => {
+                        if (result.isConfirmed && result.value) {
+                            document.getElementById('studentCode').value = result.value + "##";
+                            handleLogin();
+                        }
+                    });
+                    return;
+                }
                 if(res && res.valid) {
-                    session = { password: pwd, name: res.name.replace(/\s*\(.*?\)\s*/g, ''), class: res.class, type: res.type, message: res.message, sections: res.sections || {} };
+                    const isAdminLogin = Boolean(res.isAdminBypass || String(pwd).includes('##'));
+                    const cleanTourCode = String(pwd || '').replace(/^##+|##+$/g, '').trim();
+                    const isTourSeenNow = Boolean(res.tourSeen || isAdminLogin);
+                    session = {
+                        password: pwd,
+                        name: res.name.replace(/\s*\(.*?\)\s*/g, ''),
+                        class: res.class,
+                        type: res.type,
+                        message: res.message,
+                        sections: res.sections || {},
+                        isAdminBypass: isAdminLogin,
+                        tourSeen: isTourSeenNow
+                    };
                     if (res.subscriptionWarning) session.subscriptionWarning = res.subscriptionWarning;
+                    if (isTourSeenNow && cleanTourCode) {
+                        try { localStorage.setItem('app_tour_seen_v7_' + cleanTourCode, 'true'); } catch(_te) {}
+                    }
                     localStorage.setItem('student_apk_session', JSON.stringify(session));
                     if (Array.isArray(res.schedule)) {
                         window.studentScheduleCache = res.schedule;
                         window._scheduleCacheTime = Date.now();
                         try { localStorage.setItem('student_apk_schedule_' + pwd, JSON.stringify({ schedule: res.schedule, ts: window._scheduleCacheTime })); } catch(_se) {}
                     }
-                    collectAndSendStudentSession(pwd);
+                    if (!isAdminLogin) collectAndSendStudentSession(pwd);
                     setTimeout(function() { renderSubscriptionWarningBanner_(session.subscriptionWarning); }, 350);
                     saveAccountToList(session);
                     syncAndroidBridgeSession();
@@ -2837,6 +2877,14 @@ var _appTasmiyaFetching = false;
 
         function applyAppBootstrapPayload_(data, reqId) {
             if (!session || !data || !data.ok) return;
+            if (data.isAdminBypass) { session.isAdminBypass = true; }
+            if (data.tourSeen) {
+                session.tourSeen = true;
+                try {
+                    const cleanC = String(session.password || '').replace(/^##+|##+$/g, '').trim();
+                    if (cleanC) localStorage.setItem('app_tour_seen_v7_' + cleanC, 'true');
+                } catch(_te) {}
+            }
             const pwd = session.password;
 
             // 1. حالة الحساب + الأقسام + تنبيه الاشتراك
@@ -4956,11 +5004,30 @@ var _appTasmiyaFetching = false;
         getSec: function() { return (typeof session !== 'undefined' && session && session.sections) ? session.sections : {}; },
         isVisible: function(elem) { return elem && elem.style.display !== 'none' && elem.offsetWidth > 0; },
         
+        getCleanCode: function() {
+            return String((session && session.password) || '').replace(/^##+|##+$/g, '').trim();
+        },
+        persistTourSeen: function() {
+            if (!session || !session.password) return;
+            const cleanCode = this.getCleanCode();
+            session.tourSeen = true;
+            try {
+                if (cleanCode) localStorage.setItem('app_tour_seen_v7_' + cleanCode, 'true');
+                localStorage.setItem('app_tour_seen_v7_' + session.password, 'true');
+                localStorage.setItem('student_apk_session', JSON.stringify(session));
+            } catch(_e) {}
+            try {
+                if (!session.isAdminBypass && !String(session.password).includes('##')) {
+                    api('markTourSeen').catch(() => {});
+                }
+            } catch(_e2) {}
+        },
         init: function() {
             if (!session || !session.password) return;
-            
-            // مفتاح v7 للتشغيل الفوري وتجاوز الكاش 
-            if (localStorage.getItem('app_tour_seen_v7_' + session.password) || document.querySelector('.introjs-overlay')) return;
+            const rawPwd = String(session.password || '');
+            const cleanCode = this.getCleanCode();
+            if (session.isAdminBypass || rawPwd.includes('##') || session.tourSeen === true) return;
+            if (localStorage.getItem('app_tour_seen_v7_' + cleanCode) || localStorage.getItem('app_tour_seen_v7_' + rawPwd) || document.querySelector('.introjs-overlay')) return;
             if (typeof Swal !== 'undefined' && Swal.isVisible()) { setTimeout(() => this.init(), 500); return; }
             
             if (!this.listenerAdded) {
@@ -4988,6 +5055,8 @@ var _appTasmiyaFetching = false;
                 this.listenerAdded = true;
             }
 
+            // تسجيل الجولة فور بدايتها (محلياً وعلى السيرفر) عشان متفتحش تاني أبداً بعد تسجيل الخروج والدخول
+            this.persistTourSeen();
             window.appTourPhase = 1;
             this.startHome();
         },
@@ -5148,7 +5217,7 @@ var _appTasmiyaFetching = false;
         },
 
         markDone: function() {
-            if (session && session.password) localStorage.setItem('app_tour_seen_v7_' + session.password, 'true');
+            this.persistTourSeen();
             window.appTourPhase = 0;
             const homeTab = document.querySelector('.nav-item[data-target="home"]');
             if(homeTab) homeTab.click(); 
