@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "435754066181",
+    "project_id": "serene-tooling-462817-r5",
+    "storage_bucket": "serene-tooling-462817-r5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:435754066181:android:d19cce84e45a705250d76c",
+        "android_client_info": {
+          "package_name": "com.elhelihey.platform"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-UajhfyStXqztwTaSXBxDObsxpMy-Ysc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
