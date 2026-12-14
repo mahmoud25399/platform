@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ممالك الفصحى | مِنَصَّةُ الهِلِّيهِي</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="game.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+      <div class="hud-identity">
+        <div class="hud-crest"><i class="fas fa-chess-rook"></i></div>
+        <div>
+          <div class="hud-title" id="hudCityName">ممالك الفصحى</div>
+          <div class="hud-sub">
+            <select id="gradeSelect" class="grade-select" title="تغيير الصف للتجربة"></select>
+            <span id="modeBadge">وضع التجربة المحلية</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-resources">
+        <div class="res-pill res-gold" title="الدهب"><i class="fas fa-coins"></i><span id="resGold">0</span></div>
+        <div class="res-pill res-food" title="الغذاء (الزراعة)"><i class="fas fa-wheat-awn"></i><span id="resFood">0</span></div>
+        <div class="res-pill res-iron" title="الحديد (الصناعة)"><i class="fas fa-hammer"></i><span id="resIron">0</span></div>
+        <div class="res-pill res-sci"  title="مستوى العلم (المدرسة)"><i class="fas fa-graduation-cap"></i><span id="resSci">1</span></div>
+        <button class="hud-btn" id="btnCollect"><i class="fas fa-hand-holding-dollar"></i> جمع الإنتاج</button>
+        <button class="hud-btn hud-btn-ghost" id="btnMute" title="الصوت"><i class="fas fa-volume-high"></i></button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="city"><i class="fas fa-city"></i> مدينتي داخل الأسوار</button>
+      <button class="nav-tab" data-tab="world"><i class="fas fa-earth-africa"></i> خريطة الغزو والأراضي</button>
+      <button class="nav-tab" data-tab="alliances"><i class="fas fa-people-group"></i> التحالفات (2–3)</button>
+      <button class="nav-tab" data-tab="market"><i class="fas fa-scale-balanced"></i> التجارة والقوافل</button>
+    </nav>
+
+    <!-- Main Stage -->
+    <main class="stage">
+      <!-- 1. City Panel -->
+      <section class="view-panel active" id="panel-city">
+        <div class="map-frame">
+          <img class="map-art" src="assets/city_map.jpg" alt="خريطة المدينة" />
+          <div id="cityPinsHost"></div>
+        </div>
+        <div class="army-strip">
+          <div class="info-card">
+            <div><div class="info-card-label">قوة الجيش الكلية</div><div class="info-card-val" id="statPower">0</div></div>
+            <div class="info-card-icon"><i class="fas fa-swords"></i></div>
+          </div>
+          <div class="info-card">
+            <div><div class="info-card-label">عدد المقاتلين</div><div class="info-card-val" id="statTroops">0</div></div>
+            <div class="info-card-icon"><i class="fas fa-shield-halved"></i></div>
+          </div>
+          <div class="info-card">
+            <div><div class="info-card-label">الأراضي المحتلة</div><div class="info-card-val" id="statTerritories">0 / 8</div></div>
+            <div class="info-card-icon"><i class="fas fa-flag"></i></div>
+          </div>
+          <div class="info-card">
+            <div><div class="info-card-label">عائد الدهب بالساعة</div><div class="info-card-val" id="statProd">+0</div></div>
+            <div class="info-card-icon"><i class="fas fa-coins"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. World Conquest Map Panel -->
+      <section class="view-panel" id="panel-world">
+        <div class="map-frame">
+          <img class="map-art" src="assets/world_map.jpg" alt="خريطة الممالك والأراضي" />
+          <div id="worldPinsHost"></div>
+        </div>
+        <div class="panel-box">
+          <div class="panel-heading"><i class="fas fa-scroll"></i> آخر أخبار المعارك والاستيلاء</div>
+          <div class="list-stack" id="battleLogList"></div>
+        </div>
+      </section>
+
+      <!-- 3. Alliances Panel -->
+      <section class="view-panel" id="panel-alliances">
+        <div class="two-col">
+          <div class="panel-box">
+            <div class="panel-heading"><i class="fas fa-crown"></i> تحالفي (2 إلى 3 طلاب كحد أقصى)</div>
+            <div id="myAllianceBox"></div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-heading"><i class="fas fa-fire"></i> التحالفات المنافسة (من كل الصفوف والمجموعات)</div>
+            <div class="list-stack" id="alliancesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Trade Market Panel -->
+      <section class="view-panel" id="panel-market">
+        <div class="two-col">
+          <div class="panel-box">
+            <div class="panel-heading"><i class="fas fa-camel"></i> إرسال قافلة تجارية جديدة</div>
+            <div class="form-grid">
+              <select id="tradeOfferRes" class="form-input">
+                <option value="food">أعرض: غذاء</option>
+                <option value="iron">أعرض: حديد</option>
+                <option value="gold">أعرض: دهب</option>
+              </select>
+              <input id="tradeOfferAmt" type="number" class="form-input" value="80" min="10" placeholder="الكمية" />
+            </div>
+            <div class="form-grid">
+              <select id="tradeWantRes" class="form-input">
+                <option value="iron">أطلب: حديد</option>
+                <option value="gold">أطلب: دهب</option>
+                <option value="food">أطلب: غذاء</option>
+              </select>
+              <input id="tradeWantAmt" type="number" class="form-input" value="60" min="10" placeholder="الكمية" />
+            </div>
+            <button class="btn btn-gold" style="width:100%;" onclick="window._kgPostTrade()"><i class="fas fa-paper-plane"></i> نشر العرض في سوق الممالك</button>
+          </div>
+          <div class="panel-box">
+            <div class="panel-heading"><i class="fas fa-store"></i> عروض الممالك المفتوحة الآن</div>
+            <div class="list-stack" id="tradesList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Interactive Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card" id="modalCard">
+      <div class="modal-head">
+        <h3 id="modalTitle">تفاصيل</h3>
+        <button class="modal-close" id="modalClose"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="../../core/config.js"></script>
+  <script src="../../core/auth.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/api.js"></script>
+  <script src="../../core/questions.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
