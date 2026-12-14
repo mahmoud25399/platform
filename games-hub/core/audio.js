@@ -4,13 +4,13 @@ window.GamesAudio = (function () {
   try { muted = localStorage.getItem('eh_games_muted') === '1'; } catch (e) {}
 
   var registry = {
-    click:   '../../assets/shared/sfx/click.mp3',
-    coin:    '../../assets/shared/sfx/coin.mp3',
-    build:   '../../assets/shared/sfx/build.mp3',
-    march:   '../../assets/shared/sfx/march.mp3',
-    strike:  '../../assets/shared/sfx/strike.mp3',
-    victory: '../../assets/shared/sfx/victory.mp3',
-    defeat:  '../../assets/shared/sfx/defeat.mp3'
+    click:   '/games-hub/assets/shared/sfx/click.mp3',
+    coin:    '/games-hub/assets/shared/sfx/coin.mp3',
+    build:   '/games-hub/assets/shared/sfx/build.mp3',
+    march:   '/games-hub/assets/shared/sfx/march.mp3',
+    strike:  '/games-hub/assets/shared/sfx/strike.mp3',
+    victory: '/games-hub/assets/shared/sfx/victory.mp3',
+    defeat:  '/games-hub/assets/shared/sfx/defeat.mp3'
   };
 
   var cache = {};

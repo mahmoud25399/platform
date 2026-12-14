@@ -31,7 +31,7 @@ window.GamesQuestions = (function () {
       var all = seedFallback || null;
       if (!all) {
         try {
-          var res = await fetch('../../data/questions_seed.json');
+          var res = await fetch('/games-hub/data/questions_seed.json');
           if (res.ok) all = await res.json();
         } catch (e) {}
       }

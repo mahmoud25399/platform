@@ -383,7 +383,7 @@
     b.currentQ = q;
     b.locked = false;
 
-    var battleArtSrc = window.__BATTLE_BG_SRC__ || 'assets/battle_bg.jpg';
+    var battleArtSrc = window.__BATTLE_BG_SRC__ || '/games-hub/games/kingdoms/assets/battle_bg.jpg';
 
     var html =
       '<div class="battle-stage">' +
