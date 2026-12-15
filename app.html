@@ -2347,6 +2347,16 @@
                         break;
                     }
                 }
+
+                if (!activeLesson && window.studentActiveLiveSession && window.studentActiveLiveSession.link && Number(window.studentActiveLiveSession.expiresAt || 0) > Date.now()) {
+                    activeLesson = window.studentActiveLiveSession;
+                    activeLessonStartsIn = 0;
+                    const liveAlarmKey = 'alarm_live_' + (activeLesson.id || 'now');
+                    if (localStorage.getItem('lastAlarmTriggered') !== liveAlarmKey) {
+                        localStorage.setItem('lastAlarmTriggered', liveAlarmKey);
+                        try { triggerClassAlarm(activeLesson); } catch (_ae) {}
+                    }
+                }
                 
                 const banner = document.getElementById('liveLessonBanner');
                 const titleEl = document.getElementById('liveLessonTitle');
@@ -2377,6 +2387,9 @@
                     const saved = JSON.parse(localStorage.getItem(cacheKey) || 'null');
                     if (saved && Array.isArray(saved.schedule)) {
                         window.studentScheduleCache = saved.schedule;
+                        if (saved.activeLiveSession && Number(saved.activeLiveSession.expiresAt || 0) > Date.now()) {
+                            window.studentActiveLiveSession = saved.activeLiveSession;
+                        }
                         window._scheduleCacheTime = saved.ts || 0;
                     }
                 } catch(e) {}
@@ -2396,8 +2409,9 @@
                         if (res && Array.isArray(res.schedule)) {
                             _appScheduleFetching = false;
                             window.studentScheduleCache = res.schedule;
+                            window.studentActiveLiveSession = res.activeLiveSession || null;
                             window._scheduleCacheTime = Date.now();
-                            try { localStorage.setItem(cacheKey, JSON.stringify({ schedule: res.schedule, ts: window._scheduleCacheTime })); } catch(e) {}
+                            try { localStorage.setItem(cacheKey, JSON.stringify({ schedule: res.schedule, activeLiveSession: window.studentActiveLiveSession, ts: window._scheduleCacheTime })); } catch(e) {}
                             checkLogic(window.studentScheduleCache);
                         } else if (attempt < 2) {
                             setTimeout(() => fetchAttempt(attempt + 1), 2000);
@@ -2913,11 +2927,15 @@ var _appTasmiyaFetching = false;
             }
 
             // 2. جدول الحصص + بانر الحصة المباشرة (متزامن)
+            window.studentActiveLiveSession = data.activeLiveSession || null;
             if (Array.isArray(data.schedule)) {
                 window.studentScheduleCache = data.schedule;
                 window._scheduleCacheTime = Date.now();
-                try { localStorage.setItem('student_apk_schedule_' + pwd, JSON.stringify({ schedule: data.schedule, ts: window._scheduleCacheTime })); } catch(_e) {}
+                try { localStorage.setItem('student_apk_schedule_' + pwd, JSON.stringify({ schedule: data.schedule, activeLiveSession: window.studentActiveLiveSession, ts: window._scheduleCacheTime })); } catch(_e) {}
                 checkLiveLessonStatus(false);
+            }
+            if (Array.isArray(data.activePopups) && typeof window.renderPlatformPopups_ === 'function') {
+                window.renderPlatformPopups_(data.activePopups);
             }
 
             // 3. بانر التسميع المباشر
@@ -5380,5 +5398,218 @@ function getRandomMotivation() {
 }
 </script>
 <script src="games.js"></script>
+
+<style>
+  .eh-popup-overlay {
+    position: fixed; inset: 0; z-index: 99990;
+    background: rgba(15, 23, 42, 0.68);
+    backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; animation: ehPopFadeIn 0.22s ease;
+  }
+  .eh-popup-overlay.open { display: flex; }
+  @keyframes ehPopFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ehPopScaleIn { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .eh-popup-card {
+    position: relative; width: 100%; max-width: 540px; max-height: 90vh;
+    overflow-y: auto; border-radius: 22px;
+    background: var(--card-bg, #ffffff); color: var(--text-primary, #0f172a);
+    border: 1.5px solid rgba(26, 86, 62, 0.22);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    animation: ehPopScaleIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    font-family: 'Cairo', sans-serif;
+  }
+  [data-theme="dark"] .eh-popup-card, .dark .eh-popup-card {
+    background: #1e293b; color: #f8fafc; border-color: rgba(230, 180, 80, 0.28);
+  }
+  .eh-popup-close {
+    position: absolute; top: 12px; left: 12px; z-index: 5;
+    width: 34px; height: 34px; border-radius: 50%; border: none;
+    background: rgba(15, 23, 42, 0.55); color: #ffffff;
+    font-size: 1.05rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .eh-popup-close:hover { background: rgba(220, 38, 38, 0.85); transform: scale(1.08); }
+  .eh-popup-img-top { width: 100%; max-height: 290px; object-fit: cover; display: block; border-radius: 20px 20px 0 0; }
+  .eh-popup-img-poster { width: 100%; max-height: 70vh; object-fit: contain; display: block; border-radius: 20px 20px 0 0; background: #0f172a; }
+  .eh-popup-side-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 0; align-items: stretch; }
+  .eh-popup-side-grid img { width: 100%; height: 100%; min-height: 220px; max-height: 360px; object-fit: cover; display: block; border-radius: 0 20px 20px 0; }
+  @media (max-width: 560px) {
+    .eh-popup-side-grid { grid-template-columns: 1fr; }
+    .eh-popup-side-grid img { max-height: 220px; border-radius: 20px 20px 0 0; }
+  }
+  .eh-popup-body { padding: 22px 24px 20px; }
+  .eh-popup-badge {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    background: linear-gradient(135deg, rgba(26,86,62,0.12), rgba(230,180,80,0.2));
+    color: #1A563E; font-weight: 800; font-size: 0.78rem; margin-bottom: 10px;
+    border: 1px solid rgba(26,86,62,0.18);
+  }
+  [data-theme="dark"] .eh-popup-badge, .dark .eh-popup-badge { color: #F5D487; border-color: rgba(230,180,80,0.35); }
+  .eh-popup-title { margin: 0 0 10px; font-weight: 900; line-height: 1.4; }
+  .eh-popup-text { margin: 0; line-height: 1.85; white-space: pre-line; }
+  .eh-popup-text.style-poetry {
+    font-family: 'Amiri', 'Cairo', serif; text-align: center !important;
+    background: rgba(26,86,62,0.06); padding: 14px 16px; border-radius: 14px;
+    border-right: 4px solid #E6B450; line-height: 2.1;
+  }
+  .eh-popup-text.style-quote {
+    background: rgba(230,180,80,0.1); padding: 14px 16px; border-radius: 14px;
+    border-right: 4px solid #1A563E;
+  }
+  .eh-popup-actions {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    padding: 0 24px 20px;
+  }
+  .eh-popup-btn-primary {
+    flex: 1; min-width: 140px; padding: 10px 18px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #1A563E, #134230); color: #fff;
+    font-weight: 800; font-size: 0.92rem; cursor: pointer; text-decoration: none;
+    text-align: center; font-family: 'Cairo', sans-serif;
+  }
+  .eh-popup-btn-close {
+    padding: 10px 22px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.45);
+    background: transparent; color: inherit; font-weight: 700; font-size: 0.9rem;
+    cursor: pointer; font-family: 'Cairo', sans-serif;
+  }
+</style>
+<div id="ehPlatformPopupModal" class="eh-popup-overlay" onclick="if(event.target===this) closeEhPlatformPopup_()">
+  <div class="eh-popup-card" role="dialog" aria-modal="true">
+    <button type="button" class="eh-popup-close" onclick="closeEhPlatformPopup_()" aria-label="إغلاق">×</button>
+    <div id="ehPlatformPopupInner"></div>
+  </div>
+</div>
+<script>
+(function() {
+  var _ehPopupQueue = [];
+  var _ehPopupActive = null;
+
+  function _todayEgyptKey_() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); }
+    catch (_e) { return new Date().toISOString().slice(0, 10); }
+  }
+
+  function _escPop_(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function _shouldShowPopup_(p) {
+    if (!p || !p.id) return false;
+    var freq = p.frequency || 'once';
+    if (freq === 'always') {
+      return !window._ehPopupsShownThisLoad || !window._ehPopupsShownThisLoad[p.id];
+    }
+    try {
+      if (freq === 'once') {
+        return localStorage.getItem('eh_popup_seen_' + p.id) !== '1';
+      }
+      if (freq === 'daily') {
+        return localStorage.getItem('eh_popup_seen_day_' + p.id) !== _todayEgyptKey_();
+      }
+    } catch (_e) {}
+    return true;
+  }
+
+  function _markPopupSeen_(p) {
+    if (!p || !p.id) return;
+    window._ehPopupsShownThisLoad = window._ehPopupsShownThisLoad || {};
+    window._ehPopupsShownThisLoad[p.id] = true;
+    var freq = p.frequency || 'once';
+    try {
+      if (freq === 'once') localStorage.setItem('eh_popup_seen_' + p.id, '1');
+      else if (freq === 'daily') localStorage.setItem('eh_popup_seen_day_' + p.id, _todayEgyptKey_());
+    } catch (_e) {}
+  }
+
+  function _showNextPopup_() {
+    var modal = document.getElementById('ehPlatformPopupModal');
+    var inner = document.getElementById('ehPlatformPopupInner');
+    if (!modal || !inner) return;
+    if (!_ehPopupQueue.length) {
+      _ehPopupActive = null;
+      modal.classList.remove('open');
+      return;
+    }
+    var p = _ehPopupQueue.shift();
+    _ehPopupActive = p;
+    _markPopupSeen_(p);
+
+    var sizeMap = { sm: '0.9rem', md: '1.05rem', lg: '1.22rem', xl: '1.42rem' };
+    var titleSizeMap = { sm: '1.15rem', md: '1.35rem', lg: '1.55rem', xl: '1.8rem' };
+    var fSize = sizeMap[p.fontSize || 'md'] || '1.05rem';
+    var tSize = titleSizeMap[p.fontSize || 'md'] || '1.35rem';
+    var align = p.align === 'center' ? 'center' : 'right';
+    var colorStyle = p.textColor ? ('color:' + _escPop_(p.textColor) + ';') : '';
+    var weightStyle = p.bold ? 'font-weight:800;' : 'font-weight:500;';
+    var italicStyle = p.italic ? 'font-style:italic;' : '';
+    var textCls = 'eh-popup-text' + (p.textStyle === 'poetry' ? ' style-poetry' : (p.textStyle === 'quote' ? ' style-quote' : ''));
+    var layout = p.imageLayout || 'top';
+    var imgUrl = String(p.imageUrl || '').trim();
+
+    var textBlock = '<div class="eh-popup-body" style="text-align:' + align + ';">' +
+      (p.badge ? '<div class="eh-popup-badge">' + _escPop_(p.badge) + '</div>' : '') +
+      (p.title ? '<h3 class="eh-popup-title" style="font-size:' + tSize + ';' + colorStyle + '">' + _escPop_(p.title) + '</h3>' : '') +
+      (p.body ? '<div class="' + textCls + '" style="font-size:' + fSize + ';' + colorStyle + weightStyle + italicStyle + '">' + _escPop_(p.body) + '</div>' : '') +
+    '</div>';
+
+    var contentHtml = '';
+    if (imgUrl && layout === 'poster') {
+      contentHtml = '<img src="' + _escPop_(imgUrl) + '" class="eh-popup-img-poster" alt="">' +
+        ((p.title || p.body || p.badge) ? textBlock : '');
+    } else if (imgUrl && layout === 'side') {
+      contentHtml = '<div class="eh-popup-side-grid"><img src="' + _escPop_(imgUrl) + '" alt="">' + textBlock + '</div>';
+    } else {
+      contentHtml = (imgUrl ? '<img src="' + _escPop_(imgUrl) + '" class="eh-popup-img-top" alt="">' : '') + textBlock;
+    }
+
+    var actionsHtml = (p.btnText && p.btnUrl)
+      ? '<div class="eh-popup-actions"><a href="' + _escPop_(p.btnUrl) + '" target="_blank" rel="noopener" class="eh-popup-btn-primary" onclick="closeEhPlatformPopup_()">' + _escPop_(p.btnText) + '</a></div>'
+      : '';
+
+    var durSec = parseInt(p.durationSec || 0, 10) || 0;
+    var timerBarHtml = durSec > 0
+      ? '<div style="height:4px; width:100%; background:rgba(148,163,184,0.2); overflow:hidden;"><div id="ehPopupTimerBar" style="height:100%; width:100%; background:linear-gradient(90deg,#1A563E,#E6B450); transition:width ' + durSec + 's linear;"></div></div>'
+      : '';
+
+    if (window._ehPopupAutoTimer) { clearTimeout(window._ehPopupAutoTimer); window._ehPopupAutoTimer = null; }
+    inner.innerHTML = contentHtml + actionsHtml + timerBarHtml;
+    modal.classList.add('open');
+    if (durSec > 0) {
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+          var bar = document.getElementById('ehPopupTimerBar');
+          if (bar) bar.style.width = '0%';
+        });
+      });
+      window._ehPopupAutoTimer = setTimeout(function() {
+        window._ehPopupAutoTimer = null;
+        window.closeEhPlatformPopup_();
+      }, durSec * 1000);
+    }
+  }
+
+  window.closeEhPlatformPopup_ = function() {
+    if (window._ehPopupAutoTimer) { clearTimeout(window._ehPopupAutoTimer); window._ehPopupAutoTimer = null; }
+    if (_ehPopupQueue.length) {
+      _showNextPopup_();
+    } else {
+      var modal = document.getElementById('ehPlatformPopupModal');
+      if (modal) modal.classList.remove('open');
+      _ehPopupActive = null;
+    }
+  };
+
+  window.renderPlatformPopups_ = function(popups) {
+    if (!Array.isArray(popups) || !popups.length) return;
+    var due = popups.filter(_shouldShowPopup_);
+    if (!due.length) return;
+    _ehPopupQueue = due;
+    if (!_ehPopupActive) {
+      setTimeout(_showNextPopup_, 450);
+    }
+  };
+})();
+</script>
+
 </body>
 </html>
