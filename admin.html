@@ -1614,19 +1614,19 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <span class="eh-card-pill-count" id="statWajib">0</span>
                             <div class="eh-icon-emerald"><i class="fas fa-check-double"></i></div>
                             <strong>تصحيح الواجبات اليومية</strong>
-                            <span>متابعة وتصحيح الواجبات المجدولة للطلاب بسرعة وانتظام</span>
+                            
                         </div>
                         <div class="eh-quick-card eh-quick-centered" id="dashCardTasmiya" onclick="goToTab('tasmiya', 'reserve')">
                             <span class="eh-card-pill-count" id="statTasmiya">0</span>
                             <div class="eh-icon-gold"><i class="fas fa-microphone-alt"></i></div>
                             <strong>جلسات ورصد التسميع</strong>
-                            <span>تقييم الحجوزات اليومية ورصد درجات التسميع مباشرة</span>
+                            
                         </div>
                         <div class="eh-quick-card eh-quick-centered" id="dashCardExams" onclick="showSection('ikhtibarat')">
                             <span class="eh-card-pill-count" id="statExams">0</span>
                             <div class="eh-icon-emerald"><i class="fas fa-file-signature"></i></div>
                             <strong>الاختبارات الأسبوعية</strong>
-                            <span>إعداد ونشر الاختبارات التفاعلية وفق الجدولة الأسبوعية</span>
+                            
                         </div>
                     </div>                 
 
@@ -1639,6 +1639,10 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <button type="button" class="eh-launch-btn eh-admin-or-sec-btn" data-sec-check="schedule" onclick="openSectionToolModal('scheduleOverview', 'انضمام لحصة — الحصص الأقرب موعداً', function(){ openJoinLessonModalSync_(); })">
                                 <span class="eh-launch-ico"><i class="fas fa-video"></i></span>
                                 <span class="eh-launch-lbl">انضمام لحصة</span>
+                            </button>
+                            <button type="button" class="eh-launch-btn eh-admin-or-sec-btn" data-sec-check="schedule" onclick="openExtraLiveSessionModal()">
+                                <span class="eh-launch-ico" style="color:#E6B450;"><i class="fas fa-broadcast-tower"></i></span>
+                                <span class="eh-launch-lbl">حصة استثنائية</span>
                             </button>
                             <button type="button" class="eh-launch-btn eh-admin-or-perm-btn" data-tab-check="wajib:add" onclick="openSectionToolModal('wajibAdd', 'إضافة واجب جديد')">
                                 <span class="eh-launch-ico"><i class="fas fa-plus-circle"></i></span>
@@ -1682,7 +1686,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <div style="width:38px; height:38px; border-radius:11px; background:rgba(230,180,80,0.16); color:#B45309; display:flex; align-items:center; justify-content:center; font-size:1.1rem;"><i class="fas fa-radar fa-exclamation-triangle"></i></div>
                                 <div>
                                     <div style="font-weight:900; color:var(--text-primary); font-size:0.98rem;">رادار الطلاب المتعثرين <span id="ehAtRiskCountBadge" style="background:#FEF3C7; color:#92400E; padding:2px 9px; border-radius:99px; font-size:0.76rem; margin-right:6px;">جاهز للفحص</span></div>
-                                    <div style="font-size:0.8rem; color:var(--gray);">يرصد تلقائيًا من لم يسلّم واجبين فأكثر أو قلّ متوسط اختباراته عن 60% مع زر متابعة فوري لولي الأمر</div>
+                                    
                                 </div>
                             </div>
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadAtRiskStudentsRadarUI(this)" style="border-radius:10px; font-weight:800;">
@@ -1833,7 +1837,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <h3 style="color: var(--dark); font-size: 1.25rem; margin:0; display:flex; align-items:center; gap:8px;">
                                         <i class="fas fa-trophy" style="color: gold; text-shadow: 0 0 5px rgba(255,215,0,0.5);"></i> لوحة شرف المنصة وتكريم المتفوقين
  </h3>
-                                    <p style="margin:4px 0 0; color: var(--text-muted); font-size: 0.85rem;">ترتيب الطلاب التلقائي وفق إجمالي إنجازات الواجبات والتسميع والاختبارات</p>
+                                    
  </div>
                                 <div style="display: flex; gap: 10px; align-items: center;">
                                     <select id="leaderboardAdminFilter" class="form-control" style="width: auto; min-width: 220px;" onchange="var p=this.value.split('|'); loadAdminLeaderboard(p[0]==='all'?'':p[0], p[1]==='all'?'':p[1])">
@@ -1861,7 +1865,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <h3 style="margin:0 0 5px; color: var(--primary); font-size: 1.25rem; display:flex; align-items:center; gap:8px;">
                                         <i class="fas fa-bullhorn text-cyan-600"></i> تحليلات الأجهزة وتواجد الطلاب (Marketing & Device Analytics)
  </h3>
-                                    <p style="margin:0; color: var(--text-muted); font-size: 0.85rem;">بيانات الأجهزة، نوع المنصة (تطبيق/متصفح)، والمواقع الجغرافية لمتابعة النشاط واستهداف الحملات الإعلانية</p>
+                                    
  </div>
                                 <button class="btn btn-sm btn-primary" onclick="loadMarketingAnalytics(this)"><i class="fas fa-sync-alt"></i> تحديث التحليلات</button>
  </div>
@@ -2003,6 +2007,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <div class="sub-tabs">
                         <button class="sub-tab active" onclick="switchTab('notifications', 'send')"><i class="fas fa-paper-plane"></i> إرسال جديد</button>
                         <button class="sub-tab" onclick="switchTab('notifications', 'history')"><i class="fas fa-history"></i> أرشيف الإشعارات</button>
+                        <button class="sub-tab" onclick="switchTab('notifications', 'popups'); loadPlatformPopupsAdmin();"><i class="fas fa-window-restore"></i> النوافذ المنبثقة</button>
  </div>
 
                     <!-- Send Tab -->
@@ -2063,6 +2068,18 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <div style="text-align:center; padding:20px; color: var(--gray);">اضغط "عرض السجل" لرؤية الإشعارات المرسلة</div>
  </div>
  </div>
+
+                    <!-- Popups Manager Tab -->
+                    <div id="notificationsPopups" class="tab-content hidden">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+                            <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--dark);"><i class="fas fa-window-restore" style="color:var(--primary);"></i> النوافذ المنبثقة للطلاب والتطبيق</h3>
+                            <div style="display:flex; gap:8px;">
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadPlatformPopupsAdmin()"><i class="fas fa-sync-alt"></i> تحديث</button>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="openPopupEditorModal()"><i class="fas fa-plus"></i> نافذة جديدة</button>
+                            </div>
+                        </div>
+                        <div id="adminPopupsList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px;"></div>
+                    </div>
  </div>
 
                 <div id="tasmiyaSection" class="hidden">
@@ -2084,15 +2101,15 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <label>نوع التسجيل</label>
                                 <select class="form-control" id="tasmiyaTargetMode" onchange="toggleGroupMode(this.value, 'tasmiya')">
                                     <option value="single">طالب مفرد</option>
-                                    <option value="group">صف كامل</option>
+                                    <option value="group" selected>صف كامل</option>
                                     <option value="multi">تحديد متعدد (أكتر من صف / مجموعة / طالب)</option>
                                 </select>
  </div>
-                            <div class="form-group tasmiya-single">
+                            <div class="form-group tasmiya-single hidden">
                                 <label>الطالب</label>
                                 <select class="form-control student-select" id="tasmiyaStudent"></select>
  </div>
-                            <div class="form-group tasmiya-group hidden" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-group tasmiya-group" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                  <div><label>الصف الدراسي</label><select class="form-control grade-select" id="tasmiyaGrade"></select></div>
                                  <div><label>المجموعة</label><select class="form-control group-select" id="tasmiyaGroup"></select></div>
  </div>
@@ -2155,7 +2172,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <h3 style="margin:0 0 6px; color:var(--primary); font-size:1.1rem; font-weight:800; display:flex; align-items:center; gap:8px;">
                                 <i class="fas fa-sliders-h"></i> إعداد مواعيد التسميع وتقسيم الجلسات تلقائياً
                             </h3>
-                            <p style="margin:0 0 18px; color:var(--gray); font-size:0.84rem;">حدد اليوم وفترة التسميع ومدة الجلسة ومدة الراحة، وسيتم تقسيم المواعيد ومزامنة رابط Google Meet تلقائياً للموظف والطلاب والتطبيق.</p>
+                            
 
                             <div class="form-container" style="margin-bottom:14px;">
                                 <div class="form-group">
@@ -2211,7 +2228,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <div style="background:var(--surface-hover); border:1px solid var(--border); border-radius:12px; padding:14px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
                                     <strong style="font-size:0.88rem; color:var(--dark);"><i class="fas fa-list-ul" style="color:var(--primary); margin-left:5px;"></i> المواعيد المتاحة للطلاب في هذا اليوم (<span id="tsSlotsCount">0</span> / 16 كحد أقصى)</strong>
-                                    <small style="color:var(--gray);">اضغط على علامة (×) لحذف أي موعد غير مرغوب</small>
+                                    
                                 </div>
                                 <div id="tsGeneratedSlotsWrap" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
                             </div>
@@ -2244,15 +2261,15 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <label>نوع التسجيل</label>
                                 <select class="form-control" id="wajibTargetMode" onchange="toggleGroupMode(this.value, 'wajib')">
                                     <option value="single">طالب مفرد</option>
-                                    <option value="group">صف كامل</option>
+                                    <option value="group" selected>صف كامل</option>
                                     <option value="multi">تحديد متعدد (أكتر من صف / مجموعة / طالب)</option>
                                 </select>
  </div>
-                            <div class="form-group wajib-single">
+                            <div class="form-group wajib-single hidden">
                                 <label>الطالب</label>
                                 <select class="form-control student-select" id="wajibStudent"></select>
  </div>
-                            <div class="form-group wajib-group hidden" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-group wajib-group" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                  <div><label>الصف الدراسي</label><select class="form-control grade-select" id="wajibGrade"></select></div>
                                  <div><label>المجموعة</label><select class="form-control group-select" id="wajibGroup"></select></div>
  </div>
@@ -2339,15 +2356,15 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <label>نوع التعيين (لمن هذا الاختبار؟)</label>
                                 <select class="form-control" id="manualExamTargetMode" onchange="toggleGroupMode(this.value, 'ikhtibaratManual')">
                                     <option value="single">طالب مفرد</option>
-                                    <option value="group">صف أو مجموعة كاملة</option>
+                                    <option value="group" selected>صف أو مجموعة كاملة</option>
                                     <option value="multi">تحديد متعدد (أكتر من صف / مجموعة / طالب)</option>
                                 </select>
  </div>
-                            <div class="form-group ikhtibaratManual-single">
+                            <div class="form-group ikhtibaratManual-single hidden">
                                 <label>الطالب</label>
                                 <select class="form-control student-select" id="ikhtibaratManualStudent"></select>
  </div>
-                            <div class="form-group ikhtibaratManual-group hidden" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-group ikhtibaratManual-group" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div><label>الصف الدراسي</label><select class="form-control grade-select" id="ikhtibaratManualGradeSelect"></select></div>
                                 <div><label>المجموعة</label><select class="form-control group-select" id="ikhtibaratManualGroup"></select></div>
  </div>
@@ -2456,7 +2473,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                         <span style="width:28px; height:28px; border-radius:8px; background:var(--primary); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem;">2</span>
                                         <h3 style="margin:0; color:var(--primary); font-size:1.05rem;">الفروع والدروس المستهدفة</h3>
                                     </div>
-                                    <small style="color:#64748b;">فعّل الفروع المطلوبة فقط وأضف الدروس وعدد الأسئلة لكل فرع</small>
+                                    
                                 </div>
                                 <div id="examBranchesBuilder" style="display:flex; flex-direction:column; gap:14px;">
                                     <!-- القراءة -->
@@ -2516,7 +2533,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <div class="ai-exam-gen-wrap" style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:12px; padding:14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
                                     <div>
                                         <div style="font-weight:800; color:#14532D; font-size:0.95rem;"><i class="fas fa-robot"></i> التوليد التلقائي من كتب جوجل درايف</div>
-                                        <div style="font-size:0.8rem; color:#166534; margin-top:2px;">يقرأ كتاب الصف تلقائياً ويولّد الأسئلة ويفتحلك المعاينة للتعديل والنشر مباشرة.</div>
+                                        
                                     </div>
                                     <button type="button" class="btn btn-success ai-exam-gen-btn" onclick="generateRegularExamAutoAI(this)" style="padding:11px 22px; font-weight:800; min-width:240px;">
                                         <i class="fas fa-sync-alt"></i> توليد الاختبار تلقائياً
@@ -2552,16 +2569,16 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <label>نوع التعيين (لمن هذا الاختبار؟)</label>
                                 <select class="form-control" id="ikhtibaratJSONTargetMode" onchange="toggleGroupMode(this.value, 'ikhtibaratJSON')">
                                     <option value="single">طالب مفرد</option>
-                                    <option value="group">صف أو مجموعة كاملة</option>
+                                    <option value="group" selected>صف أو مجموعة كاملة</option>
                                     <option value="multi">تحديد متعدد (أكتر من صف / مجموعة / طالب)</option>
                                 </select>
  </div>
                             
-                            <div class="form-group ikhtibaratJSON-single">
+                            <div class="form-group ikhtibaratJSON-single hidden">
                                 <label>الطالب</label>
                                 <select class="form-control student-select" id="ikhtibaratJSONStudent"></select>
  </div>
-                            <div class="form-group ikhtibaratJSON-group hidden" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-group ikhtibaratJSON-group" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                  <div><label>الصف الدراسي</label><select class="form-control grade-select" id="ikhtibaratJSONGradeSelect"></select></div>
                                  <div><label>المجموعة</label><select class="form-control group-select" id="ikhtibaratJSONGroup"></select></div>
  </div>
@@ -2609,7 +2626,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <div class="form-group" style="margin:0;">
                                         <label style="font-weight:bold; color:var(--primary-dark);"><i class="fas fa-calendar-day"></i> تاريخ ظهور الاختبار للطلاب (اختياري)</label>
                                         <input type="date" id="ikhtibaratJSONPublishDate" class="form-control" title="اتركه فارغاً ليظهر فوراً، أو اختر يوماً محدداً (مثل الخميس) ليظهر للطلاب تلقائياً في ذلك اليوم">
-                                        <small style="color:var(--gray); font-size:0.75rem;">اتركه فارغاً للنشر فوراً، أو حدد اليوم الذي يظهر فيه للطالب</small>
+                                        
                                     </div>
                                     
                                     <div style="background:white; padding:10px; border-radius:8px; border:1px solid #cbd5e1;">
@@ -2621,21 +2638,21 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                         <label style="font-weight:bold; font-size:0.9rem; color:var(--dark); display:flex; align-items:center; gap:8px;">
                                             <input type="checkbox" id="examSettingsRetake" style="width:18px; height:18px;"> السماح بإعادة الاختبار
  </label>
-                                        <small style="color:var(--gray); font-size:0.8rem;">(يتم تسجيل أعلى درجة)</small>
+                                        
  </div>
 
                                     <div style="background:white; padding:10px; border-radius:8px; border:1px solid #cbd5e1;">
                                         <label style="font-weight:bold; font-size:0.9rem; color:var(--dark); display:flex; align-items:center; gap:8px;">
                                             <input type="checkbox" id="examSettingsStrict" checked style="width:18px; height:18px;"> منع الغش الصارم
  </label>
-                                        <small style="color:var(--gray); font-size:0.8rem;">(تحذير/إغلاق عند ترك المتصفح)</small>
+                                        
  </div>
 
                                     <div style="background:white; padding:10px; border-radius:8px; border:1px solid #cbd5e1;">
                                         <label style="font-weight:bold; font-size:0.9rem; color:var(--dark); display:flex; align-items:center; gap:8px;">
                                             <input type="checkbox" id="examSettingsResume" checked style="width:18px; height:18px;"> استكمال عند الانقطاع
  </label>
-                                        <small style="color:var(--gray); font-size:0.8rem;">(حفظ الإجابات في حالة انقطاع النت)</small>
+                                        
  </div>
 
  </div>
@@ -2674,9 +2691,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <div class="form-group" style="margin:0;">
                                         <label style="font-weight:800; display:block; margin-bottom:6px;"><i class="fab fa-google-drive" style="color:#1d4ed8;"></i> رابط أو معرّف مجلد الكتب والمذكرات (Google Drive)</label>
                                         <input type="text" class="form-control" id="curriculumFolderIdInput" dir="ltr" placeholder="https://drive.google.com/drive/folders/... أو Folder ID">
-                                        <small style="color:#475569; display:block; margin-top:6px; line-height:1.5;">
-                                            سمِّ كل ملف PDF باسم الصف مثل: <b>الرابع الابتدائي - الأضواء.pdf</b> أو <b>الأول الإعدادي - الامتحان.pdf</b> (ويدعم إضافة مذكرات لنفس الصف تلقائياً).
-                                        </small>
+
                                     </div>
                                 </div>
                             </div>
@@ -2840,9 +2855,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
  </span>
                                         تسجيل الحضور المباشر للحصة
  </h2>
-                                    <p style="font-size: 0.85rem; color: #64748b; margin-top: 5px; margin-bottom: 0;">
-                                        تحضير الطلاب فوري • جدولة رسائل الواتساب للتنفيذ تلقائياً بعد ساعة من موعد الحصة (إشعارات الحاضرين والغائبين)
-                                    </p>
+
  </div>
  </div>
 
@@ -2951,15 +2964,15 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <label>نوع التسجيل</label>
                             <select class="form-control" id="hossasTargetMode" onchange="toggleGroupMode(this.value, 'hossas')">
                                 <option value="single">طالب مفرد</option>
-                                <option value="group">صف كامل</option>
+                                <option value="group" selected>صف كامل</option>
                                 <option value="multi">تحديد متعدد (أكتر من صف / مجموعة / طالب)</option>
                             </select>
  </div>
-                        <div class="form-group hossas-single">
+                        <div class="form-group hossas-single hidden">
                             <label>الطالب</label>
                             <select class="form-control student-select" id="hossasStudent"></select>
  </div>
-                        <div class="form-group hossas-group hidden" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group hossas-group" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                              <div><label>اختر الصف</label><select class="form-control grade-select" id="hossasGrade"></select></div>
                              <div><label>اختر المجموعة</label><select class="form-control group-select" id="hossasGroup"></select></div>
  </div>
@@ -3188,7 +3201,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <span style="font-size:0.84rem; font-weight:800; color:#166534;"><i class="fas fa-business-time"></i> مدة العمل اليومية المتفق عليها:</span>
                                     <input type="number" min="0" step="0.25" class="form-control" id="pcDailyWorkHours" placeholder="مثلاً 2 أو 1.5 أو 2.25" style="width:155px;">
                                     <span style="font-size:0.78rem; color:#15803d; font-weight:700;">ساعة / يوم</span>
-                                    <span style="font-size:0.74rem; color:#64748b;">(يدعم الربع والنصف: 1.25 = ساعة وربع • 1.5 = ساعة ونصف — لو أقل من المدة تُحتسب كاملة، ولو أكثر يُحسب الزيادة إضافي)</span>
+                                    
                                 </div>
 
                                 <!-- تاريخ البداية + وقت تقفيل اليوم + فترة السماح -->
@@ -3327,7 +3340,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <span style="width:32px; height:32px; border-radius:9px; background:#FEF3C7; color:#B45309; display:inline-flex; align-items:center; justify-content:center;"><i class="fas fa-pause-circle"></i></span>
                                     <div>
                                         <h4 style="margin:0; font-size:0.98rem; font-weight:800; color:#92400E;">إجازات وتعليق المهام (تجميد التقييم وترحيل الاختبارات)</h4>
-                                        <small style="color:#78350F;">أي يوم معلّق يُستثنى من التقييم والتراكم، والاختبارات تترحّل تلقائياً ليوم النزول التالي.</small>
+                                        
                                     </div>
                                 </div>
                                 <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadTaskPausesUI()"><i class="fas fa-sync-alt"></i> تحديث</button>
@@ -3448,17 +3461,17 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <label>نوع الإضافة</label>
                             <select class="form-control" id="libraryTargetMode" onchange="toggleGroupMode(this.value, 'library')">
                                 <option value="single">طالب مفرد</option>
-                                <option value="group">صف كامل</option>
+                                <option value="group" selected>صف كامل</option>
                                 <option value="multi">تحديد متعدد (أكتر من صف / مجموعة / طالب)</option>
                             </select>
  </div>
                         
-                        <div class="form-group library-single">
+                        <div class="form-group library-single hidden">
                             <label>الطالب</label>
                             <select class="form-control student-select" id="libraryStudent"></select>
  </div>
                         
-                        <div class="form-group library-group hidden" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group library-group" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                              <div><label>اختر الصف</label><select class="form-control grade-select" id="libraryGrade"></select></div>
                              <div><label>اختر المجموعة</label><select class="form-control group-select" id="libraryGroup"></select></div>
  </div>
@@ -3498,7 +3511,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <div class="form-group full-width">
                             <label>رفع ملف من جهازك</label>
                             <div class="eh-dropzone" onclick="document.getElementById('libraryFile').click()" ondragover="event.preventDefault(); this.classList.add('dragover');" ondragleave="this.classList.remove('dragover');" ondrop="ehHandleDropFile_(event, 'libraryFile', this)"><i class="fas fa-cloud-upload-alt eh-dz-icon"></i><div class="eh-dz-label" id="dzLabel_libraryFile">اضغط لاختيار ملف أو اسحبه هنا</div><div class="eh-dz-hint">PDF أو صورة أو فيديو</div><input type="file" id="libraryFile" style="display:none;" onchange="ehOnDropFilePicked_(this)" accept=".pdf,image/*,video/*"></div>
-                            <small style="color:var(--gray); display:block; margin-top:5px;">سيتم رفعه تلقائياً ومشاركته مع الطالب</small>
+                            
  </div>
 
                         <div class="form-group full-width">
@@ -3634,7 +3647,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
  </div>
                             <div class="form-group full-width hidden" id="waManualEmployeesContainer">
                                 <label style="font-weight:600; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-                                    <span> اختر الموظفين المستقبلين <span style="color:#94a3b8; font-weight:normal; font-size:0.85rem;">(يمكن اختيار أكثر من واحد)</span></span>
+                                    <span> اختر الموظفين المستقبلين </span>
                                     <span style="display:flex; gap:6px;">
                                         <button type="button" class="btn btn-sm btn-outline-primary" onclick="toggleAllManualEmployees(true)" style="font-size:0.75rem; padding:3px 10px;"><i class="fas fa-check-double"></i> الكل</button>
                                         <button type="button" class="btn btn-sm btn-outline-primary" onclick="toggleAllManualEmployees(false)" style="font-size:0.75rem; padding:3px 10px;"><i class="fas fa-times"></i> لا شيء</button>
@@ -3643,9 +3656,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <div id="waManualEmployeesList" style="max-height: 250px; overflow-y: auto; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; background: #f8fafc; display: flex; flex-direction: column; gap: 6px;">
                                     <p style="text-align:center; color:#94a3b8; padding:10px; margin:0;">جاري التحميل...</p>
  </div>
-                                <small style="color:var(--gray); font-size:0.78rem; display:block; margin-top:6px;">
-                                    <i class="fas fa-info-circle"></i> سيتم الإرسال إلى رقم الواتساب المسجل في شيت الموظفين. من ليس لديه رقم سيتم تخطيه تلقائياً.
-                                </small>
+
  </div>
                             <div class="form-group full-width">
                                 <label style="font-weight:600;">نص الرسالة:</label>
@@ -3668,7 +3679,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <div id="whatsappSettingsEvents" class="tab-content hidden">
                         <div style="background:#fff;padding:25px;border-radius:12px;border:1px solid var(--border);box-shadow:0 2px 4px rgba(0,0,0,0.02);margin-bottom:20px;">
                             <h3 style="color:var(--dark);font-size:1.2rem;margin-bottom:5px;"><i class="fas fa-bolt" style="color:var(--primary);"></i> رسائل الاحداث الفورية</h3>
-                            <p style="color:#64748b;font-size:0.85rem;margin-bottom:20px;">كل حدث يمكن تفعيله او ايقافه بشكل مستقل. الرسائل الفورية (immediate=true) ترسل فور حدوث الحدث. الباقي ترسل في الوقت المحدد.</p>
+                            
                             
                             
                             <!-- قيود الإرسال: الإطار الزمني والحد الأقصى للرسائل -->
@@ -3705,9 +3716,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                         <button type="button" class="btn btn-primary" onclick="saveWhatsAppSendingRules(this)" style="width:100%;"><i class="fas fa-save"></i> حفظ قيود الإرسال</button>
  </div>
  </div>
-                                <small style="color:var(--gray); display:block; margin-top:8px; font-size:0.78rem;">
-                                    <i class="fas fa-info-circle"></i> لن يتم إرسال أي رسالة تلقائية خارج هذه المواعيد أو بعد تجاوز الحد الأقصى، وتُحفظ في الشيت بحالة (قيد الانتظار). كما يتم إيقاف التكرار التلقائي نهائياً لأي رسالة فشلت أو نجحت.
-                                </small>
+                                
  </div>
 
                             <!-- Dynamic Custom Rules Builder Header -->
@@ -3716,9 +3725,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     <h4 style="margin: 0; color: var(--primary); font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
                                         <i class="fas fa-bolt text-amber-500"></i> منشئ الأحداث والرسائل التلقائية المخصصة
  </h4>
-                                    <p style="margin-top: 4px; margin-bottom: 0; font-size: 0.82rem; color: var(--gray);">
-                                        يمكنك إضافة أي عدد من القواعد التلقائية وتحديد توقيت الإرسال (فوراً أو بعد مدة زمنية) واستخدام المتغيرات الذكية بمرونة كاملة!
-                                    </p>
+
  </div>
                                 <button class="btn btn-primary" onclick="openAddWhatsAppEventModal(this)" style="font-size: 0.88rem; padding: 9px 18px; border-radius: 10px;">
                                     <i class="fas fa-plus-circle"></i> إضافة حدث تلقائي جديد 
@@ -4042,7 +4049,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <!-- Tab 2: Relational Mappings -->
                     <div id="platformSettingsRelations" class="tab-content hidden">
                         <div style="background: #fff; padding: 25px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
-                            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 20px;">قم بربط أنواع الدراسة بالصفوف، والصفوف بالمجموعات هنا. هذه الارتباطات هي التي تحدد الخيارات المتاحة للمستخدمين بشكل مترابط وتمنع الأخطاء:</p>
+                            
                             
                             <!-- Input form for new relation -->
                             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 15px; align-items: flex-end; background: var(--surface-hover); padding: 15px; border-radius: 10px; border: 1.5px solid rgba(26, 86, 62,0.15); margin-bottom: 20px;">
@@ -4087,7 +4094,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <!-- Operational Links: Tasmiya Meet Link & Customer Service WhatsApp -->
                         <div style="background: #fff; padding: 25px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 20px;">
                             <h3 style="color: var(--dark); font-size: 1.05rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-headset" style="color: var(--primary);"></i> إعدادات رابط جلسة التسميع ورقم خدمة العملاء</h3>
-                            <p style="color: #64748b; font-size: 0.88rem; margin-bottom: 18px;">يُستخدم رابط التسميع لفتح جلسة Google Meet مباشرة من جدول الحجوزات، ويُستخدم رقم خدمة العملاء لتحويل رسائل واتساب السريعة إليه تلقائياً عند عدم توفر رقم الطالب أو ولي الأمر أو كونه غير مصري.</p>
+                            
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 16px;">
                                 <div class="form-group" style="margin: 0;">
                                     <label style="font-weight: 700; font-size: 0.88rem;"><i class="fas fa-video" style="color: var(--primary); margin-left: 4px;"></i> رابط جلسة التسميع (Google Meet)</label>
@@ -4117,7 +4124,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                 <h3 style="color: var(--dark); font-size: 1.05rem; margin: 0; display: flex; align-items: center; gap: 10px;"><i class="fas fa-shield-alt" style="color: #d97706;"></i> التغيير التلقائي لروابط Google Meet (حماية الحصص المباشرة)</h3>
                                 <span id="meetRotationLastRunBadge" style="font-size: 0.8rem; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 999px;">آخر تغيير: لم يتم بعد</span>
                             </div>
-                            <p style="color: #64748b; font-size: 0.88rem; margin-bottom: 16px;">يغيّر روابط Google Meet في نفس أحداث Google Calendar تلقائياً (بنفس الاسم والـ Event ID حتى تستمر تسجيلات Drive التلقائية) ويحدّث جدول الحصص لمنع دخول الطلاب غير المشتركين بالروابط القديمة.</p>
+                            
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end; margin-bottom: 16px;">
                                 <div class="form-group" style="margin: 0;">
                                     <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer;">
@@ -4136,11 +4143,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                         <option value="30">كل شهر (30 يوم)</option>
                                     </select>
                                 </div>
-                                <div class="form-group" style="margin: 0;">
-                                    <div style="font-size: 0.82rem; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 9px 12px; font-weight: 600;">
-                                        <i class="fas fa-info-circle"></i> يطبّق على روابط <strong>جدول الحصص</strong> فقط (لا يلمس روابط التسميع)
-                                    </div>
-                                </div>
+
                             </div>
                             <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
                                 <button type="button" class="btn btn-warning" onclick="runManualMeetLinkRotation(this)" style="background: linear-gradient(135deg, #d97706, #b45309); color: #fff; border: none; font-weight: 700;"><i class="fas fa-sync-alt"></i> تغيير الروابط الآن (يدوي)</button>
@@ -4150,14 +4153,14 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <!-- Section Order -->
                         <div style="background: #fff; padding: 25px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 20px;">
                             <h3 style="color: var(--dark); font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-sort-amount-down-alt" style="color: var(--primary);"></i> ترتيب عرض الأقسام في منصة الطلاب</h3>
-                            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 20px;">استخدم أزرار (للعلوية  / للسفلية ) لتغيير الترتيب الذي تظهر به الأقسام في القائمة الجانبية ولوحة التحكم للطلاب:</p>
+                            
                             <div id="sectionOrderContainer" style="display: flex; flex-direction: column; gap: 10px; max-width: 600px;"></div>
  </div>
 
                         <!-- Social Media Links Control -->
                         <div style="background: #fff; padding: 25px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
                             <h3 style="color: var(--dark); font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;"><i class="fas fa-share-alt" style="color: var(--primary);"></i> إدارة روابط وسائل التواصل الاجتماعي</h3>
-                            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 20px;">أضف روابط حسابات التواصل للمدرس، وتحكم في ظهورها في السهم الجانبي العائم أو أسفل الصفحة (الفوتر):</p>
+                            
                             <div class="table-responsive" style="border: 1px solid var(--border); border-radius: 8px; margin-bottom: 15px;">
                                 <table class="table" style="width: 100%; border-collapse: collapse; text-align: right; margin: 0;">
                                     <thead style="background: var(--surface-hover);">
@@ -4183,10 +4186,10 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <!-- Tab 4: Task Duration -->
                     <div id="platformSettingsTasks" class="tab-content hidden">
                         <div id="taskDurationCard" style="background: #fff; padding: 25px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
-                            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 20px;">عند التفعيل، يتم تحديد موعد انتهاء لكل مهمة تضاف على المنصة (واجب / تسميع / اختبار). بعد انتهاء المدة، يغلق تسليم المهمة تلقائيا.</p>
+                            
                             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; padding: 15px; background: var(--surface-hover); border-radius: 10px;">
                                 <input type="checkbox" id="taskDurationEnabled" onchange="updateTaskDurationVisibility()" style="width:20px;height:20px;cursor:pointer;">
-                                <div><strong>تفعيل نظام مدة المهام</strong><p style="margin: 0; font-size: 0.8rem; color: #64748b;">عند التفعيل: يحسب تاريخ الانتهاء تلقائيا عند اضافة اي مهمة</p></div>
+                                <div><strong>تفعيل نظام مدة المهام</strong></div>
  </div>
                             <div id="taskDurationSettings" style="display: none;">
                                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
@@ -4283,7 +4286,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <div style="background: var(--surface); padding: 25px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
                         <div style="margin-bottom: 18px;">
                             <h3 style="margin: 0 0 4px; font-size: 1.15rem; color: var(--primary);"><i class="fas fa-bars-progress"></i> ترتيب عناصر القائمة الجانبية</h3>
-                            <p style="margin:0; color: var(--text-muted); font-size: 0.85rem;">رتّب ظهور الأقسام في القائمة الجانبية لكل الموظفين (بنفس فكرة ترتيب أقسام منصة الطلاب)</p>
+                            
  </div>
                         <div id="adminMenuOrderContainer" style="display: flex; flex-direction: column; gap: 8px; max-width: 620px;"></div>
  </div>
@@ -4292,7 +4295,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:15px;">
                             <div>
                                 <h3 style="margin: 0 0 4px; font-size: 1.15rem; color: var(--primary);"><i class="fas fa-shield-alt"></i> سجل مراقبة إجراءات الموظفين (Audit Log)</h3>
-                                <p style="margin:0; color: var(--text-muted); font-size: 0.85rem;">متابعة كل التعديلات وعمليات الحذف ورصد الدرجات مع اسم الموظف والتوقيت</p>
+                                
  </div>
                             <button class="btn btn-sm btn-primary" onclick="loadAuditLogUI(this)"><i class="fas fa-sync-alt"></i> تحديث السجل</button>
  </div>
@@ -4319,7 +4322,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
  </div>
                 <div>
                     <h3 style="color: var(--text-primary); font-size: 1.2rem; font-weight: 800; margin: 0;">بدء الحصة الدراسية المباشرة</h3>
-                    <p style="color: var(--gray); font-size: 0.82rem; margin: 2px 0 0 0;">سيتم تسجيل وتوزيع الحصة تلقائياً لجميع طلاب المجموعة</p>
+                    
  </div>
  </div>
 
@@ -4334,7 +4337,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                         عنوان الحصة / الدرس <span style="color: #ef4444;">*</span>
  </label>
                     <input type="text" id="startLessonTitleInput" class="form-control" placeholder="مثال: الشرح الأول - التركيب الذري والمادة" required style="font-size: 0.95rem; padding: 10px 14px; border-radius: 10px;">
-                    <small style="color: var(--gray); font-size: 0.78rem; display: block; margin-top: 4px;">يظهر هذا العنوان في جدول الحصص الخاص بالطلاب وعند حفظ تسجيل Google Drive.</small>
+                    
  </div>
 
                 <div style="margin-bottom: 20px; background: rgba(16,185,129,0.08); border: 1.5px solid rgba(16,185,129,0.3); border-radius: 12px; padding: 12px 16px;">
@@ -4344,17 +4347,10 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     <div id="startLessonDatetimeDisplay" style="font-family: monospace; font-size: 1.05rem; font-weight: 800; color: #065f46; direction: ltr; text-align: center;">
                         -
  </div>
-                    <small style="color: #059669; font-size: 0.75rem; display: block; margin-top: 6px; text-align: center;">
-                        <i class="fas fa-info-circle"></i> يتم تسجيله تلقائياً وقت الضغط على الزر، ويُستخدم لاحقاً لربط تسجيل الفيديو تلقائياً.
-                    </small>
+
  </div>
 
-                <div style="background: rgba(26, 86, 62, 0.08); border-radius: 12px; padding: 12px; margin-bottom: 20px; font-size: 0.83rem; color: var(--text-primary); display: flex; align-items: flex-start; gap: 10px;">
-                    <i class="fas fa-magic text-primary" style="font-size: 1.1rem; margin-top: 2px;"></i>
-                    <div>
-                        <b>التوثيق التلقائي مفعل:</b> بمجرد الضغط على "بدء الحصة"، سيتم تسجيل عنوان الحصة مع تاريخ ووقت البدء في شيت الحصص لكل طلاب هذه المجموعة، وسيتم فتح Google Meet مباشرة. بعد انتهاء الحصة، سيتم البحث عن تسجيل الفيديو في Google Drive وربطه تلقائياً بناءً على التوقيت، بدون الحاجة لتغيير اسم الفيديو.
- </div>
- </div>
+
 
                 <div style="display: flex; gap: 12px;">
                     <button type="submit" id="submitStartLiveBtn" class="btn btn-success" style="flex: 2; font-weight: 800; padding: 12px; font-size: 1rem; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;">
@@ -4406,7 +4402,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
         <div class="modal-content" style="max-width:560px;">
             <h3 style="margin-bottom:14px; color:var(--primary); display:flex; align-items:center; gap:8px;"><i class="fas fa-headset"></i> تسجيل رسالة / متابعة خدمة عملاء</h3>
             <div class="form-group" style="position:relative; margin-bottom:12px;">
-                <label style="font-weight:800; font-size:0.84rem; color:var(--primary);"><i class="fas fa-search"></i> بحث ذكي عن الطالب (يتغاضى عن الهمزات والـ ة/هـ والأخطاء الإملائية)</label>
+                <label style="font-weight:800; font-size:0.84rem; color:var(--primary);"><i class="fas fa-search"></i> بحث ذكي عن الطالب</label>
                 <input type="text" id="csManualStudentSearch" class="form-control" placeholder="اكتب اسم الطالب أو كوده أو رقم تليفونه..." autocomplete="off" oninput="onCsFuzzyStudentSearch_(this.value)">
                 <div id="csManualStudentDropdown" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:99; background:#fff; border:1.5px solid #cbd5e1; border-radius:10px; max-height:210px; overflow-y:auto; box-shadow:0 10px 25px rgba(15,23,42,0.14); margin-top:4px;"></div>
                 <input type="hidden" id="csManualStudentCode">
@@ -4451,7 +4447,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     </label>
                 </div>
                 <div id="csManualFollowUpWrap" style="margin-top:10px;">
-                    <label style="font-weight:700; font-size:0.82rem; color:#92400e;">موعد المتابعة * (سيصلك تنبيه واتساب في هذا الموعد)</label>
+                    <label style="font-weight:700; font-size:0.82rem; color:#92400e;">موعد المتابعة *</label>
                     <input type="datetime-local" id="csManualFollowUpAt" class="form-control">
                 </div>
             </div>
@@ -4661,10 +4657,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     </div>
  </div>
 
-                <div style="grid-column: span 2; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.82rem; color:#475569;">
-                    <span><i class="fas fa-sliders-h" style="color:var(--primary); margin-left:6px;"></i> إعدادات <strong>تحليل الأداء اليومي</strong> و<strong>مهل الـ SLA</strong> نُقلت لقسم <strong>إدارة الأداء والمهام</strong> تحت المحتوى التعليمي.</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary" style="padding:4px 10px; font-size:0.78rem;" onclick="closeModal('employeeModal'); showSection('perfControl');">فتح إدارة الأداء والمهام</button>
-                </div>
+
 
                 <div style="grid-column: span 2; display: flex; gap: 10px; margin-top: 15px;">
                     <button class="btn btn-success" onclick="saveEmployeeProfile(this)" style="flex:2;"><i class="fas fa-save"></i> حفظ الموظف</button>
@@ -4819,7 +4812,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                 <!-- Per-Student Section Permissions Grid -->
                 <div class="form-group" style="grid-column: span 2; background: var(--surface-hover); padding: 20px; border-radius: var(--radius-lg); border: 1.5px solid rgba(26, 86, 62,0.2); margin-top: 15px;">
                     <label style="font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;"><i class="fas fa-user-shield" style="color: var(--warning); font-size: 1.3rem;"></i> تخصيص الأقسام والصلاحيات لهذا الطالب فقط (ما سيظهر في حسابه):</label>
-                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">حدد الأقسام التي تود فتحها أو إغلاقها لهذا الطالب تحديداً بناءً على مستواه أو اشتراكه:</p>
+                    
                     
                     <!-- Select All Toggle -->
                     <label class="select-all-toggle" onclick="toggleAllStudentSections(this)">
@@ -5027,7 +5020,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             </div>
 
             <div class="form-group" style="margin-bottom:12px;">
-                <label style="font-weight:bold; font-size:0.85rem; margin-bottom:6px; display:block;">نص الرسالة <span style="font-weight:400; color:var(--gray); font-size:0.78rem;">(اكتب رسالتك للطالب مباشرة)</span></label>
+                <label style="font-weight:bold; font-size:0.85rem; margin-bottom:6px; display:block;">نص الرسالة</label>
                 <textarea id="quickWaMessageBody" class="form-control" rows="5" placeholder="مثال: تم مراجعة الواجب ويوجد ملاحظة في السؤال الثالث يرجى تعديلها..." style="direction:rtl; resize:vertical;"></textarea>
             </div>
 
@@ -5099,7 +5092,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             <div class="form-group" style="margin: 15px 0;">
                 <label>رفع ملف جديد (اختياري)</label>
                 <div class="eh-dropzone" onclick="document.getElementById('emw_file').click()" ondragover="event.preventDefault(); this.classList.add('dragover');" ondragleave="this.classList.remove('dragover');" ondrop="ehHandleDropFile_(event, 'emw_file', this)"><i class="fas fa-cloud-upload-alt eh-dz-icon"></i><div class="eh-dz-label" id="dzLabel_emw_file">اضغط لاختيار ملف أو اسحبه هنا</div><div class="eh-dz-hint">ملف PDF فقط</div><input type="file" id="emw_file" accept="application/pdf" style="display:none;" onchange="ehOnDropFilePicked_(this)"></div>
-                <small style="color:var(--gray); display:block; margin-top:5px;">اختر ملفاً جديداً لاستبدال القديم، أو اترك الحقل فارغاً لتعديل الدرجة فقط.</small>
+                
  </div>
             <button class="btn btn-success" onclick="saveMainWajibEdit(this)"><i class="fas fa-save"></i> حفظ التعديل</button>
             <button class="btn btn-danger" onclick="closeModal('editMainWajibModal')">إلغاء</button>
@@ -8453,11 +8446,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                                     '<div id="waEvent_' + ek + '_employees" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px; max-height:220px; overflow-y:auto;">' +
                                         empCheckboxes +
                                     '</div>' +
-                                    '<small style="color:var(--primary); font-size:0.78rem; display:block; margin-top:8px; line-height:1.6;">' +
-                                        '<i class="fas fa-info-circle"></i> لو لم تختر أحداً، النظام سيبعت تلقائياً للمدراء والمسؤولين عن التسميع/الواجب.<br>' +
-                                        ' سيتم احترام صلاحيات كل موظف: من ليس لديه صلاحية التسميع لن يُرسَل له جزء التسميع، والعكس للواجب.<br>' +
-                                        ' سيتم الإرسال إلى رقم الواتساب المسجل في شيت الموظفين.' +
-                                    '</small>' +
+
                                 '</div>' +
 
                                 '<div style="margin-bottom:10px;">' +
@@ -11506,7 +11495,7 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
             const hrsLeft = hasGrace ? Math.max(1, Math.ceil((Number(currentGraceUntil) - Date.now()) / 3600000)) : 0;
             const infoLine = hasGrace
                 ? `<div style="background:#e0f2fe;color:#0369a1;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:0.85rem;font-weight:700;">فترة السماح مفعّلة حالياً (متبقي حوالي ${hrsLeft} ساعة)</div>`
-                : `<div style="color:#475569;font-size:0.85rem;margin-bottom:10px;">يفتح الحساب مؤقتاً حتى لو شيت الحسابات معطّله، ويُغلق تلقائياً بانتهاء المدة.</div>`;
+                : ``;
 
             Swal.fire({
                 title: 'فترة سماح للطالب',
@@ -14383,61 +14372,42 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             </div>
 
             <div style="padding: 20px 22px; background: var(--surface); border-radius: 0 0 16px 16px;">
-                <!-- Smart Unified Search Box -->
+                <!-- Smart Unified Search Box (Typing Only) -->
                 <div class="eh-smart-search-wrap" style="position: relative; margin-bottom: 16px;">
-                    <label for="globalSmartSearchInput" style="display:block; font-weight:800; font-size:0.9rem; color:var(--dark); margin-bottom:7px;">
-                        <i class="fas fa-bolt" style="color:#E6B450;"></i> بحث سريع مباشر (طالب، صف، مجموعة، واجب، تسميع، اختبار، حصة، مكتبة)
+                    <label for="globalSmartSearchInput" style="display:block; font-weight:800; font-size:0.92rem; color:var(--dark); margin-bottom:8px;">
+                        <i class="fas fa-bolt" style="color:#E6B450;"></i> بحث سريع
                     </label>
                     <div class="eh-smart-input-box">
                         <i class="fas fa-search eh-smart-icon"></i>
                         <input type="text" id="globalSmartSearchInput" class="form-control eh-smart-input" autocomplete="off"
-                               placeholder="اكتب أي اسم طالب أو صف أو مجموعة أو عنوان واجب / تسميع..." />
+                               placeholder="اكتب اسم الطالب أو الصف أو المجموعة أو العنوان..." />
                         <button type="button" id="globalSmartClearBtn" class="eh-smart-clear hidden" onclick="clearGlobalSmartSearch()" title="مسح"><i class="fas fa-times"></i></button>
                     </div>
                     <div id="globalSmartSuggest" class="eh-smart-suggest hidden"></div>
                 </div>
 
-                <!-- Optional Flexible Filters -->
-                <div class="eh-gs-filters-box">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <span style="font-size:0.84rem; font-weight:800; color:var(--gray); display:flex; align-items:center; gap:6px;">
-                            <i class="fas fa-sliders-h"></i> فلاتر اختيارية (يمكنك البحث بأي خانة لوحدها)
-                        </span>
-                        <button type="button" class="eh-gs-reset-btn" onclick="resetGlobalSearchFilters()"><i class="fas fa-undo-alt"></i> مسح الفلاتر</button>
-                    </div>
-                    <!-- Hidden compatibility mode input -->
+                <!-- Hidden compatibility fields (real selects kept hidden so all legacy JS hooks work cleanly) -->
+                <div style="display:none !important;" aria-hidden="true">
                     <input type="hidden" id="globalSearchMode" value="smart" />
-                    <div class="form-container" style="margin-bottom: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
-                        <div class="form-group" id="globalSearchStudentDiv" style="margin-bottom:0;">
-                            <label>الطالب <span style="font-weight:400; color:var(--gray); font-size:0.78rem;">(اختياري)</span></label>
-                            <select class="form-control student-select" id="globalSearchStudent"></select>
-                        </div>
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label>نوع المحتوى</label>
-                            <select id="globalSearchType" class="form-control" style="font-weight:bold;">
-                                <option value="all">كل شيء (شامل)</option>
-                                <option value="latest">آخر ما تم تسجيله (واجب وتسميع وحصص)</option>
-                                <option value="wajib">الواجبات</option>
-                                <option value="tasmiya">التسميع</option>
-                                <option value="ikhtibarat">الاختبارات</option>
-                                <option value="hossas">الحصص</option>
-                                <option value="library">المكتبة</option>
-                            </select>
-                        </div>
-                        <div class="form-group" id="globalSearchGroupDiv" style="grid-column: 1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:0;">
-                            <div>
-                                <label>الصف الدراسي <span style="font-weight:400; color:var(--gray); font-size:0.78rem;">(اختياري)</span></label>
-                                <select class="form-control grade-select" id="globalSearchGrade"></select>
-                            </div>
-                            <div>
-                                <label>المجموعة <span style="font-weight:400; color:var(--gray); font-size:0.78rem;">(اختياري)</span></label>
-                                <select class="form-control group-select" id="globalSearchGroup"></select>
-                            </div>
-                        </div>
+                    <div id="globalSearchStudentDiv">
+                        <select id="globalSearchStudent" data-eh-combo-ignore="1"><option value=""></option></select>
                     </div>
+                    <div id="globalSearchGroupDiv">
+                        <select id="globalSearchGrade" data-eh-combo-ignore="1"><option value=""></option></select>
+                        <select id="globalSearchGroup" data-eh-combo-ignore="1"><option value=""></option></select>
+                    </div>
+                    <select id="globalSearchType" data-eh-combo-ignore="1">
+                        <option value="all" selected>كل شيء</option>
+                        <option value="latest">آخر ما تم تسجيله</option>
+                        <option value="wajib">الواجبات</option>
+                        <option value="tasmiya">التسميع</option>
+                        <option value="ikhtibarat">الاختبارات</option>
+                        <option value="hossas">الحصص</option>
+                        <option value="library">المكتبة</option>
+                    </select>
                 </div>
 
-                <div style="margin-top: 16px;">
+                <div style="margin-top: 14px;">
                     <button type="button" id="globalSearchSubmitBtn" class="btn btn-primary" onclick="performGlobalSearch(this)" style="width:100%; font-weight:bold; font-size:1.05rem; padding:11px; border-radius:10px;">
                         <i class="fas fa-search"></i> بدء البحث
                     </button>
@@ -17716,7 +17686,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                         bodyHtml = '<div style="padding:12px; background:#f8fafc; border-radius:8px; text-align:center; color:#94a3b8; font-size:0.82rem; border:1px dashed #cbd5e1;">لا توجد مهام مسجلة في هذا القسم خلال الفترة المحددة</div>';
                     } else if (secKey === 'ikhtibarat' && k.isAutoGraded) {
                         // عرض خاص ومفصل للاختبارات (تصحيح تلقائي — تقييم إعداد ورفع الاختبار لكل صف)
-                        bodyHtml += '<div style="background:#ecfeff; border:1px solid #C6DED2; border-radius:8px; padding:7px 11px; font-size:0.77rem; color:#155e75; margin-bottom:10px; font-weight:600;"><i class="fas fa-robot" style="margin-left:5px;"></i> الاختبارات تُصحّح تلقائياً من المنصة — التقييم هنا لإعداد ورفع الاختبارات لكل صف دراسي متاح للموظف</div>';
+                        
                         bodyHtml += '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:10px;">' +
                             metricCell('تغطية الصفوف', (k.gradeCoverage !== null ? k.gradeCoverage + '%' : '—'), 'تم الرفع لـ ' + (k.coveredGrades || 0) + ' من ' + (k.totalGrades || 0) + ' صف', k.gradeCoverage, 'نسبة الصفوف المتاحة للموظف التي تم إعداد ورفع اختبار لها خلال الفترة.') +
                             metricCell('إنجاز الاختبارات', (k.volume !== null ? k.volume + '%' : '—'), 'رُفع ' + (k.publishedCount || 0) + ' من ' + (k.targetTotal || 0) + ' اختبار', k.volume, 'عدد الاختبارات التي أعدّها وأرسلها الموظف مقارنة بالمستهدف المطلوب.') +
@@ -18669,7 +18639,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
         window.__applyGlobalSearchPermissions_ = function() {
             var sel = document.getElementById('globalSearchType');
             var emp = window.currentEmployee;
-            if (!sel || !emp) return;
+            if (!sel || !sel.options || !emp) return;
             var isAdmin = (typeof isPlatformAdmin === 'function' && isPlatformAdmin(emp));
             var allowedSecs = [];
             if (!isAdmin) {
@@ -20262,7 +20232,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             var mTitleNew = document.getElementById('gepModalTitle'); if (mTitleNew) mTitleNew.innerHTML = '<i class="fas fa-code" style="color:#E6B450;"></i> الخطوة 2: اسم الاختبار ولصق الكود';
             var totalQ = activeBranches.reduce(function(a, b) { return a + (Number(b.count) || 5); }, 0);
             var subEl = document.getElementById('gewSubtitle');
-            if (subEl) subEl.textContent = 'الصف: ' + task.grade + ' • إجمالي الأسئلة: ' + totalQ + ' سؤال (الفروع والأعداد محددة تلقائياً من المدير)';
+            if (subEl) subEl.textContent = 'الصف: ' + task.grade + ' • إجمالي الأسئلة: ' + totalQ + ' سؤال';
 
             var chipsEl = document.getElementById('gewSummaryChips');
             if (chipsEl) {
@@ -20487,7 +20457,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             var t = ctx.task;
             var adv = (ctx.blueprint && ctx.blueprint.advanced) || {};
             var autoInfo = document.getElementById('gepAutoInfo');
-            if (autoInfo) autoInfo.textContent = 'التعيين والإعدادات المتقدمة مجهزة تلقائياً من المدير — اكتب اسم الاختبار والصق الكود فقط';
+            if (autoInfo) autoInfo.textContent = '';
 
             var badges = document.getElementById('gepTargetBadges');
             if (badges) {
@@ -20587,7 +20557,7 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                     showNotify('warning', (editRes && editRes.message) || 'يمكنك لصق الكود المحدّث للاستبدال');
                 }
                 var mTitle = document.getElementById('gepModalTitle');
-                if (mTitle) mTitle.innerHTML = '<i class="fas fa-edit" style="color:#E6B450;"></i> تعديل الاختبار المنشور (سيتم استبدال الرابط القديم تلقائياً)';
+                if (mTitle) mTitle.innerHTML = '<i class="fas fa-edit" style="color:#E6B450;"></i> تعديل الاختبار المنشور';
                 openGuidedPublishStep();
             }).catch(function(err) {
                 if (btn) toggleLoading(btn, false);
@@ -24975,13 +24945,69 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             }, 120);
         };
 
+        function getAllGradesAndGroupsMap_() {
+            var map = {};
+            function ensureGrade(g) {
+                var s = String(g || '').trim();
+                if (!s) return null;
+                if (!map[s]) map[s] = [];
+                return s;
+            }
+            function addPair(g, gp) {
+                var gs = ensureGrade(g);
+                var gps = String(gp || '').trim();
+                if (gs && gps && map[gs].indexOf(gps) === -1) {
+                    map[gs].push(gps);
+                }
+            }
+            var settings = window.currentPlatformSettings || {};
+            (settings.grades || []).forEach(ensureGrade);
+            if (typeof getFilteredRelations === 'function') {
+                (getFilteredRelations() || []).forEach(function(r) {
+                    if (!r) return;
+                    if (r.grade && r.group) addPair(r.grade, r.group);
+                    else if (r.grade) ensureGrade(r.grade);
+                });
+            }
+            var allSt = (Array.isArray(window.allStudentsFullData) && window.allStudentsFullData.length)
+                ? window.allStudentsFullData
+                : ((typeof globalStudents !== 'undefined' && Array.isArray(globalStudents)) ? globalStudents : []);
+            allSt.forEach(function(st) {
+                if (!st || typeof st !== 'object') return;
+                var g = st.grade || st.class || '';
+                var gp = st.group || '';
+                if (g && gp) addPair(g, gp);
+                else if (g) ensureGrade(g);
+            });
+            return map;
+        }
+
         function buildSmartSuggestions(query) {
             var q = normAr(query);
+            if (!q) return [];
+
             var suggestions = [];
             var typeLabels = { wajib: 'واجب', tasmiya: 'تسميع', ikhtibarat: 'اختبار', hossas: 'حصة', library: 'مكتبة' };
             var typeColors = { wajib: '#d97706', tasmiya: '#1A563E', ikhtibarat: '#dc2626', hossas: '#0f766e', library: '#2563eb' };
 
-            // 1. Students
+            // 1. Grades with ALL their groups (no cap — show every matching grade + its groups)
+            var gradeMap = getAllGradesAndGroupsMap_();
+            var matchedGradeBlocks = [];
+            Object.keys(gradeMap).forEach(function(g) {
+                var groups = gradeMap[g] || [];
+                var gradeMatches = normAr(g).indexOf(q) !== -1;
+                var matchedGroups = groups.filter(function(gp) {
+                    return gradeMatches || normAr(gp).indexOf(q) !== -1 || normAr(g + ' ' + gp).indexOf(q) !== -1;
+                });
+                if (gradeMatches || matchedGroups.length > 0) {
+                    matchedGradeBlocks.push({
+                        grade: g,
+                        groups: gradeMatches ? groups : matchedGroups
+                    });
+                }
+            });
+
+            // 2. Students
             var students = (typeof globalStudents !== 'undefined' && Array.isArray(globalStudents)) ? globalStudents : [];
             var stHits = [];
             for (var i = 0; i < students.length; i++) {
@@ -24991,35 +25017,18 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 var cd = typeof st === 'object' ? String(st.code || '') : '';
                 var gr = typeof st === 'object' ? (st.grade || st.class || '') : '';
                 var gp = typeof st === 'object' ? (st.group || '') : '';
-                if (!q || normAr(cleanNm + ' ' + nm + ' ' + cd).indexOf(q) !== -1) {
+                if (normAr(cleanNm + ' ' + nm + ' ' + cd).indexOf(q) !== -1) {
                     stHits.push({ kind: 'student', label: cleanNm, rawValue: nm, sub: [gr, gp].filter(Boolean).join(' - '), badge: 'طالب', color: '#1A563E' });
-                    if (stHits.length >= 6) break;
+                    if (stHits.length >= 8) break;
                 }
             }
-
-            // 2. Grades & Groups
-            var settings = window.currentPlatformSettings || {};
-            var grades = settings.grades || [];
-            var groups = settings.groups || [];
-            var grHits = [];
-            grades.forEach(function(g) {
-                if (!q || normAr(g).indexOf(q) !== -1) {
-                    if (grHits.length < 4) grHits.push({ kind: 'grade', label: g, rawValue: g, sub: 'الصف كامل', badge: 'صف', color: '#0f766e' });
-                }
-            });
-            var gpHits = [];
-            groups.forEach(function(gp) {
-                if (!q || normAr(gp).indexOf(q) !== -1) {
-                    if (gpHits.length < 4) gpHits.push({ kind: 'group', label: gp, rawValue: gp, sub: 'المجموعة', badge: 'مجموعة', color: '#b45309' });
-                }
-            });
 
             // 3. Content titles (wajib, tasmiya, ikhtibarat, hossas, library)
             var ctHits = [];
             if (Array.isArray(_gsCatalogCache)) {
                 for (var j = 0; j < _gsCatalogCache.length; j++) {
                     var item = _gsCatalogCache[j];
-                    if (!q || normAr(item.title + ' ' + (typeLabels[item.contentType] || '')).indexOf(q) !== -1) {
+                    if (normAr(item.title + ' ' + (typeLabels[item.contentType] || '')).indexOf(q) !== -1) {
                         ctHits.push({
                             kind: 'content',
                             label: item.title,
@@ -25034,49 +25043,77 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
                 }
             }
 
+            if (matchedGradeBlocks.length) {
+                suggestions.push({ category: 'الصفوف والمجموعات', icon: 'fa-school', isGradeTree: true, blocks: matchedGradeBlocks });
+            }
             if (stHits.length) suggestions.push({ category: 'الطلاب', icon: 'fa-user-graduate', items: stHits });
-            if (grHits.length) suggestions.push({ category: 'الصفوف الدراسية', icon: 'fa-school', items: grHits });
-            if (gpHits.length) suggestions.push({ category: 'المجموعات', icon: 'fa-users', items: gpHits });
-            if (ctHits.length) suggestions.push({ category: 'الواجبات والتسميع والمحتوى', icon: 'fa-book-open', items: ctHits });
+            if (ctHits.length) suggestions.push({ category: 'المحتوى', icon: 'fa-book-open', items: ctHits });
             return suggestions;
         }
 
         function renderSmartSuggestions(query) {
             var box = document.getElementById('globalSmartSuggest');
             if (!box) return;
+            if (!query || !query.trim()) {
+                _gsCurrentSuggestions = [];
+                _gsActiveSuggestIdx = -1;
+                box.innerHTML = '';
+                box.classList.add('hidden');
+                return;
+            }
             var groups = buildSmartSuggestions(query);
             _gsCurrentSuggestions = [];
             _gsActiveSuggestIdx = -1;
 
             if (groups.length === 0) {
-                if (query && query.trim()) {
-                    box.innerHTML = '<div class="eh-smart-item" data-sidx="-1"><span><i class="fas fa-search" style="color:#1A563E; margin-left:6px;"></i> ابحث مباشرة عن: <b>' + escHtml(query.trim()) + '</b></span><span class="eh-smart-badge" style="background:rgba(26,86,62,0.12); color:#1A563E;">Enter</span></div>';
-                    box.classList.remove('hidden');
-                    box.querySelector('.eh-smart-item').onmousedown = function(ev) {
-                        ev.preventDefault();
-                        box.classList.add('hidden');
-                        window.performGlobalSearch();
-                    };
-                } else {
+                box.innerHTML = '<div class="eh-smart-item" data-sidx="-1"><span><i class="fas fa-search" style="color:#1A563E; margin-left:6px;"></i> ابحث عن: <b>' + escHtml(query.trim()) + '</b></span><span class="eh-smart-badge" style="background:rgba(26,86,62,0.12); color:#1A563E;">Enter</span></div>';
+                box.classList.remove('hidden');
+                box.querySelector('.eh-smart-item').onmousedown = function(ev) {
+                    ev.preventDefault();
                     box.classList.add('hidden');
-                }
+                    window.performGlobalSearch();
+                };
                 return;
             }
 
             var html = '';
             groups.forEach(function(grp) {
                 html += '<div class="eh-smart-cat"><i class="fas ' + grp.icon + '"></i> ' + grp.category + '</div>';
-                grp.items.forEach(function(it) {
-                    var idx = _gsCurrentSuggestions.length;
-                    _gsCurrentSuggestions.push(it);
-                    html += '<div class="eh-smart-item" data-sidx="' + idx + '">' +
-                            '<div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' +
-                                '<span style="font-weight:700;">' + escHtml(it.label) + '</span>' +
-                                (it.sub ? ' <span style="font-size:0.76rem; color:var(--gray);">(' + escHtml(it.sub) + ')</span>' : '') +
-                            '</div>' +
-                            '<span class="eh-smart-badge" style="background:' + it.color + '18; color:' + it.color + ';">' + escHtml(it.badge) + '</span>' +
-                            '</div>';
-                });
+                if (grp.isGradeTree && Array.isArray(grp.blocks)) {
+                    grp.blocks.forEach(function(blk) {
+                        var gIdx = _gsCurrentSuggestions.length;
+                        _gsCurrentSuggestions.push({ kind: 'grade', label: blk.grade, rawValue: blk.grade });
+                        html += '<div style="border-bottom:1px solid var(--border, #e2e8f0); padding:6px 8px;">';
+                        html += '<div class="eh-smart-item" data-sidx="' + gIdx + '" style="border-radius:8px; padding:7px 10px;">' +
+                                    '<div style="font-weight:800; color:var(--dark);"><i class="fas fa-school" style="color:#0f766e; margin-left:6px;"></i>' + escHtml(blk.grade) + '</div>' +
+                                    '<span class="eh-smart-badge" style="background:rgba(15,118,110,0.14); color:#0f766e;">الصف كامل</span>' +
+                                '</div>';
+                        if (blk.groups && blk.groups.length > 0) {
+                            html += '<div style="display:flex; flex-wrap:wrap; gap:6px; padding:6px 10px 4px 10px;">';
+                            blk.groups.forEach(function(gpName) {
+                                var gpIdx = _gsCurrentSuggestions.length;
+                                _gsCurrentSuggestions.push({ kind: 'grade_group', label: gpName, gradeValue: blk.grade, groupValue: gpName });
+                                html += '<button type="button" class="eh-smart-item" data-sidx="' + gpIdx + '" style="display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:99px; border:1px solid rgba(180,83,9,0.28); background:rgba(180,83,9,0.08); color:#92400e; font-size:0.8rem; font-weight:700; cursor:pointer; width:auto;">' +
+                                            '<i class="fas fa-users" style="font-size:0.72rem;"></i> ' + escHtml(gpName) +
+                                        '</button>';
+                            });
+                            html += '</div>';
+                        }
+                        html += '</div>';
+                    });
+                } else {
+                    grp.items.forEach(function(it) {
+                        var idx = _gsCurrentSuggestions.length;
+                        _gsCurrentSuggestions.push(it);
+                        html += '<div class="eh-smart-item" data-sidx="' + idx + '">' +
+                                '<div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' +
+                                    '<span style="font-weight:700;">' + escHtml(it.label) + '</span>' +
+                                    (it.sub ? ' <span style="font-size:0.76rem; color:var(--gray);">(' + escHtml(it.sub) + ')</span>' : '') +
+                                '</div>' +
+                                '<span class="eh-smart-badge" style="background:' + it.color + '18; color:' + it.color + ';">' + escHtml(it.badge) + '</span>' +
+                                '</div>';
+                    });
+                }
             });
 
             box.innerHTML = html;
@@ -25091,38 +25128,57 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
             });
         }
 
+        function setHiddenSelectVal_(el, val) {
+            if (!el) return;
+            var v = String(val || '');
+            if (el.tagName === 'SELECT') {
+                var found = false;
+                for (var i = 0; i < el.options.length; i++) {
+                    if (el.options[i].value === v) { found = true; break; }
+                }
+                if (!found) {
+                    var o = document.createElement('option');
+                    o.value = v;
+                    o.textContent = v;
+                    el.appendChild(o);
+                }
+            }
+            el.value = v;
+        }
+
         function applySmartSuggestion(it) {
             if (!it) return;
             var sugBox = document.getElementById('globalSmartSuggest');
             if (sugBox) sugBox.classList.add('hidden');
 
-            // Reset other filters cleanly before applying chosen suggestion
             var stEl = document.getElementById('globalSearchStudent');
             var grEl = document.getElementById('globalSearchGrade');
             var gpEl = document.getElementById('globalSearchGroup');
             var tpEl = document.getElementById('globalSearchType');
             var inp = document.getElementById('globalSmartSearchInput');
 
+            setHiddenSelectVal_(stEl, '');
+            setHiddenSelectVal_(grEl, '');
+            setHiddenSelectVal_(gpEl, '');
+            setHiddenSelectVal_(tpEl, 'all');
+
             if (it.kind === 'student') {
-                if (grEl) grEl.value = '';
-                if (gpEl) gpEl.value = '';
-                if (stEl) stEl.value = it.rawValue;
+                setHiddenSelectVal_(stEl, it.rawValue);
                 if (inp) inp.value = '';
             } else if (it.kind === 'grade') {
-                if (stEl) stEl.value = '';
-                if (gpEl) gpEl.value = '';
-                if (grEl) grEl.value = it.rawValue;
+                setHiddenSelectVal_(grEl, it.rawValue);
+                if (inp) inp.value = '';
+            } else if (it.kind === 'grade_group') {
+                setHiddenSelectVal_(grEl, it.gradeValue);
+                setHiddenSelectVal_(gpEl, it.groupValue);
                 if (inp) inp.value = '';
             } else if (it.kind === 'group') {
-                if (stEl) stEl.value = '';
-                if (grEl) grEl.value = '';
-                if (gpEl) gpEl.value = it.rawValue;
+                setHiddenSelectVal_(gpEl, it.rawValue);
                 if (inp) inp.value = '';
             } else if (it.kind === 'content') {
                 if (inp) inp.value = it.rawValue;
-                if (tpEl && it.contentType) tpEl.value = it.contentType;
+                if (tpEl && it.contentType) setHiddenSelectVal_(tpEl, it.contentType);
             }
-            refreshAllCombos();
             window.performGlobalSearch(document.getElementById('globalSearchSubmitBtn'));
         }
 
@@ -25136,9 +25192,18 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
 
             inp.addEventListener('focus', function() {
                 loadGlobalSearchCatalog(false);
-                renderSmartSuggestions(inp.value);
+                if (inp.value && inp.value.trim()) {
+                    renderSmartSuggestions(inp.value);
+                }
             });
             inp.addEventListener('input', function() {
+                // Clear hidden selections whenever user types a fresh query
+                ['globalSearchStudent', 'globalSearchGrade', 'globalSearchGroup'].forEach(function(id) {
+                    var el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                var tpEl = document.getElementById('globalSearchType');
+                if (tpEl) tpEl.value = 'all';
                 if (clr) clr.classList.toggle('hidden', !inp.value.trim());
                 renderSmartSuggestions(inp.value);
             });
@@ -25469,5 +25534,670 @@ function loadEmployeesPerformanceDashboard(startDate, endDate) {
         };
     })();
     </script>
+
+    <!-- Extra Live Session Modal -->
+    <div id="extraLiveSessionModal" class="modal" style="display:none; z-index: 5300;">
+        <div class="modal-content" style="max-width: 560px; padding: 0; border-radius: 16px; overflow: hidden;">
+            <div style="background: linear-gradient(135deg, var(--primary), var(--primary-dark)); padding: 16px 20px; color: #fff; display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin:0; font-size:1.1rem; font-weight:800;"><i class="fas fa-broadcast-tower" style="color:#E6B450;"></i> بدء حصة استثنائية فورية</h3>
+                <button type="button" onclick="closeModal('extraLiveSessionModal')" style="background:none; border:none; color:#fff; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <div style="padding: 20px; background: var(--surface);">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>الصف الدراسي</label>
+                        <select class="form-control grade-select" id="extraLiveGrade" onchange="onExtraLiveGroupChanged()"></select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>المجموعة</label>
+                        <select class="form-control group-select" id="extraLiveGroup" onchange="onExtraLiveGroupChanged()"></select>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label>رابط Google Meet</label>
+                    <input type="url" class="form-control" id="extraLiveMeetLink" dir="ltr" placeholder="https://meet.google.com/..." />
+                </div>
+                <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:12px; margin-bottom:14px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>عنوان الحصة (اختياري)</label>
+                        <input type="text" class="form-control" id="extraLiveTitle" placeholder="اختياري لتوثيق الشيت فقط" />
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>مدة الظهور</label>
+                        <select class="form-control" id="extraLiveDuration">
+                            <option value="60">60 دقيقة</option>
+                            <option value="90" selected>90 دقيقة</option>
+                            <option value="120">120 دقيقة</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" id="btnStartExtraLive" class="btn btn-success" onclick="submitExtraLiveSession(this)" style="width:100%; font-weight:800; padding:11px; border-radius:10px;">
+                    <i class="fas fa-rocket"></i> بدء الحصة الآن وإظهار البانر للطلاب
+                </button>
+                <div id="activeExtraLiveList" style="margin-top:16px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup Editor Modal -->
+    <div id="popupEditorModal" class="modal" style="display:none; z-index: 5400;">
+        <div class="modal-content" style="max-width: 720px; padding: 0; border-radius: 16px; overflow: hidden; max-height: 92vh; display:flex; flex-direction:column;">
+            <div style="background: linear-gradient(135deg, var(--primary), var(--primary-dark)); padding: 16px 20px; color: #fff; display: flex; justify-content: space-between; align-items: center; flex-shrink:0;">
+                <h3 id="popupEditorTitle" style="margin:0; font-size:1.1rem; font-weight:800;"><i class="fas fa-window-restore" style="color:#E6B450;"></i> إعداد نافذة منبثقة</h3>
+                <button type="button" onclick="closeModal('popupEditorModal')" style="background:none; border:none; color:#fff; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <div style="padding: 18px 20px; background: var(--surface); overflow-y:auto; flex:1;">
+                <input type="hidden" id="popEditId" value="" />
+                <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>العنوان</label>
+                        <input type="text" class="form-control" id="popTitle" placeholder="رمضان كريم / عالم في دقيقة..." />
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>شارة علوية (اختياري)</label>
+                        <input type="text" class="form-control" id="popBadge" placeholder="مناسبة / علماء اللغة" />
+                    </div>
+                </div>
+
+                <!-- Formatting Toolbar -->
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--surface-hover,#f8fafc); border:1px solid var(--border); padding:8px 10px; border-radius:10px; margin-bottom:8px;">
+                    <select id="popFontSize" class="form-control" style="width:auto; padding:4px 8px; height:32px; font-size:0.82rem;">
+                        <option value="sm">خط صغير</option>
+                        <option value="md" selected>خط متوسط</option>
+                        <option value="lg">خط كبير</option>
+                        <option value="xl">خط ضخم</option>
+                    </select>
+                    <select id="popTextStyle" class="form-control" style="width:auto; padding:4px 8px; height:32px; font-size:0.82rem;">
+                        <option value="normal">نص عادي</option>
+                        <option value="poetry">بيت شعر</option>
+                        <option value="quote">اقتباس مميز</option>
+                    </select>
+                    <select id="popAlign" class="form-control" style="width:auto; padding:4px 8px; height:32px; font-size:0.82rem;">
+                        <option value="right">محاذاة يمين</option>
+                        <option value="center">توسيط</option>
+                    </select>
+                    <button type="button" id="popBoldBtn" class="btn btn-sm btn-outline-secondary" onclick="this.classList.toggle('btn-primary'); this.classList.toggle('btn-outline-secondary');" style="height:32px; font-weight:900;">B</button>
+                    <button type="button" id="popItalicBtn" class="btn btn-sm btn-outline-secondary" onclick="this.classList.toggle('btn-primary'); this.classList.toggle('btn-outline-secondary');" style="height:32px; font-style:italic;">I</button>
+                    <input type="color" id="popTextColor" value="#0f172a" style="width:34px; height:32px; border:1px solid var(--border); border-radius:6px; cursor:pointer; padding:2px;" title="لون النص" />
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('popTextColor').value='#1A563E'" style="width:24px; height:24px; padding:0; border-radius:50%; background:#1A563E; border:none;" title="أخضر الهليهي"></button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('popTextColor').value='#B45309'" style="width:24px; height:24px; padding:0; border-radius:50%; background:#B45309; border:none;" title="ذهبي"></button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('popTextColor').value='#0f172a'" style="width:24px; height:24px; padding:0; border-radius:50%; background:#0f172a; border:none;" title="داكن"></button>
+                </div>
+
+                <div class="form-group" style="margin-bottom:12px;">
+                    <textarea class="form-control" id="popBody" rows="4" placeholder="اكتب النص أو الأبيات هنا..."></textarea>
+                </div>
+
+                <!-- Image Upload / URL -->
+                <div style="display:grid; grid-template-columns:1.5fr 1fr auto; gap:10px; align-items:end; margin-bottom:12px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>رابط الصورة أو ارفع صورة</label>
+                        <input type="url" class="form-control" id="popImageUrl" dir="ltr" placeholder="https://..." />
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>موضع الصورة</label>
+                        <select class="form-control" id="popImageLayout">
+                            <option value="top">أعلى النص</option>
+                            <option value="side">بجانب النص</option>
+                            <option value="poster">بوستر كامل</option>
+                        </select>
+                    </div>
+                    <div>
+                        <input type="file" id="popImageFile" accept="image/*" style="display:none;" onchange="handlePopupImageUpload_(this)" />
+                        <button type="button" id="popUploadImgBtn" class="btn btn-outline-primary" onclick="document.getElementById('popImageFile').click()" style="height:40px;"><i class="fas fa-upload"></i> رفع صورة</button>
+                    </div>
+                </div>
+
+                <!-- Targeting + Frequency + Dates -->
+                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">
+                    <div class="form-group" style="margin:0;">
+                        <label>الاستهداف</label>
+                        <select class="form-control" id="popTargetType" onchange="togglePopupTargetFields_()">
+                            <option value="all">جميع الطلاب</option>
+                            <option value="grade">صف دراسي</option>
+                            <option value="group">صف ومجموعة</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>تكرار الظهور</label>
+                        <select class="form-control" id="popFrequency">
+                            <option value="once">مرة واحدة فقط</option>
+                            <option value="daily">مرة يومياً</option>
+                            <option value="always">في كل دخول</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0; display:flex; align-items:center; padding-top:22px;">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0; font-weight:800;">
+                            <input type="checkbox" id="popActive" checked style="width:18px; height:18px;" /> مفعّلة
+                        </label>
+                    </div>
+                </div>
+
+                <div id="popTargetGradeGroupRow" class="hidden" style="display:none; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                    <div class="form-group" style="margin:0;"><label>الصف الدراسي</label><select class="form-control grade-select" id="popGrade"></select></div>
+                    <div class="form-group" id="popGroupWrap" style="margin:0;"><label>المجموعة</label><select class="form-control group-select" id="popGroup"></select></div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
+                    <div class="form-group" style="margin:0;"><label>من تاريخ (اختياري)</label><input type="date" class="form-control" id="popStartDate" /></div>
+                    <div class="form-group" style="margin:0;"><label>إلى تاريخ (اختياري)</label><input type="date" class="form-control" id="popEndDate" /></div>
+                    <div class="form-group" style="margin:0;"><label>مدة الظهور (ثانية)</label><input type="number" class="form-control" id="popDurationSec" min="0" max="600" placeholder="0 = يدوي" /></div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1.4fr; gap:10px; margin-bottom:16px;">
+                    <div class="form-group" style="margin:0;"><label>نص الزر (اختياري)</label><input type="text" class="form-control" id="popBtnText" placeholder="اقرأ المزيد..." /></div>
+                    <div class="form-group" style="margin:0;"><label>رابط الزر (اختياري)</label><input type="url" class="form-control" id="popBtnUrl" dir="ltr" placeholder="https://..." /></div>
+                </div>
+
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="btn btn-outline-primary" onclick="previewPopupFromEditor_()" style="flex:1; font-weight:800;"><i class="fas fa-eye"></i> معاينة</button>
+                    <button type="button" id="btnSavePopup" class="btn btn-success" onclick="savePopupFromEditor_(this)" style="flex:2; font-weight:800;"><i class="fas fa-save"></i> حفظ ونشر</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<style>
+  .eh-popup-overlay {
+    position: fixed; inset: 0; z-index: 99990;
+    background: rgba(15, 23, 42, 0.68);
+    backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; animation: ehPopFadeIn 0.22s ease;
+  }
+  .eh-popup-overlay.open { display: flex; }
+  @keyframes ehPopFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ehPopScaleIn { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .eh-popup-card {
+    position: relative; width: 100%; max-width: 540px; max-height: 90vh;
+    overflow-y: auto; border-radius: 22px;
+    background: var(--card-bg, #ffffff); color: var(--text-primary, #0f172a);
+    border: 1.5px solid rgba(26, 86, 62, 0.22);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    animation: ehPopScaleIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    font-family: 'Cairo', sans-serif;
+  }
+  [data-theme="dark"] .eh-popup-card, .dark .eh-popup-card {
+    background: #1e293b; color: #f8fafc; border-color: rgba(230, 180, 80, 0.28);
+  }
+  .eh-popup-close {
+    position: absolute; top: 12px; left: 12px; z-index: 5;
+    width: 34px; height: 34px; border-radius: 50%; border: none;
+    background: rgba(15, 23, 42, 0.55); color: #ffffff;
+    font-size: 1.05rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .eh-popup-close:hover { background: rgba(220, 38, 38, 0.85); transform: scale(1.08); }
+  .eh-popup-img-top { width: 100%; max-height: 290px; object-fit: cover; display: block; border-radius: 20px 20px 0 0; }
+  .eh-popup-img-poster { width: 100%; max-height: 70vh; object-fit: contain; display: block; border-radius: 20px 20px 0 0; background: #0f172a; }
+  .eh-popup-side-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 0; align-items: stretch; }
+  .eh-popup-side-grid img { width: 100%; height: 100%; min-height: 220px; max-height: 360px; object-fit: cover; display: block; border-radius: 0 20px 20px 0; }
+  @media (max-width: 560px) {
+    .eh-popup-side-grid { grid-template-columns: 1fr; }
+    .eh-popup-side-grid img { max-height: 220px; border-radius: 20px 20px 0 0; }
+  }
+  .eh-popup-body { padding: 22px 24px 20px; }
+  .eh-popup-badge {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    background: linear-gradient(135deg, rgba(26,86,62,0.12), rgba(230,180,80,0.2));
+    color: #1A563E; font-weight: 800; font-size: 0.78rem; margin-bottom: 10px;
+    border: 1px solid rgba(26,86,62,0.18);
+  }
+  [data-theme="dark"] .eh-popup-badge, .dark .eh-popup-badge { color: #F5D487; border-color: rgba(230,180,80,0.35); }
+  .eh-popup-title { margin: 0 0 10px; font-weight: 900; line-height: 1.4; }
+  .eh-popup-text { margin: 0; line-height: 1.85; white-space: pre-line; }
+  .eh-popup-text.style-poetry {
+    font-family: 'Amiri', 'Cairo', serif; text-align: center !important;
+    background: rgba(26,86,62,0.06); padding: 14px 16px; border-radius: 14px;
+    border-right: 4px solid #E6B450; line-height: 2.1;
+  }
+  .eh-popup-text.style-quote {
+    background: rgba(230,180,80,0.1); padding: 14px 16px; border-radius: 14px;
+    border-right: 4px solid #1A563E;
+  }
+  .eh-popup-actions {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    padding: 0 24px 20px;
+  }
+  .eh-popup-btn-primary {
+    flex: 1; min-width: 140px; padding: 10px 18px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #1A563E, #134230); color: #fff;
+    font-weight: 800; font-size: 0.92rem; cursor: pointer; text-decoration: none;
+    text-align: center; font-family: 'Cairo', sans-serif;
+  }
+  .eh-popup-btn-close {
+    padding: 10px 22px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.45);
+    background: transparent; color: inherit; font-weight: 700; font-size: 0.9rem;
+    cursor: pointer; font-family: 'Cairo', sans-serif;
+  }
+</style>
+<div id="ehPlatformPopupModal" class="eh-popup-overlay" onclick="if(event.target===this) closeEhPlatformPopup_()">
+  <div class="eh-popup-card" role="dialog" aria-modal="true">
+    <button type="button" class="eh-popup-close" onclick="closeEhPlatformPopup_()" aria-label="إغلاق">×</button>
+    <div id="ehPlatformPopupInner"></div>
+  </div>
+</div>
+<script>
+(function() {
+  var _ehPopupQueue = [];
+  var _ehPopupActive = null;
+
+  function _todayEgyptKey_() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); }
+    catch (_e) { return new Date().toISOString().slice(0, 10); }
+  }
+
+  function _escPop_(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function _shouldShowPopup_(p) {
+    if (!p || !p.id) return false;
+    var freq = p.frequency || 'once';
+    if (freq === 'always') {
+      return !window._ehPopupsShownThisLoad || !window._ehPopupsShownThisLoad[p.id];
+    }
+    try {
+      if (freq === 'once') {
+        return localStorage.getItem('eh_popup_seen_' + p.id) !== '1';
+      }
+      if (freq === 'daily') {
+        return localStorage.getItem('eh_popup_seen_day_' + p.id) !== _todayEgyptKey_();
+      }
+    } catch (_e) {}
+    return true;
+  }
+
+  function _markPopupSeen_(p) {
+    if (!p || !p.id) return;
+    window._ehPopupsShownThisLoad = window._ehPopupsShownThisLoad || {};
+    window._ehPopupsShownThisLoad[p.id] = true;
+    var freq = p.frequency || 'once';
+    try {
+      if (freq === 'once') localStorage.setItem('eh_popup_seen_' + p.id, '1');
+      else if (freq === 'daily') localStorage.setItem('eh_popup_seen_day_' + p.id, _todayEgyptKey_());
+    } catch (_e) {}
+  }
+
+  function _showNextPopup_() {
+    var modal = document.getElementById('ehPlatformPopupModal');
+    var inner = document.getElementById('ehPlatformPopupInner');
+    if (!modal || !inner) return;
+    if (!_ehPopupQueue.length) {
+      _ehPopupActive = null;
+      modal.classList.remove('open');
+      return;
+    }
+    var p = _ehPopupQueue.shift();
+    _ehPopupActive = p;
+    _markPopupSeen_(p);
+
+    var sizeMap = { sm: '0.9rem', md: '1.05rem', lg: '1.22rem', xl: '1.42rem' };
+    var titleSizeMap = { sm: '1.15rem', md: '1.35rem', lg: '1.55rem', xl: '1.8rem' };
+    var fSize = sizeMap[p.fontSize || 'md'] || '1.05rem';
+    var tSize = titleSizeMap[p.fontSize || 'md'] || '1.35rem';
+    var align = p.align === 'center' ? 'center' : 'right';
+    var colorStyle = p.textColor ? ('color:' + _escPop_(p.textColor) + ';') : '';
+    var weightStyle = p.bold ? 'font-weight:800;' : 'font-weight:500;';
+    var italicStyle = p.italic ? 'font-style:italic;' : '';
+    var textCls = 'eh-popup-text' + (p.textStyle === 'poetry' ? ' style-poetry' : (p.textStyle === 'quote' ? ' style-quote' : ''));
+    var layout = p.imageLayout || 'top';
+    var imgUrl = String(p.imageUrl || '').trim();
+
+    var textBlock = '<div class="eh-popup-body" style="text-align:' + align + ';">' +
+      (p.badge ? '<div class="eh-popup-badge">' + _escPop_(p.badge) + '</div>' : '') +
+      (p.title ? '<h3 class="eh-popup-title" style="font-size:' + tSize + ';' + colorStyle + '">' + _escPop_(p.title) + '</h3>' : '') +
+      (p.body ? '<div class="' + textCls + '" style="font-size:' + fSize + ';' + colorStyle + weightStyle + italicStyle + '">' + _escPop_(p.body) + '</div>' : '') +
+    '</div>';
+
+    var contentHtml = '';
+    if (imgUrl && layout === 'poster') {
+      contentHtml = '<img src="' + _escPop_(imgUrl) + '" class="eh-popup-img-poster" alt="">' +
+        ((p.title || p.body || p.badge) ? textBlock : '');
+    } else if (imgUrl && layout === 'side') {
+      contentHtml = '<div class="eh-popup-side-grid"><img src="' + _escPop_(imgUrl) + '" alt="">' + textBlock + '</div>';
+    } else {
+      contentHtml = (imgUrl ? '<img src="' + _escPop_(imgUrl) + '" class="eh-popup-img-top" alt="">' : '') + textBlock;
+    }
+
+    var actionsHtml = (p.btnText && p.btnUrl)
+      ? '<div class="eh-popup-actions"><a href="' + _escPop_(p.btnUrl) + '" target="_blank" rel="noopener" class="eh-popup-btn-primary" onclick="closeEhPlatformPopup_()">' + _escPop_(p.btnText) + '</a></div>'
+      : '';
+
+    var durSec = parseInt(p.durationSec || 0, 10) || 0;
+    var timerBarHtml = durSec > 0
+      ? '<div style="height:4px; width:100%; background:rgba(148,163,184,0.2); overflow:hidden;"><div id="ehPopupTimerBar" style="height:100%; width:100%; background:linear-gradient(90deg,#1A563E,#E6B450); transition:width ' + durSec + 's linear;"></div></div>'
+      : '';
+
+    if (window._ehPopupAutoTimer) { clearTimeout(window._ehPopupAutoTimer); window._ehPopupAutoTimer = null; }
+    inner.innerHTML = contentHtml + actionsHtml + timerBarHtml;
+    modal.classList.add('open');
+    if (durSec > 0) {
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+          var bar = document.getElementById('ehPopupTimerBar');
+          if (bar) bar.style.width = '0%';
+        });
+      });
+      window._ehPopupAutoTimer = setTimeout(function() {
+        window._ehPopupAutoTimer = null;
+        window.closeEhPlatformPopup_();
+      }, durSec * 1000);
+    }
+  }
+
+  window.closeEhPlatformPopup_ = function() {
+    if (window._ehPopupAutoTimer) { clearTimeout(window._ehPopupAutoTimer); window._ehPopupAutoTimer = null; }
+    if (_ehPopupQueue.length) {
+      _showNextPopup_();
+    } else {
+      var modal = document.getElementById('ehPlatformPopupModal');
+      if (modal) modal.classList.remove('open');
+      _ehPopupActive = null;
+    }
+  };
+
+  window.renderPlatformPopups_ = function(popups) {
+    if (!Array.isArray(popups) || !popups.length) return;
+    var due = popups.filter(_shouldShowPopup_);
+    if (!due.length) return;
+    _ehPopupQueue = due;
+    if (!_ehPopupActive) {
+      setTimeout(_showNextPopup_, 450);
+    }
+  };
+})();
+</script>
+
+    <script>
+    (function() {
+        // ---- 1. Extra Live Session Controller ----
+        window.openExtraLiveSessionModal = function() {
+            if (typeof populateAllGradeAndGroupSelects === 'function') populateAllGradeAndGroupSelects();
+            if (typeof openModal === 'function') openModal('extraLiveSessionModal');
+            document.getElementById('extraLiveTitle').value = '';
+            onExtraLiveGroupChanged();
+            loadActiveExtraLiveSessions_();
+        };
+
+        window.onExtraLiveGroupChanged = function() {
+            var g = (document.getElementById('extraLiveGrade') || {}).value || '';
+            var gp = (document.getElementById('extraLiveGroup') || {}).value || '';
+            var linkEl = document.getElementById('extraLiveMeetLink');
+            if (!linkEl) return;
+            var items = Array.isArray(window.allScheduleData) ? window.allScheduleData : [];
+            var found = '';
+            for (var i = 0; i < items.length; i++) {
+                var it = items[i];
+                if (!it || !it.link) continue;
+                if ((!g || String(it.grade || '').trim() === g) && (!gp || String(it.group || '').trim() === gp)) {
+                    found = it.link; break;
+                }
+            }
+            if (found) linkEl.value = found;
+        };
+
+        function loadActiveExtraLiveSessions_() {
+            var box = document.getElementById('activeExtraLiveList');
+            if (!box) return;
+            runGS('getActiveLiveSessionsGS').then(function(res) {
+                var list = (res && Array.isArray(res.sessions)) ? res.sessions : [];
+                if (!list.length) { box.innerHTML = ''; return; }
+                var html = '<div style="font-weight:800; font-size:0.85rem; margin-bottom:8px; color:var(--primary);">الحصص النشطة حالياً:</div>';
+                list.forEach(function(s) {
+                    html += '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--border); border-radius:10px; margin-bottom:6px; background:var(--surface-hover,#f8fafc);">' +
+                        '<div style="font-size:0.84rem; font-weight:700;">' + (s.grade || '') + (s.group ? ' — ' + s.group : '') + ' <span style="color:var(--gray); font-weight:600;">(' + (s.time || '') + ')</span></div>' +
+                        '<button type="button" class="btn btn-sm btn-danger" onclick="stopExtraLiveSession_(\'' + s.id + '\')">إنهاء</button>' +
+                    '</div>';
+                });
+                box.innerHTML = html;
+            }).catch(function() {});
+        }
+
+        window.stopExtraLiveSession_ = function(id) {
+            runGS('stopExtraLiveSessionGS', id).then(function() {
+                showNotify('success', 'تم إنهاء بانر الحصة الاستثنائية');
+                loadActiveExtraLiveSessions_();
+            });
+        };
+
+        window.submitExtraLiveSession = function(btn) {
+            var g = (document.getElementById('extraLiveGrade') || {}).value || '';
+            var gp = (document.getElementById('extraLiveGroup') || {}).value || '';
+            var link = ((document.getElementById('extraLiveMeetLink') || {}).value || '').trim();
+            var title = ((document.getElementById('extraLiveTitle') || {}).value || '').trim();
+            var dur = parseInt((document.getElementById('extraLiveDuration') || {}).value || '90', 10);
+            if (!g) return showNotify('warning', 'اختر الصف الدراسي أولاً');
+            if (link) window.open(link, '_blank');
+            if (btn && typeof toggleLoading === 'function') toggleLoading(btn, true);
+            runGS('startExtraLiveSessionGS', '', g, gp, title, link, dur).then(function(res) {
+                if (btn && typeof toggleLoading === 'function') toggleLoading(btn, false);
+                if (res && res.success) {
+                    if (!link && res.link) window.open(res.link, '_blank');
+                    showNotify('success', res.message || 'تم التفعيل بنجاح');
+                    loadActiveExtraLiveSessions_();
+                } else {
+                    showNotify('error', (res && res.message) || 'تعذر بدء الحصة');
+                }
+            }).catch(function(err) {
+                if (btn && typeof toggleLoading === 'function') toggleLoading(btn, false);
+                showNotify('error', err.message || 'خطأ في الاتصال');
+            });
+        };
+
+        // ---- 2. Platform Popups Manager Controller ----
+        window._adminPopupsCache = [];
+
+        window.loadPlatformPopupsAdmin = function() {
+            var box = document.getElementById('adminPopupsList');
+            if (box) box.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--gray);"><i class="fas fa-spinner fa-spin"></i></div>';
+            runGS('getPlatformPopupsGS').then(function(res) {
+                window._adminPopupsCache = (res && Array.isArray(res.popups)) ? res.popups : [];
+                renderAdminPopupsList_();
+            }).catch(function() {
+                if (box) box.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:#dc2626;">تعذر التحميل</div>';
+            });
+        };
+
+        function renderAdminPopupsList_() {
+            var box = document.getElementById('adminPopupsList');
+            if (!box) return;
+            var list = window._adminPopupsCache || [];
+            if (!list.length) {
+                box.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:34px; color:var(--gray); border:1px dashed var(--border); border-radius:14px;">لا توجد نوافذ منبثقة حالياً</div>';
+                return;
+            }
+            var freqLabels = { once: 'مرة واحدة', daily: 'يومياً', always: 'كل دخول' };
+            var html = '';
+            list.forEach(function(p, idx) {
+                var targetTxt = p.targetType === 'all' ? 'الجميع' : (p.targetType === 'grade' ? (p.grade || '') : ((p.grade || '') + ' - ' + (p.group || '')));
+                html += '<div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between;">' +
+                    (p.imageUrl ? '<img src="' + p.imageUrl + '" style="width:100%; height:130px; object-fit:cover;">' : '') +
+                    '<div style="padding:14px;">' +
+                        '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">' +
+                            '<strong style="font-size:0.98rem; color:var(--dark);">' + (p.title || 'بدون عنوان') + '</strong>' +
+                            '<span style="font-size:0.74rem; padding:2px 9px; border-radius:99px; font-weight:800; background:' + (p.active !== false ? '#dcfce7; color:#15803d;' : '#f1f5f9; color:#64748b;') + '">' + (p.active !== false ? 'مفعّلة' : 'موقوفة') + '</span>' +
+                        '</div>' +
+                        '<div style="font-size:0.78rem; color:var(--gray); display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">' +
+                            '<span style="background:rgba(26,86,62,0.08); color:var(--primary); padding:2px 8px; border-radius:6px;">' + targetTxt + '</span>' +
+                            '<span style="background:rgba(148,163,184,0.16); padding:2px 8px; border-radius:6px;">' + (freqLabels[p.frequency] || 'مرة واحدة') + '</span>' +
+                            (p.endDate ? '<span style="background:#fef2f2; color:#dc2626; padding:2px 8px; border-radius:6px;">حتى ' + p.endDate + '</span>' : '') +
+                            (p.durationSec ? '<span style="background:#fefce8; color:#a16207; padding:2px 8px; border-radius:6px;">' + p.durationSec + ' ث</span>' : '') +
+                        '</div>' +
+                        '<div style="display:flex; gap:6px;">' +
+                            '<button type="button" class="btn btn-sm btn-outline-primary" style="flex:1;" onclick="previewSavedPopup_(' + idx + ')"><i class="fas fa-eye"></i></button>' +
+                            '<button type="button" class="btn btn-sm btn-warning" style="flex:1;" onclick="openPopupEditorModal(' + idx + ')"><i class="fas fa-edit"></i></button>' +
+                            '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="togglePopupActive_(' + idx + ')" title="تفعيل/إيقاف"><i class="fas fa-power-off"></i></button>' +
+                            '<button type="button" class="btn btn-sm btn-danger" onclick="deleteAdminPopup_(' + idx + ')"><i class="fas fa-trash"></i></button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            });
+            box.innerHTML = html;
+        }
+
+        window.togglePopupTargetFields_ = function() {
+            var t = (document.getElementById('popTargetType') || {}).value || 'all';
+            var row = document.getElementById('popTargetGradeGroupRow');
+            var gpWrap = document.getElementById('popGroupWrap');
+            if (!row) return;
+            if (t === 'all') { row.style.display = 'none'; row.classList.add('hidden'); }
+            else {
+                row.classList.remove('hidden'); row.style.display = 'grid';
+                if (gpWrap) gpWrap.style.display = (t === 'group') ? 'block' : 'none';
+            }
+        };
+
+        window.openPopupEditorModal = function(idx) {
+            if (typeof populateAllGradeAndGroupSelects === 'function') populateAllGradeAndGroupSelects();
+            var p = (typeof idx === 'number' && window._adminPopupsCache[idx]) ? window._adminPopupsCache[idx] : null;
+            document.getElementById('popEditId').value = p ? p.id : '';
+            document.getElementById('popTitle').value = p ? (p.title || '') : '';
+            document.getElementById('popBadge').value = p ? (p.badge || '') : '';
+            document.getElementById('popBody').value = p ? (p.body || '') : '';
+            document.getElementById('popFontSize').value = p ? (p.fontSize || 'md') : 'md';
+            document.getElementById('popTextStyle').value = p ? (p.textStyle || 'normal') : 'normal';
+            document.getElementById('popAlign').value = p ? (p.align || 'right') : 'right';
+            document.getElementById('popTextColor').value = p ? (p.textColor || '#0f172a') : '#0f172a';
+            var bBtn = document.getElementById('popBoldBtn');
+            var iBtn = document.getElementById('popItalicBtn');
+            if (bBtn) { bBtn.classList.toggle('btn-primary', Boolean(p && p.bold)); bBtn.classList.toggle('btn-outline-secondary', !(p && p.bold)); }
+            if (iBtn) { iBtn.classList.toggle('btn-primary', Boolean(p && p.italic)); iBtn.classList.toggle('btn-outline-secondary', !(p && p.italic)); }
+            document.getElementById('popImageUrl').value = p ? (p.imageUrl || '') : '';
+            document.getElementById('popImageLayout').value = p ? (p.imageLayout || 'top') : 'top';
+            document.getElementById('popTargetType').value = p ? (p.targetType || 'all') : 'all';
+            document.getElementById('popGrade').value = p ? (p.grade || '') : '';
+            document.getElementById('popGroup').value = p ? (p.group || '') : '';
+            document.getElementById('popFrequency').value = p ? (p.frequency || 'once') : 'once';
+            document.getElementById('popActive').checked = p ? (p.active !== false) : true;
+            document.getElementById('popStartDate').value = p ? (p.startDate || '') : '';
+            document.getElementById('popEndDate').value = p ? (p.endDate || '') : '';
+            document.getElementById('popDurationSec').value = p && p.durationSec ? p.durationSec : '';
+            document.getElementById('popBtnText').value = p ? (p.btnText || '') : '';
+            document.getElementById('popBtnUrl').value = p ? (p.btnUrl || '') : '';
+            togglePopupTargetFields_();
+            if (typeof openModal === 'function') openModal('popupEditorModal');
+        };
+
+        function collectPopupFromEditor_() {
+            return {
+                id: document.getElementById('popEditId').value || ('pop_' + Date.now()),
+                title: document.getElementById('popTitle').value.trim(),
+                badge: document.getElementById('popBadge').value.trim(),
+                body: document.getElementById('popBody').value.trim(),
+                fontSize: document.getElementById('popFontSize').value,
+                textStyle: document.getElementById('popTextStyle').value,
+                align: document.getElementById('popAlign').value,
+                textColor: document.getElementById('popTextColor').value,
+                bold: document.getElementById('popBoldBtn').classList.contains('btn-primary'),
+                italic: document.getElementById('popItalicBtn').classList.contains('btn-primary'),
+                imageUrl: document.getElementById('popImageUrl').value.trim(),
+                imageLayout: document.getElementById('popImageLayout').value,
+                targetType: document.getElementById('popTargetType').value,
+                grade: document.getElementById('popGrade').value,
+                group: document.getElementById('popGroup').value,
+                frequency: document.getElementById('popFrequency').value,
+                active: document.getElementById('popActive').checked,
+                startDate: document.getElementById('popStartDate').value,
+                endDate: document.getElementById('popEndDate').value,
+                durationSec: parseInt(document.getElementById('popDurationSec').value || '0', 10) || 0,
+                btnText: document.getElementById('popBtnText').value.trim(),
+                btnUrl: document.getElementById('popBtnUrl').value.trim()
+            };
+        }
+
+        window.previewPopupFromEditor_ = function() {
+            var p = collectPopupFromEditor_();
+            p.id = 'preview_' + Date.now();
+            p.frequency = 'always';
+            window._ehPopupsShownThisLoad = {};
+            if (typeof window.renderPlatformPopups_ === 'function') window.renderPlatformPopups_([p]);
+        };
+
+        window.previewSavedPopup_ = function(idx) {
+            var p = Object.assign({}, window._adminPopupsCache[idx]);
+            p.id = 'preview_' + Date.now();
+            p.frequency = 'always';
+            window._ehPopupsShownThisLoad = {};
+            if (typeof window.renderPlatformPopups_ === 'function') window.renderPlatformPopups_([p]);
+        };
+
+        window.handlePopupImageUpload_ = function(inp) {
+            var file = inp && inp.files && inp.files[0];
+            if (!file) return;
+            var btn = document.getElementById('popUploadImgBtn');
+            if (btn && typeof toggleLoading === 'function') toggleLoading(btn, true);
+            var reader = new FileReader();
+            reader.onload = function() {
+                runGS('uploadPopupImageGS', reader.result, file.name, file.type).then(function(res) {
+                    if (btn && typeof toggleLoading === 'function') toggleLoading(btn, false);
+                    if (res && res.success && res.url) {
+                        document.getElementById('popImageUrl').value = res.url;
+                        showNotify('success', 'تم رفع الصورة بنجاح');
+                    } else {
+                        showNotify('error', (res && res.message) || 'فشل رفع الصورة');
+                    }
+                }).catch(function(err) {
+                    if (btn && typeof toggleLoading === 'function') toggleLoading(btn, false);
+                    showNotify('error', err.message || 'خطأ في الرفع');
+                });
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.savePopupFromEditor_ = function(btn) {
+            var p = collectPopupFromEditor_();
+            if (!p.title && !p.body && !p.imageUrl) return showNotify('warning', 'أدخل عنواناً أو نصاً أو صورة');
+            var list = (window._adminPopupsCache || []).slice();
+            var existingIdx = list.findIndex(function(x) { return x && x.id === p.id; });
+            if (existingIdx !== -1) list[existingIdx] = p;
+            else list.unshift(p);
+
+            if (btn && typeof toggleLoading === 'function') toggleLoading(btn, true);
+            runGS('savePlatformPopupsGS', list).then(function(res) {
+                if (btn && typeof toggleLoading === 'function') toggleLoading(btn, false);
+                if (res && res.success) {
+                    window._adminPopupsCache = res.popups || list;
+                    renderAdminPopupsList_();
+                    closeModal('popupEditorModal');
+                    showNotify('success', 'تم الحفظ والنشر بنجاح');
+                } else {
+                    showNotify('error', (res && res.message) || 'فشل الحفظ');
+                }
+            }).catch(function(err) {
+                if (btn && typeof toggleLoading === 'function') toggleLoading(btn, false);
+                showNotify('error', err.message || 'خطأ في الحفظ');
+            });
+        };
+
+        window.togglePopupActive_ = function(idx) {
+            var list = (window._adminPopupsCache || []).slice();
+            if (!list[idx]) return;
+            list[idx].active = (list[idx].active === false);
+            runGS('savePlatformPopupsGS', list).then(function(res) {
+                if (res && res.success) {
+                    window._adminPopupsCache = res.popups || list;
+                    renderAdminPopupsList_();
+                }
+            });
+        };
+
+        window.deleteAdminPopup_ = function(idx) {
+            var list = (window._adminPopupsCache || []).slice();
+            if (!list[idx]) return;
+            showConfirmModal('حذف هذه النافذة المنبثقة نهائياً؟', function() {
+                list.splice(idx, 1);
+                runGS('savePlatformPopupsGS', list).then(function(res) {
+                    if (res && res.success) {
+                        window._adminPopupsCache = res.popups || list;
+                        renderAdminPopupsList_();
+                        showNotify('success', 'تم الحذف');
+                    }
+                });
+            });
+        };
+    })();
+    </script>
+
 </body>
 </html>
