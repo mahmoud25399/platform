@@ -2991,6 +2991,13 @@ var _appTasmiyaFetching = false;
             });
             checkLiveLessonStatus(true);
             checkLiveTasmiyaStatus(true);
+            try {
+                api('popups').then(r => {
+                    if (r && Array.isArray(r.popups) && typeof window.renderPlatformPopups_ === 'function') {
+                        window.renderPlatformPopups_(r.popups);
+                    }
+                }).catch(() => {});
+            } catch (_pfErr) {}
         }
 
         function loadAppBootstrap_(reqId, forceRefresh) {
@@ -5630,14 +5637,20 @@ function getRandomMotivation() {
     }
   };
 
+  window._ehPopupDelayTimer = null;
   window.renderPlatformPopups_ = function(popups) {
     if (!Array.isArray(popups) || !popups.length) return;
     var due = popups.filter(_shouldShowPopup_);
     if (!due.length) return;
     _ehPopupQueue = due;
-    if (!_ehPopupActive) {
-      setTimeout(_showNextPopup_, 450);
-    }
+    if (_ehPopupActive || window._ehPopupDelayTimer) return;
+    window._ehPopupDelayTimer = setTimeout(function() {
+      window._ehPopupDelayTimer = null;
+      if (typeof session !== 'undefined' && (!session || !session.password)) return;
+      if (!_ehPopupActive && _ehPopupQueue.length) {
+        _showNextPopup_();
+      }
+    }, 20000);
   };
 })();
 </script>
