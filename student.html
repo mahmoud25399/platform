@@ -2645,7 +2645,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
                try { localStorage.setItem('student_schedule_cache_' + pwd, JSON.stringify({ schedule: res.schedule, ts: window._scheduleCacheTime })); } catch(_se) {}
              }
              saveAccountToList(currentUser);
-             setTimeout(function() { renderSubscriptionWarningBanner_(currentUser.subscriptionWarning); }, 350);
+             renderSubscriptionWarningBanner_(currentUser.subscriptionWarning);
              if (!currentUser.isAdminBypass && !String(pwd).includes('##')) collectAndSendStudentSession(pwd);
              loginModal.style.display = 'none';
              document.getElementById('passwordInput').value = '';
@@ -4448,7 +4448,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
            try { if (typeof rawRes === 'string') parsed = JSON.parse(rawRes); } catch (_e) {}
            if (parsed && parsed.success !== false) {
              lessonData.requiresRecordedConfirm = false;
-             try { if (typeof studentDataCache !== 'undefined' && studentDataCache) delete studentDataCache['lessons']; } catch (_ce) {}
+             try { if (typeof studentDataCache !== 'undefined' && studentDataCache) { delete studentDataCache['lessons']; delete studentDataCache['wallet']; } localStorage.removeItem('student_wallet_html_' + String((currentUser && currentUser.password) || '').replace(/^##+|##+$/g, '')); setTimeout(function(){ if (typeof preloadWalletSilently_ === 'function') preloadWalletSilently_(); }, 400); } catch (_ce) {}
              modal.style.display = 'none';
              window.toggleLesson(index, true);
            } else {
@@ -5391,6 +5391,7 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             }
             if (res.subscriptionWarning !== undefined) {
                 currentUser.subscriptionWarning = res.subscriptionWarning;
+                try { localStorage.setItem('studentSession', JSON.stringify(currentUser)); } catch (_swErr) {}
                 renderSubscriptionWarningBanner_(res.subscriptionWarning);
             }
             if (res.sections) {
@@ -5649,18 +5650,66 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
         return html;
     }
 
+    function syncBannerFromWalletData_(data) {
+        if (!data || data.error || data.remainingSessions === undefined || data.remainingSessions === null) return;
+        try {
+            var base = (currentUser && currentUser.subscriptionWarning && typeof currentUser.subscriptionWarning === 'object')
+                ? Object.assign({}, currentUser.subscriptionWarning)
+                : { studentName: (currentUser && currentUser.name) || '' };
+            base.remainingSessions = data.remainingSessions;
+            if (data.sessionsPerMonth) base.totalSessions = data.sessionsPerMonth;
+            if (data.paymentTransferNumber) base.paymentTransferNumber = data.paymentTransferNumber;
+            if (data.paymentTransferLabel) base.paymentTransferLabel = data.paymentTransferLabel;
+            if (data.supportWhatsApp) base.supportWhatsApp = data.supportWhatsApp;
+            if (currentUser) {
+                currentUser.subscriptionWarning = base;
+                try { localStorage.setItem('studentSession', JSON.stringify(currentUser)); } catch (_e) {}
+            }
+            renderSubscriptionWarningBanner_(base);
+        } catch (_sbErr) {}
+    }
+
+    function preloadWalletSilently_() {
+        if (!currentUser || !currentUser.password) return;
+        var lsKey = 'student_wallet_html_' + String(currentUser.password).replace(/^##+|##+$/g, '');
+        google.script.run.withSuccessHandler(function(raw) {
+            var data = {};
+            try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; }
+            if (data && !data.error) {
+                var html = renderWalletHtml_(data);
+                window.studentDataCache['wallet'] = html;
+                try { localStorage.setItem(lsKey, html); } catch (_le) {}
+                syncBannerFromWalletData_(data);
+            }
+        }).withFailureHandler(function(){}).getStudentWalletData(currentUser.password);
+    }
+
     function loadWallet() {
         const myReqId = ++window.activeSectionRequestId;
+        var lsKey = 'student_wallet_html_' + String((currentUser && currentUser.password) || '').replace(/^##+|##+$/g, '');
+        try {
+            var cachedHtml = window.studentDataCache['wallet'] || localStorage.getItem(lsKey);
+            if (cachedHtml && currentSection === 'wallet') {
+                contentBody.innerHTML = cachedHtml;
+            }
+        } catch (_ce) {}
         google.script.run.withSuccessHandler(function(raw) {
-            if (currentSection !== 'wallet' || myReqId !== window.activeSectionRequestId) return;
             var data = {};
             try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { data = { error: 'تعذر قراءة بيانات المحفظة.' }; }
             var html = renderWalletHtml_(data);
-            contentBody.innerHTML = html;
             window.studentDataCache['wallet'] = html;
+            if (data && !data.error) {
+                try { localStorage.setItem(lsKey, html); } catch (_le) {}
+                syncBannerFromWalletData_(data);
+            }
+            if (currentSection === 'wallet' && myReqId === window.activeSectionRequestId) {
+                contentBody.innerHTML = html;
+            }
         }).withFailureHandler(function(err) {
             if (currentSection !== 'wallet') return;
-            contentBody.innerHTML = '<div class="dashboard-card" style="text-align:center;padding:2rem;color:#ef4444;font-weight:bold;">تعذر تحميل المحفظة: ' + escapeHtmlSafe_(err && err.message ? err.message : err) + '</div>';
+            if (!window.studentDataCache['wallet']) {
+                contentBody.innerHTML = '<div class="dashboard-card" style="text-align:center;padding:2rem;color:#ef4444;font-weight:bold;">تعذر تحميل المحفظة: ' + escapeHtmlSafe_(err && err.message ? err.message : err) + '</div>';
+            }
         }).getStudentWalletData(currentUser.password);
     }
 
@@ -6230,8 +6279,10 @@ body::after { background: rgba(6,182,212,0.1); bottom: -100px; right: -100px; an
             const savedSession = localStorage.getItem('studentSession');
             if (savedSession) {
                 currentUser = JSON.parse(savedSession);
+                if (currentUser && currentUser.subscriptionWarning) { renderSubscriptionWarningBanner_(currentUser.subscriptionWarning); }
                 if (currentUser && currentUser.password && !currentUser.isAdminBypass && !String(currentUser.password).includes('##')) collectAndSendStudentSession(currentUser.password);
                 handleHashRouting();
+                setTimeout(function() { try { if (currentUser && currentUser.password && !window._walletPreloaded_) { window._walletPreloaded_ = true; preloadWalletSilently_(); } } catch(_we) {} }, 1200);
             } else {
                 handleHashRouting();
             }
