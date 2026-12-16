@@ -1703,6 +1703,9 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                             <button class="btn btn-primary btn-sm" onclick="openAddStudentModal(this)">
                                 <i class="fas fa-plus"></i> إضافة
  </button>
+                            <button id="btnSyncFinanceNow" class="btn btn-sm admin-only-btn eh-hidden-nonadmin" onclick="syncStudentsFinanceNowUI(this)" style="background:#0284c7; color:#fff; font-weight:bold;" title="مزامنة حالات الطلاب والأرصدة فورًا من شيت الحسابات">
+                                <i class="fas fa-sync-alt"></i> مزامنة الحسابات
+ </button>
                             <button id="btnResetAllDevices" class="btn btn-sm admin-only-btn eh-hidden-nonadmin" onclick="resetAllStudentsDevices(this)" style="background:#1A563E; color:#fff; font-weight:bold;" title="تسجيل خروج كل الطلاب ومسح كل الأجهزة والجلسات المتصلة">
                                 <i class="fas fa-sync-alt"></i> ريستارت أجهزة كل الطلاب
  </button>
@@ -11558,6 +11561,22 @@ body.dark-mode .swal2-icon.swal2-success [class^=swal2-success-circular-line],
                     if(res && res.success) showNotify('success', res.message);
                     else showNotify('error', res ? res.message : 'حدث خطأ');
                 }).catch(function(e) { showNotify('error', e.message); }).finally(function(){ if (btn) toggleLoading(btn, false); });
+            });
+        }
+
+        function syncStudentsFinanceNowUI(btn) {
+            if (btn) toggleLoading(btn, true);
+            runGS('syncStudentsStatusFromFinanceGS').then(function(res) {
+                if (res && res.success) {
+                    showNotify('success', res.message || 'تمت المزامنة مع الحسابات بنجاح ✓');
+                    if (typeof loadStudentsManagement === 'function') loadStudentsManagement(true);
+                } else {
+                    showNotify('error', (res && res.message) ? res.message : 'تعذر المزامنة مع الحسابات');
+                }
+            }).catch(function(e) {
+                showNotify('error', e && e.message ? e.message : 'تعذر الاتصال بالسيرفر');
+            }).finally(function() {
+                if (btn) toggleLoading(btn, false);
             });
         }
 
