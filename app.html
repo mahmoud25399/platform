@@ -4372,9 +4372,71 @@ var _appTasmiyaFetching = false;
             }
         }
 
-        window.openVideo = function(index) {
+        window.openAppRecordedConfirmModal_ = function(index) {
             const lesson = window.currentLessonsData[index];
             if (!lesson) return;
+            let modal = document.getElementById('appRecordedConfirmModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'appRecordedConfirmModal';
+                modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.65);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;';
+                modal.innerHTML = `
+                    <div class="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-700 text-center" style="width:min(400px,92vw);">
+                        <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mx-auto mb-3">
+                            <i class="fas fa-video"></i>
+                        </div>
+                        <h3 id="appRecGateTitle" class="font-extrabold text-base mb-2"></h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 font-semibold leading-relaxed mb-5">أنت لم تحضر هذه الحصة في البث المباشر.. هل تريد فتح الحصة؟</p>
+                        <div class="flex gap-2.5">
+                            <button type="button" id="appRecGateOk" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-700 text-white font-bold text-sm shadow">نعم، افتح الحصة</button>
+                            <button type="button" id="appRecGateCancel" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm">إلغاء</button>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+            }
+            const titleEl = document.getElementById('appRecGateTitle');
+            const okBtn = document.getElementById('appRecGateOk');
+            const cancelBtn = document.getElementById('appRecGateCancel');
+            if (titleEl) titleEl.textContent = lesson.title || 'الحصة المسجلة';
+            modal.style.display = 'flex';
+            cancelBtn.onclick = () => { modal.style.display = 'none'; };
+            okBtn.disabled = false;
+            okBtn.innerHTML = 'نعم، افتح الحصة';
+            okBtn.onclick = async () => {
+                okBtn.disabled = true;
+                okBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الفتح...';
+                try {
+                    const devLabel = window.AndroidBridge ? 'تطبيق أندرويد (APK)' : 'تطبيق المنصة (موبايل)';
+                    const res = await api('confirmRecordedLessonWatch', {
+                        lessonDate: lesson.lessonDate || lesson.datetime || '',
+                        lessonTitle: lesson.title || '',
+                        deviceInfo: devLabel
+                    });
+                    if (res && res.success !== false) {
+                        lesson.requiresRecordedConfirm = false;
+                        try { if (typeof apkCache !== 'undefined' && apkCache) delete apkCache['playlist']; } catch (_ce) {}
+                        modal.style.display = 'none';
+                        window.openVideo(index, true);
+                    } else {
+                        okBtn.disabled = false;
+                        okBtn.innerHTML = 'نعم، افتح الحصة';
+                        if (typeof showToast === 'function') showToast((res && res.error) || 'تعذر فتح الحصة، حاول مرة أخرى', 'error');
+                    }
+                } catch (err) {
+                    okBtn.disabled = false;
+                    okBtn.innerHTML = 'نعم، افتح الحصة';
+                    if (typeof showToast === 'function') showToast('تعذر الاتصال بالسيرفر، حاول مرة أخرى', 'error');
+                }
+            };
+        };
+
+        window.openVideo = function(index, skipRecordedGate) {
+            const lesson = window.currentLessonsData[index];
+            if (!lesson) return;
+            if (!skipRecordedGate && lesson.requiresRecordedConfirm) {
+                window.openAppRecordedConfirmModal_(index);
+                return;
+            }
             
             document.getElementById('videoModalTitle').innerText = lesson.title;
             document.getElementById('videoModal').style.display = 'flex';
@@ -5650,7 +5712,7 @@ function getRandomMotivation() {
       if (!_ehPopupActive && _ehPopupQueue.length) {
         _showNextPopup_();
       }
-    }, 5000);
+    }, 20000);
   };
 })();
 </script>
