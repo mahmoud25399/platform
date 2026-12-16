@@ -1516,6 +1516,14 @@
                         <label class="text-xs">أقل مدة بين كل رسالتين لنفس الطالب (ساعات)</label>
                         <input type="number" id="wa-cooldown-hours" min="1" max="168" class="field-input font-bold" value="24">
                     </div>
+                    <div class="field-group">
+                        <label class="text-xs"><i class="fa-regular fa-clock text-emerald-600 ml-1"></i> بداية ساعات الإرسال (من الساعة — بتوقيت القاهرة)</label>
+                        <select id="wa-send-start-hour" class="field-input font-bold"><option value="0">12:00 منتصف الليل</option><option value="1">1:00 صباحاً</option><option value="2">2:00 صباحاً</option><option value="3">3:00 صباحاً</option><option value="4">4:00 صباحاً</option><option value="5">5:00 صباحاً</option><option value="6">6:00 صباحاً</option><option value="7">7:00 صباحاً</option><option value="8">8:00 صباحاً</option><option value="9">9:00 صباحاً</option><option value="10" selected>10:00 صباحاً</option><option value="11">11:00 صباحاً</option><option value="12">12:00 ظهراً</option><option value="13">1:00 مساءً</option><option value="14">2:00 مساءً</option><option value="15">3:00 مساءً</option><option value="16">4:00 مساءً</option><option value="17">5:00 مساءً</option><option value="18">6:00 مساءً</option><option value="19">7:00 مساءً</option><option value="20">8:00 مساءً</option><option value="21">9:00 مساءً</option><option value="22">10:00 مساءً</option><option value="23">11:00 مساءً</option></select>
+                    </div>
+                    <div class="field-group">
+                        <label class="text-xs"><i class="fa-regular fa-clock text-rose-500 ml-1"></i> نهاية ساعات الإرسال (إلى الساعة — بتوقيت القاهرة)</label>
+                        <select id="wa-send-end-hour" class="field-input font-bold"><option value="0">12:00 منتصف الليل</option><option value="1">1:00 صباحاً</option><option value="2">2:00 صباحاً</option><option value="3">3:00 صباحاً</option><option value="4">4:00 صباحاً</option><option value="5">5:00 صباحاً</option><option value="6">6:00 صباحاً</option><option value="7">7:00 صباحاً</option><option value="8">8:00 صباحاً</option><option value="9">9:00 صباحاً</option><option value="10">10:00 صباحاً</option><option value="11">11:00 صباحاً</option><option value="12">12:00 ظهراً</option><option value="13">1:00 مساءً</option><option value="14">2:00 مساءً</option><option value="15">3:00 مساءً</option><option value="16">4:00 مساءً</option><option value="17">5:00 مساءً</option><option value="18">6:00 مساءً</option><option value="19">7:00 مساءً</option><option value="20">8:00 مساءً</option><option value="21">9:00 مساءً</option><option value="22" selected>10:00 مساءً</option><option value="23">11:00 مساءً</option></select>
+                    </div>
                 </div>
                 <button onclick="saveWhatsAppSettings()" class="btn-primary w-full justify-center py-3"><i class="fa-solid fa-save"></i> حفظ كل القوالب والإعدادات</button>
             </div>
@@ -17283,6 +17291,10 @@ function renderWhatsAppSection() {
     if (pcEl) pcEl.value = config.waPaymentConfirmTemplate || '';
     if (auEl) auEl.checked = !!config.waAutoEnabled;
     if (cdEl) cdEl.value = config.waAutoCooldown || 24;
+    const shEl = document.getElementById('wa-send-start-hour');
+    const ehEl = document.getElementById('wa-send-end-hour');
+    if (shEl) shEl.value = String((config.waSendStartHour !== undefined && config.waSendStartHour !== '') ? config.waSendStartHour : 10);
+    if (ehEl) ehEl.value = String((config.waSendEndHour !== undefined && config.waSendEndHour !== '') ? config.waSendEndHour : 22);
 
     // ✅ التعديل هنا: تحديث كروت الإحصائيات (حالة الاتصال - الإرسال التلقائي)
     const debtors = getDebtorStudents();
@@ -17372,6 +17384,10 @@ async function saveWhatsAppSettings() {
     config.waPaymentConfirmTemplate = (document.getElementById('wa-payment-confirm-template-input')?.value || '').trim();
     config.waAutoEnabled = !!document.getElementById('wa-auto-enabled')?.checked;
     config.waAutoCooldown = parseInt(document.getElementById('wa-cooldown-hours')?.value) || 24;
+    const _shVal = parseInt(document.getElementById('wa-send-start-hour')?.value, 10);
+    const _ehVal = parseInt(document.getElementById('wa-send-end-hour')?.value, 10);
+    config.waSendStartHour = isNaN(_shVal) ? 10 : _shVal;
+    config.waSendEndHour = isNaN(_ehVal) ? 22 : _ehVal;
     try { localStorage.setItem('lp_admin_config', JSON.stringify(config)); } catch(e) {}
     syncConfigToServerSilent();
 
@@ -17390,6 +17406,8 @@ async function saveWhatsAppSettings() {
                 bookingTemplate: config.waBookingTemplate || '',
                 paymentConfirmTemplate: config.waPaymentConfirmTemplate || '',
                 cooldown: config.waAutoCooldown,
+                sendStartHour: config.waSendStartHour,
+                sendEndHour: config.waSendEndHour,
                 forwardNumber: config.waForwardNumber || ''
             }));
             const r = await fetch(url, { method: 'POST', body: fd });
