@@ -2195,7 +2195,7 @@
                         try { localStorage.setItem('student_apk_schedule_' + pwd, JSON.stringify({ schedule: res.schedule, ts: window._scheduleCacheTime })); } catch(_se) {}
                     }
                     if (!isAdminLogin) collectAndSendStudentSession(pwd);
-                    setTimeout(function() { renderSubscriptionWarningBanner_(session.subscriptionWarning); }, 350);
+                    renderSubscriptionWarningBanner_(session.subscriptionWarning);
                     saveAccountToList(session);
                     syncAndroidBridgeSession();
                     document.getElementById('loginScreen').style.display = 'none';
@@ -4215,8 +4215,10 @@ var _appTasmiyaFetching = false;
             const titles = { library: 'المكتبة والملفات', reports: 'التقارير الأسبوعية', schedule: 'جدول الحصص الأسبوعي', wallet: 'المحفظة والاشتراك' };
             document.getElementById('modalTitle').textContent = titles[type];
             const cacheKey = 'menu_' + type;
-            if (window.apkCache[cacheKey]) {
-                document.getElementById('modalBody').innerHTML = window.apkCache[cacheKey];
+            var walletLsKey = (type === 'wallet' && session && session.password) ? ('app_wallet_html_' + String(session.password).replace(/^##+|##+$/g, '')) : '';
+            var cachedMenuHtml = window.apkCache[cacheKey] || (walletLsKey ? localStorage.getItem(walletLsKey) : '');
+            if (cachedMenuHtml) {
+                document.getElementById('modalBody').innerHTML = cachedMenuHtml;
             } else {
                 document.getElementById('modalBody').innerHTML = getAppTasksSkeletonHtml();
             }
@@ -4232,6 +4234,26 @@ var _appTasmiyaFetching = false;
                 if (type === 'wallet') {
                     const wHtml = renderWalletHtml_(res);
                     window.apkCache[cacheKey] = wHtml;
+                    if (walletLsKey && res && !res.error) {
+                        try { localStorage.setItem(walletLsKey, wHtml); } catch (_le) {}
+                    }
+                    if (res && !res.error && res.remainingSessions !== undefined && res.remainingSessions !== null) {
+                        try {
+                            var baseW = (session && session.subscriptionWarning && typeof session.subscriptionWarning === 'object')
+                                ? Object.assign({}, session.subscriptionWarning)
+                                : { studentName: (session && session.name) || '' };
+                            baseW.remainingSessions = res.remainingSessions;
+                            if (res.sessionsPerMonth) baseW.totalSessions = res.sessionsPerMonth;
+                            if (res.paymentTransferNumber) baseW.paymentTransferNumber = res.paymentTransferNumber;
+                            if (res.paymentTransferLabel) baseW.paymentTransferLabel = res.paymentTransferLabel;
+                            if (res.supportWhatsApp) baseW.supportWhatsApp = res.supportWhatsApp;
+                            if (session) {
+                                session.subscriptionWarning = baseW;
+                                try { localStorage.setItem('studentSession', JSON.stringify(session)); } catch (_se) {}
+                            }
+                            renderSubscriptionWarningBanner_(baseW);
+                        } catch (_sb) {}
+                    }
                     document.getElementById('modalBody').innerHTML = wHtml;
                     return;
                 }
@@ -4414,7 +4436,7 @@ var _appTasmiyaFetching = false;
                     });
                     if (res && res.success !== false) {
                         lesson.requiresRecordedConfirm = false;
-                        try { if (typeof apkCache !== 'undefined' && apkCache) delete apkCache['playlist']; } catch (_ce) {}
+                        try { if (typeof apkCache !== 'undefined' && apkCache) { delete apkCache['playlist']; delete apkCache['menu_wallet']; } if (session && session.password) localStorage.removeItem('app_wallet_html_' + String(session.password).replace(/^##+|##+$/g, '')); } catch (_ce) {}
                         modal.style.display = 'none';
                         window.openVideo(index, true);
                     } else {
