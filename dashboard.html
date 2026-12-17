@@ -9966,7 +9966,8 @@ function renderAccountsTable() {
         st.status = status;
         st.statusIcon = statusIcon;
         st.debtAmount = (cashBalance < 0 && attendedHours > 0) ? Math.abs(cashBalance) : 0;
-        st.earnedRevenue = st.totalDeductedCash;
+        const netPaidCash = Math.max(0, totalPaidAmount - refundsTotal);
+        st.earnedRevenue = Math.min(st.totalDeductedCash, netPaidCash);
         st.unearnedRevenue = cashBalance > 0 ? cashBalance : 0;
         st.totalPaidAmount = totalPaidAmount;
         st.attendedHours = attendedHours;
@@ -11800,19 +11801,38 @@ function inPeriod(dateVal, from, to) {
 // بترجع الإيرادات المؤكدة للفترة (تكلفة الحصص المحضورة + التسويات اليدوية)
 function getPeriodEarnedRevenue(from, to) {
     let earned = 0;
-    // تكلفة الحصص المحضورة (نستخدم السجل الكامل مش المحدود بعدد الحصص الشهرية)
+    // تكلفة الحصص المحضورة المغطاة فعلياً بالمدفوعات فقط (المديونية غير المسددة لا تدخل الإيراد المؤكد)
+    const __earnedByKeyP = {};
     (window._lastAccountsData || []).forEach(st => {
-        (st.attendanceHistoryListAll || []).forEach(a => {
-            if (inPeriod(a.date, from, to)) earned += parseFloat(a.cost) || 0;
-        });
-    });
-    // التسويات اليدوية (خصم حصص قديمة) بتزود الإيراد المؤكد
-    Object.values(config.wallets || {}).forEach(w => {
-        (w.adjustments || []).forEach(a => {
-            if (a.type === 'تسوية/خصم' && inPeriod(a.date, from, to)) {
-                earned += parseFloat(a.amount) || 0;
+        const w = (config.wallets && config.wallets[st.key]) || {};
+        const paidAll = (w.payments || []).reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
+        const refAll = (w.adjustments || []).filter(a => a.type === 'استرداد').reduce((s, a) => s + (parseFloat(a.amount) || 0), 0);
+        let remainingPaidCover = Math.max(0, paidAll - refAll);
+        const ascAtt = (st.attendanceHistoryListAll || []).slice().sort((x, y) => String(x.date || '').localeCompare(String(y.date || '')));
+        ascAtt.forEach(a => {
+            const c = parseFloat(a.cost) || 0;
+            const covered = Math.min(c, remainingPaidCover);
+            remainingPaidCover = Math.max(0, remainingPaidCover - covered);
+            if (covered > 0 && inPeriod(a.date, from, to)) {
+                earned += covered;
             }
         });
+        __earnedByKeyP[st.key] = parseFloat(st.earnedRevenue) || 0;
+    });
+    // التسويات اليدوية المستقلة (مقيدة بالمدفوع الفعلي)
+    Object.entries(config.wallets || {}).forEach(([wKey, w]) => {
+        if ((__earnedByKeyP[wKey] || 0) <= 0.01) {
+            const paidAll = (w.payments || []).reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
+            const refAll = (w.adjustments || []).filter(a => a.type === 'استرداد').reduce((s, a) => s + (parseFloat(a.amount) || 0), 0);
+            let remCover = Math.max(0, paidAll - refAll);
+            (w.adjustments || []).forEach(a => {
+                if (a.type === 'تسوية/خصم') {
+                    const amt = Math.min(parseFloat(a.amount) || 0, remCover);
+                    remCover = Math.max(0, remCover - amt);
+                    if (amt > 0 && inPeriod(a.date, from, to)) earned += amt;
+                }
+            });
+        }
     });
     return earned;
 }
