@@ -2190,7 +2190,7 @@
                     }
                     localStorage.setItem('student_apk_session', JSON.stringify(session));
                     if (Array.isArray(res.schedule)) {
-                        window.studentScheduleCache = res.schedule;
+                        window.studentScheduleCache = res.schedule; window._scheduleFreshFromServer_ = true;
                         window._scheduleCacheTime = Date.now();
                         try { localStorage.setItem('student_apk_schedule_' + pwd, JSON.stringify({ schedule: res.schedule, ts: window._scheduleCacheTime })); } catch(_se) {}
                     }
@@ -2372,7 +2372,17 @@
                             titleEl.textContent = `الحصة المباشرة قائمة الآن!`;
                             subtitleEl.textContent = `بدأت الحصة الساعة ${activeLesson.time} (المدة: ${activeLesson.duration || 60} دقيقة).`;
                         }
-                        linkBtn.onclick = () => window.open(activeLesson.link, '_blank');
+                        if (window._scheduleFreshFromServer_) {
+                            linkBtn.disabled = false;
+                            linkBtn.style.opacity = '1';
+                            linkBtn.innerHTML = '<i class="fas fa-video"></i> انضمام للحصة';
+                            linkBtn.onclick = () => window.open(activeLesson.link, '_blank', 'noopener,noreferrer');
+                        } else {
+                            linkBtn.disabled = true;
+                            linkBtn.style.opacity = '0.75';
+                            linkBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري تحديث الرابط...';
+                            linkBtn.onclick = null;
+                        }
                         banner.style.display = 'block';
                     } else {
                         banner.style.display = 'none';
@@ -2400,7 +2410,7 @@
 
             // 2. تحديث من السيرفر في الخلفية مع إعادة المحاولة التلقائية عند التعذر
             const cacheAge = window._scheduleCacheTime ? (Date.now() - window._scheduleCacheTime) : Infinity;
-            if (forceRefresh || !window.studentScheduleCache || cacheAge >= 2 * 60 * 1000) {
+            if (forceRefresh || !window._scheduleFreshFromServer_ || !window.studentScheduleCache || cacheAge >= 60 * 1000) {
                 if (_appScheduleFetching) return;
                 _appScheduleFetching = true;
                 const fetchAttempt = (attempt) => {
@@ -2408,7 +2418,7 @@
                     api('schedule').then(res => {
                         if (res && Array.isArray(res.schedule)) {
                             _appScheduleFetching = false;
-                            window.studentScheduleCache = res.schedule;
+                            window.studentScheduleCache = res.schedule; window._scheduleFreshFromServer_ = true;
                             window.studentActiveLiveSession = res.activeLiveSession || null;
                             window._scheduleCacheTime = Date.now();
                             try { localStorage.setItem(cacheKey, JSON.stringify({ schedule: res.schedule, activeLiveSession: window.studentActiveLiveSession, ts: window._scheduleCacheTime })); } catch(e) {}
@@ -2929,7 +2939,7 @@ var _appTasmiyaFetching = false;
             // 2. جدول الحصص + بانر الحصة المباشرة (متزامن)
             window.studentActiveLiveSession = data.activeLiveSession || null;
             if (Array.isArray(data.schedule)) {
-                window.studentScheduleCache = data.schedule;
+                window.studentScheduleCache = data.schedule; window._scheduleFreshFromServer_ = true;
                 window._scheduleCacheTime = Date.now();
                 try { localStorage.setItem('student_apk_schedule_' + pwd, JSON.stringify({ schedule: data.schedule, activeLiveSession: window.studentActiveLiveSession, ts: window._scheduleCacheTime })); } catch(_e) {}
                 checkLiveLessonStatus(false);
