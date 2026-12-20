@@ -9958,10 +9958,57 @@ function renderAccountsTable() {
             st.monthlyAttendedCount = 0; // لو لسه مجدد ومعاه رصيد كامل، يبقى لسه مبدأناش
         }
 
-        // ✅ تحديث قائمة الحضور لتشمل حصص الدورة الحالية فقط (عشان كشف الحساب والواتساب)
-        const sortedHistory = (st.attendanceHistoryListAll || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
-        st.attendanceHistoryList = sortedHistory.slice(0, Math.ceil(st.monthlyAttendedCount));
-        st.attendanceDetails = st.attendanceHistoryList.map(h => `• ${h.date} (${h.status}) - خُصم ${h.cost.toFixed(2)} ج.م`);
+        // ✅ تحديث قائمة الحضور لتشمل حصص الدورة الحالية مع فصل حصص المديونية بوضوح (موحدة مع السيرفر وكشف الحساب)
+        const __waCycleSize = Math.max(1, parseFloat(st.monthlySessionsLimit) || 8);
+        const __waRate = (st.personalHourlyRate && st.personalHourlyRate > 0) ? st.personalHourlyRate : 50;
+        const __waSortedAtt = (st.attendanceHistoryListAll || [])
+            .filter(a => a.status === 'مباشر' || a.status === 'مسجل')
+            .map((r, idx) => ({ ...r, duration: parseFloat(r.duration) || 60, _idx: idx }))
+            .sort((a, b) => {
+                const cmp = String(a.date || '').localeCompare(String(b.date || ''));
+                return cmp !== 0 ? cmp : (a._idx - b._idx);
+            });
+        const __waPays = (wallet.payments || []).map((p, idx) => {
+            const amt = parseFloat(p.amount) || 0;
+            const hrs = parseFloat(p.hours) > 0 ? parseFloat(p.hours) : (__waRate > 0 ? amt / __waRate : 0);
+            return { date: String(p.date || ''), hours: hrs, _idx: idx };
+        }).sort((a, b) => {
+            const cmp = a.date.localeCompare(b.date);
+            return cmp !== 0 ? cmp : (a._idx - b._idx);
+        });
+        const __waTotalPaidHrs = __waPays.reduce((s, p) => s + p.hours, 0);
+        const __waRefundHrs = __waRate > 0 ? (refundsTotal / __waRate) : 0;
+        const __waNetPaidHrs = Math.max(0, __waTotalPaidHrs - __waRefundHrs);
+        const __waTotalAttHrs = __waSortedAtt.reduce((s, a) => s + (a.duration / 60), 0);
+        let __waPrevPaidHrs = 0;
+        if (__waPays.length > 0 && __waNetPaidHrs > 0) {
+            const __lastPayHrs = __waPays[__waPays.length - 1].hours || __waCycleSize;
+            const __curCycleHrs = Math.min(__waNetPaidHrs, __lastPayHrs > 0 ? __lastPayHrs : __waCycleSize);
+            __waPrevPaidHrs = Math.max(0, __waNetPaidHrs - __curCycleHrs);
+            const __paidAtt = Math.min(__waTotalAttHrs, __waNetPaidHrs);
+            while (__paidAtt - __waPrevPaidHrs > __waCycleSize + 0.01) {
+                __waPrevPaidHrs += __waCycleSize;
+            }
+        }
+        const __waPaidLines = [];
+        const __waDebtLines = [];
+        const __waCycleItems = [];
+        let __waCumHrs = 0;
+        __waSortedAtt.forEach(item => {
+            __waCumHrs += (item.duration / 60);
+            if (__waCumHrs <= __waPrevPaidHrs + 0.01) return;
+            const isDebt = __waCumHrs > __waNetPaidHrs + 0.01;
+            __waCycleItems.push({ ...item, isDebt });
+            const line = `• ${item.date} (${item.status}) - ${item.cost.toFixed(2)} ج` + (isDebt ? ' [مديونية]' : '');
+            if (isDebt) __waDebtLines.push(line);
+            else __waPaidLines.push(line);
+        });
+        st.attendanceHistoryList = __waCycleItems.slice().reverse();
+        st.attendanceDetails = __waDebtLines.length > 0
+            ? (__waPaidLines.length > 0
+                ? [...__waPaidLines, '', '*حصص مديونية (الشهر الجديد — لم تُسدَّد بعد):*', ...__waDebtLines]
+                : ['*حصص مديونية (الشهر الجديد — لم تُسدَّد بعد):*', ...__waDebtLines])
+            : __waPaidLines;
 
         st.status = status;
         st.statusIcon = statusIcon;
@@ -10397,15 +10444,18 @@ function buildStudentStatementEngine_(st, wallet, requestedTermIdx) {
         }
     };
 
+    let cumHoursAll = 0;
     rawSessions.forEach(s => {
         const durMins = parseFloat(s.duration) || 60;
         const durHrs = durMins / 60;
         const cost = parseFloat(s.cost) || (durHrs * hourlyRate);
 
-        if (currentCycle && (currentCycle.hours + durHrs > cycleLimitHours + 0.05) && currentCycle.sessions.length > 0) {
+        // ✅ ربط حدود كل دورة بالساعات التراكمية الدقيقة (8، 16، 24، 32...) لمنع ترحيل النص ساعة/الساعة ونصف بين الشهور
+        if (currentCycle && (cumHoursAll + durHrs > (currentCycle.number * cycleLimitHours) + 0.05) && currentCycle.sessions.length > 0) {
             currentCycle = null;
         }
         ensureCycle();
+        cumHoursAll += durHrs;
 
         let payStatus = 'unpaid';
         let paidPortion = 0;
