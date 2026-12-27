@@ -2348,13 +2348,17 @@
                     }
                 }
 
-                if (!activeLesson && window.studentActiveLiveSession && window.studentActiveLiveSession.link && Number(window.studentActiveLiveSession.expiresAt || 0) > Date.now()) {
-                    activeLesson = window.studentActiveLiveSession;
-                    activeLessonStartsIn = 0;
-                    const liveAlarmKey = 'alarm_live_' + (activeLesson.id || 'now');
-                    if (localStorage.getItem('lastAlarmTriggered') !== liveAlarmKey) {
-                        localStorage.setItem('lastAlarmTriggered', liveAlarmKey);
-                        try { triggerClassAlarm(activeLesson); } catch (_ae) {}
+                if (window.studentActiveLiveSession && window.studentActiveLiveSession.link && Number(window.studentActiveLiveSession.expiresAt || 0) > Date.now()) {
+                    if (activeLesson) {
+                        activeLesson = Object.assign({}, activeLesson, { link: window.studentActiveLiveSession.link });
+                    } else {
+                        activeLesson = window.studentActiveLiveSession;
+                        activeLessonStartsIn = 0;
+                        const liveAlarmKey = 'alarm_live_' + (activeLesson.id || 'now');
+                        if (localStorage.getItem('lastAlarmTriggered') !== liveAlarmKey) {
+                            localStorage.setItem('lastAlarmTriggered', liveAlarmKey);
+                            try { triggerClassAlarm(activeLesson); } catch (_ae) {}
+                        }
                     }
                 }
                 
@@ -2372,20 +2376,15 @@
                             titleEl.textContent = `الحصة المباشرة قائمة الآن!`;
                             subtitleEl.textContent = `بدأت الحصة الساعة ${activeLesson.time} (المدة: ${activeLesson.duration || 60} دقيقة).`;
                         }
-                        if (window._scheduleFreshFromServer_) {
-                            linkBtn.disabled = false;
-                            linkBtn.style.opacity = '1';
-                            linkBtn.innerHTML = '<i class="fas fa-video"></i> انضمام للحصة';
-                            linkBtn.onclick = () => window.open(activeLesson.link, '_blank', 'noopener,noreferrer');
-                        } else {
-                            linkBtn.disabled = true;
-                            linkBtn.style.opacity = '0.75';
-                            linkBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري تحديث الرابط...';
-                            linkBtn.onclick = null;
-                        }
+                        linkBtn.disabled = false;
+                        linkBtn.style.opacity = '1';
+                        linkBtn.innerHTML = '<i class="fas fa-video"></i> انضمام للحصة';
+                        linkBtn.onclick = () => window.open(activeLesson.link, '_blank', 'noopener,noreferrer');
                         banner.style.display = 'block';
+                        window._liveBannerCurrentlyVisible_ = true;
                     } else {
                         banner.style.display = 'none';
+                        window._liveBannerCurrentlyVisible_ = false;
                     }
                 }
                 renderDashboardSchedule(schedule);
@@ -2410,7 +2409,8 @@
 
             // 2. تحديث من السيرفر في الخلفية مع إعادة المحاولة التلقائية عند التعذر
             const cacheAge = window._scheduleCacheTime ? (Date.now() - window._scheduleCacheTime) : Infinity;
-            if (forceRefresh || !window._scheduleFreshFromServer_ || !window.studentScheduleCache || cacheAge >= 60 * 1000) {
+            const liveRefreshMs = window._liveBannerCurrentlyVisible_ ? 20 * 1000 : 60 * 1000;
+            if (forceRefresh || !window._scheduleFreshFromServer_ || !window.studentScheduleCache || cacheAge >= liveRefreshMs) {
                 if (_appScheduleFetching) return;
                 _appScheduleFetching = true;
                 const fetchAttempt = (attempt) => {
