@@ -816,6 +816,9 @@
           <i class="ph ph-dots-three-vertical text-lg font-bold"></i>
         </button>
         <div id="more-menu-dropdown" class="hidden absolute top-11 left-0 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 z-50 flex flex-col gap-0.5">
+          <button id="menu-new-board" type="button" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-teal-50 hover:text-teal-800 flex items-center gap-2.5">
+            <i class="ph ph-file-plus text-base text-teal-700"></i> سبورة جديدة
+          </button>
           <button id="menu-cloud-save" type="button" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-teal-50 hover:text-teal-800 flex items-center gap-2.5">
             <i class="ph ph-cloud-check text-base text-teal-700"></i> حفظ المسودة بالسحابة
           </button>
@@ -979,7 +982,7 @@
   <div id="popover-pen" class="dock-popover w-[340px]">
     <div class="flex items-center justify-between mb-2.5">
       <span class="text-xs font-extrabold text-slate-800">خصائص القلم والحبر</span>
-      <span id="size-readout" class="text-xs font-mono font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">4 px</span>
+      <span id="size-readout" class="text-xs font-mono font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">3 px</span>
     </div>
 
     <!-- Pen Modes -->
@@ -996,7 +999,7 @@
       <div class="w-7 h-7 flex items-center justify-center flex-shrink-0">
         <span id="size-dot-preview" class="rounded-full block" style="width:8px;height:8px;background:#1e293b;"></span>
       </div>
-      <input type="range" id="size-slider" min="1" max="36" value="4" class="brand-slider flex-1">
+      <input type="range" id="size-slider" min="1" max="36" value="3" class="brand-slider flex-1">
     </div>
 
     <!-- Curated Ergonomic Color Palette -->
@@ -1470,6 +1473,7 @@
     function clearAutoSave() {
       hasUnsavedChanges = false;
       if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = null; }
+      storage.set('wb_autosave_cleared_at', String(Date.now()));
       storage.remove('wb_autosave_v2');
       wbDB.del('autosave_latest');
     }
@@ -1513,9 +1517,8 @@
     let activePresetIdx = 0;
 
     let currentTool      = 'pen';
-    let selectedShape    = 'line';
     let brushColor       = penPresets[0].color;
-    let brushSize        = 4.0;
+    let brushSize        = 3.0;
     let activePenMode    = 'pen';
     let usePressure        = true;
     let smartShapesEnabled = true;
@@ -2602,6 +2605,17 @@
       curElements().forEach(el => { if (el.type === 'mindmap') el.selectedNodeId = null; });
     }
 
+    function removeElementsWithAttachments_(targets) {
+      const targetList = Array.isArray(targets) ? targets : [targets];
+      const removedIds = new Set(targetList.map(t => t && t.id).filter(Boolean));
+      curPage().elements = curElements().filter(el => {
+        if (!el) return false;
+        if (targetList.includes(el)) return false;
+        if (el.attach && el.attach.parentId && removedIds.has(el.attach.parentId)) return false;
+        return true;
+      });
+    }
+
     function getBox(el) {
       if (el.type === 'pen' || el.type === 'highlighter') {
         if (!el.points || el.points.length === 0) return { x: 0, y: 0, w: 0, h: 0 };
@@ -2626,8 +2640,11 @@
       if (el.type === 'table') return { x: el.x, y: el.y, w: getTblTotalW(el), h: getTblTotalH(el) };
       if (el.type === 'mindmap') {
         if (!el.nodes || !el.nodes.length) return { x: 0, y: 0, w: 0, h: 0 };
-        const xs = el.nodes.map(n => n.x), ys = el.nodes.map(n => n.y);
-        const xe = el.nodes.map(n => n.x + (n.w || 100)), ye = el.nodes.map(n => n.y + (n.h || 36));
+        const hiddenIds = getHiddenMindmapNodeIds(el);
+        const vis = el.nodes.filter(n => !hiddenIds.has(n.id));
+        const list = vis.length ? vis : el.nodes;
+        const xs = list.map(n => n.x), ys = list.map(n => n.y);
+        const xe = list.map(n => n.x + (n.w || 100)), ye = list.map(n => n.y + (n.h || 36));
         return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xe) - Math.min(...xs), h: Math.max(...ye) - Math.min(...ys) };
       }
       if (el.type === 'text') {
@@ -4287,7 +4304,7 @@
           ev.stopPropagation();
           pushUndoSnapshot();
           if (node.id === 'root') {
-            curPage().elements = curElements().filter(x => x !== mm);
+            removeElementsWithAttachments_(mm);
             clearSelection();
             showToast('info', 'تم حذف الخريطة الذهنية');
           } else {
@@ -4560,7 +4577,7 @@
         delTblBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           pushUndoSnapshot();
-          curPage().elements = curElements().filter(x => x !== tbl);
+          removeElementsWithAttachments_(tbl);
           clearSelection();
           renderStatic();
           renderActive();
@@ -4791,7 +4808,7 @@
         delBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           pushUndoSnapshot();
-          curPage().elements = curElements().filter(x => x !== pdfEl);
+          removeElementsWithAttachments_(pdfEl);
           clearSelection();
           renderStatic();
           renderActive();
@@ -4948,7 +4965,7 @@
         delImgBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           pushUndoSnapshot();
-          curPage().elements = curElements().filter(x => x !== imgEl);
+          removeElementsWithAttachments_(imgEl);
           clearSelection();
           renderStatic(); renderActive();
           showToast('info', 'تم حذف الصورة');
@@ -5439,6 +5456,31 @@
     });
     document.getElementById('menu-export-png').addEventListener('click', () => { closeAllPopovers(); exportCurrentPng(); });
     document.getElementById('menu-export-pdf').addEventListener('click', () => { closeAllPopovers(); exportAllPdf(); });
+    function startNewBoard() {
+      const doReset = () => {
+        if (richTextEditor._commitFn) richTextEditor._commitFn();
+        currentBoardId = 'board_' + Date.now();
+        lastPublishedLessonName = '';
+        lastPublishedPdfUrl = '';
+        document.getElementById('lesson-name').value = '';
+        pages = [{ elements: [], bgState: 1, undoStack: [], redoStack: [] }];
+        currentPageIndex = 0;
+        zoom = 1; panX = 0; panY = 0;
+        document.getElementById('zoom-level').textContent = '100%';
+        clearSelection();
+        clearAutoSave();
+        updatePageIndicator();
+        renderStatic();
+        renderActive();
+        showToast('success', 'تم فتح سبورة بيضاء جديدة');
+      };
+      if (hasUnsavedChanges || pages.some(p => p.elements.length > 0)) {
+        showConfirm('سبورة جديدة', 'هل تريد فتح سبورة جديدة؟ تأكد من حفظ الشرح الحالي أولًا.', doReset);
+      } else {
+        doReset();
+      }
+    }
+    document.getElementById('menu-new-board').addEventListener('click', () => { closeAllPopovers(); startNewBoard(); });
     document.getElementById('menu-cloud-save').addEventListener('click', () => { closeAllPopovers(); saveCurrentBoardToCloud(); });
     document.getElementById('menu-saved-boards').addEventListener('click', () => { closeAllPopovers(); openSavedBoardsModal(); });
     document.getElementById('btn-publish-library').addEventListener('click', saveWhiteboardToLibrary);
@@ -6325,6 +6367,14 @@
           if (tbl.data[sc.r] && tbl.data[sc.r][sc.c]) tbl.data[sc.r][sc.c] = tbl.data[sc.r][sc.c].slice(0, -1);
           renderStatic(); return;
         }
+        if (e.key === 'Delete') {
+          if (tbl.data[sc.r] && tbl.data[sc.r][sc.c]) {
+            pushUndoSnapshot();
+            tbl.data[sc.r][sc.c] = '';
+            renderStatic();
+          }
+          return;
+        }
         if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
           if (!tbl.data[sc.r]) tbl.data[sc.r] = [];
           if (!tbl.cellColors) tbl.cellColors = Array.from({ length: tbl.rows }, () => Array(tbl.cols).fill(''));
@@ -6347,7 +6397,7 @@
         const sel = getSelectedList();
         if (sel.length > 0) {
           pushUndoSnapshot();
-          curPage().elements = curElements().filter(el => !sel.includes(el));
+          removeElementsWithAttachments_(sel);
           clearSelection();
           renderStatic();
           renderActive();
@@ -6773,19 +6823,29 @@
     // 14. EXPORT (PNG / PDF), CLOUD SYNC & LIBRARY PUBLISH (code.json)
     // ═══════════════════════════════════════════════════════════
     function serializePages() {
-      return pages.map(p => ({
-        name: p.name || '',
-        bgState: p.bgState,
-        elements: p.elements.map(el => {
-          if (el.type === 'image' || el.type === 'pdf') {
-            const c = { ...el };
-            delete c.imgObj;
-            c.imgSrc = getMediaSrc(el);
-            return c;
-          }
-          return el;
-        })
-      }));
+      return pages.map(p => {
+        const validParentIds = new Set(
+          (p.elements || []).filter(e => e && !e.attach && e.id).map(e => e.id)
+        );
+        return {
+          name: p.name || '',
+          bgState: p.bgState,
+          elements: (p.elements || [])
+            .filter(el => el && (!el.attach || !el.attach.parentId || validParentIds.has(el.attach.parentId)))
+            .map(el => {
+              if (el.type === 'image' || el.type === 'pdf') {
+                const c = { ...el };
+                delete c.imgObj;
+                c.imgSrc = getMediaSrc(el);
+                return c;
+              }
+              if ((el.type === 'pen' || el.type === 'highlighter') && el.points && el.points.length > 6 && !el.attach) {
+                return { ...el, points: simplifyStrokePoints(el.points, 0.75) };
+              }
+              return el;
+            })
+        };
+      });
     }
 
     function restorePages(rawPages) {
@@ -6872,76 +6932,6 @@
       return { top: baseVert, bottom: baseVert, side: baseSide };
     }
 
-    // إيجاد أفضل نقطة قص رأسية في مساحة فارغة تماماً (لا تقطع أي سطر أو كتابة أو جدول أو خريطة)
-    function findSafeSplitY_(page, curY, idealCutY, maxY) {
-      const els = (page && Array.isArray(page.elements)) ? page.elements : [];
-      const intervals = [];
-      for (const el of els) {
-        if (!el || el.attach) continue;
-        const b = getBox(el);
-        if (!b) continue;
-        const y1 = Math.min(b.y, b.y + (b.h || 0)) - 3;
-        const y2 = Math.max(b.y, b.y + (b.h || 0)) + 3;
-        if (isFinite(y1) && isFinite(y2) && y2 > curY && y1 < maxY) {
-          intervals.push([y1, y2]);
-        }
-      }
-
-      const searchMin = Math.round(curY + (idealCutY - curY) * 0.52);
-      const searchMax = Math.round(Math.min(maxY, idealCutY));
-      const step = 4;
-
-      // 1. نبحث عن أوسع فجوة بيضاء فارغة تماماً (0 تقاطع) وأقربها إلى نهاية الصفحة
-      let bestGapY = null;
-      let bestGapScore = -Infinity;
-      let runStart = null;
-
-      const countHits = (y) => {
-        let c = 0;
-        for (let i = 0; i < intervals.length; i++) {
-          if (y >= intervals[i][0] && y <= intervals[i][1]) c++;
-        }
-        return c;
-      };
-
-      for (let y = searchMin; y <= searchMax; y += step) {
-        if (countHits(y) === 0) {
-          if (runStart === null) runStart = y;
-        } else {
-          if (runStart !== null) {
-            const gapLen = y - runStart;
-            const midY = Math.round((runStart + y) / 2);
-            // نفضّل الفجوة القريبة من idealCutY مع تفضيل الفجوات الأوسع
-            const closeness = 1 - Math.abs(idealCutY - midY) / Math.max(1, idealCutY - curY);
-            const score = closeness * 100 + Math.min(gapLen, 60) * 0.8;
-            if (score > bestGapScore) { bestGapScore = score; bestGapY = midY; }
-            runStart = null;
-          }
-        }
-      }
-      if (runStart !== null) {
-        const gapLen = searchMax - runStart;
-        const midY = Math.round((runStart + searchMax) / 2);
-        const closeness = 1 - Math.abs(idealCutY - midY) / Math.max(1, idealCutY - curY);
-        const score = closeness * 100 + Math.min(gapLen, 60) * 0.8;
-        if (score > bestGapScore) { bestGapScore = score; bestGapY = midY; }
-      }
-
-      if (bestGapY !== null) return bestGapY;
-
-      // 2. إن لم توجد فجوة فارغة 100% (مثل قوس طويل جداً)، نختار النقطة الأقل تقاطعاً مع العناصر
-      let minHits = Infinity;
-      let fallbackY = searchMax;
-      for (let y = searchMax; y >= searchMin; y -= step) {
-        const h = countHits(y);
-        if (h < minHits) {
-          minHits = h;
-          fallbackY = y;
-          if (h === 0) break;
-        }
-      }
-      return fallbackY;
-    }
 
     function drawBackgroundForExport_(ctx, bgState, rx, ry, innerX, innerY, innerW, innerH, fullW, fullH, scale) {
       ctx.save();
@@ -7093,6 +7083,7 @@
     }
 
     function exportCurrentPng() {
+      if (richTextEditor._commitFn) richTextEditor._commitFn();
       const name = document.getElementById('lesson-name').value.trim() || 'سبورة_الهليهي';
       const bounds = getPageFullContentBounds_(curPage());
       const rendered = renderWorldRegionToDataUrl_(currentPageIndex, bounds.x, bounds.y, bounds.w, bounds.h, 'image/png', 1.0, 1, 1);
@@ -7100,6 +7091,7 @@
       a.download = `${name}_صفحة${currentPageIndex + 1}.png`;
       a.href = rendered.dataUrl;
       a.click();
+      clearAutoSave();
       showToast('success', 'تم تنزيل صورة الشرح بالكامل بهوامش نظيفة');
     }
 
@@ -7136,8 +7128,10 @@
 
     function exportAllPdf() {
       if (!window.jspdf) { showToast('error', 'مكتبة PDF لم تكتمل بعد'); return; }
+      if (richTextEditor._commitFn) richTextEditor._commitFn();
       const name = document.getElementById('lesson-name').value.trim() || 'سبورة_الشرح';
       generateMultiPagePdf().save(`${name}.pdf`);
+      clearAutoSave();
       showToast('success', 'تم تصدير جميع الصفحات إلى PDF');
     }
 
@@ -7888,6 +7882,12 @@
       if (!parsed) {
         const rawAuto = storage.get('wb_autosave_v2');
         if (rawAuto) { try { parsed = JSON.parse(rawAuto); } catch (_) {} }
+      }
+      const clearedAt = Number(storage.get('wb_autosave_cleared_at') || 0);
+      if (parsed && parsed.updatedAt && clearedAt && parsed.updatedAt <= clearedAt) {
+        storage.remove('wb_autosave_v2');
+        wbDB.del('autosave_latest');
+        parsed = null;
       }
       if (parsed && parsed.pages && parsed.pages.length && (Date.now() - parsed.updatedAt) < 172800000) {
         const mins = Math.max(1, Math.round((Date.now() - parsed.updatedAt) / 60000));
