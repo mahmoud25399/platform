@@ -1290,20 +1290,38 @@
       return el.imgSrc || '';
     }
 
+    function cleanSaveMessage(msg, fallback) {
+      const cleaned = String(msg || '')
+        .replace(/\s*(?:على|في|بـ)?\s*جوجل\s*درايف\s*/gi, ' ')
+        .replace(/\s*(?:on|to|in)?\s*Google\s*Drive\s*/gi, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      return cleaned || fallback;
+    }
+
     async function runGS(action, ...params) {
+      const isHeavy = (action === 'saveWhiteboardPdfToLibrary' || action === 'saveBoardToCloud' || action === 'getBoardData');
+      const timeoutMs = isHeavy ? 75000 : 40000;
+      const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       try {
         const empCode = storage.get('adminCode') || storage.get('employeeCode') || '';
         const res = await fetch(API_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, params: [...params, empCode] })
+          body: JSON.stringify({ action, params: [...params, empCode] }),
+          signal: controller ? controller.signal : undefined
         });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         if (json && json.data !== undefined) return json.data;
         return json;
       } catch (err) {
-        console.warn('runGS fallback:', err.message);
-        return null;
+        const isAbort = err && err.name === 'AbortError';
+        console.warn('runGS fallback:', isAbort ? 'timeout' : err.message);
+        return isAbort ? { success: false, timeout: true, message: 'انتهى وقت الاتصال بالسيرفر، حاول مرة أخرى' } : null;
+      } finally {
+        if (timerId) clearTimeout(timerId);
       }
     }
 
@@ -1591,9 +1609,9 @@
         const dx = pt.x - prevPt.x;
         const dy = pt.y - prevPt.y;
         const angle = Math.atan2(dy, dx);
-        // Fixed 38° Arabic calligraphy nib angle
+        // Fixed 38° Arabic calligraphy nib angle (balanced radius so width matches baseSize)
         const nibFactor = Math.abs(Math.sin(angle - 0.66));
-        r = baseSize * (0.28 + nibFactor * 0.72);
+        r = (baseSize * (0.34 + nibFactor * 0.88)) * 0.55;
       } else if (penMode === 'marker') {
         // Bold steady whiteboard marker: firm width with gentle pressure response
         r = (baseSize * (1.25 + p * 0.3)) * 0.5;
@@ -1648,6 +1666,7 @@
       const rightPts = [];
       const len = pts.length;
 
+      let lastTx = 1, lastTy = 0;
       for (let i = 0; i < len; i++) {
         const prev = pts[Math.max(0, i - 1)];
         const curr = pts[i];
@@ -1655,9 +1674,16 @@
 
         let tx = next.x - prev.x;
         let ty = next.y - prev.y;
-        const dist = Math.hypot(tx, ty) || 1;
-        tx /= dist;
-        ty /= dist;
+        const dist = Math.hypot(tx, ty);
+        if (dist > 0.001) {
+          tx /= dist;
+          ty /= dist;
+          lastTx = tx;
+          lastTy = ty;
+        } else {
+          tx = lastTx;
+          ty = lastTy;
+        }
 
         // Perpendicular unit normal
         const nx = -ty;
@@ -2628,7 +2654,15 @@
         sCtx.restore();
         return { x: el.x - maxW, y: el.y, w: maxW, h: Math.max(baseFs * 1.45, totalH) };
       }
-      return { x: el.x || 0, y: el.y || 0, w: el.w || 80, h: el.h || 80 };
+      const rawX = el.x || 0, rawY = el.y || 0;
+      const rawW = el.w !== undefined ? el.w : 80;
+      const rawH = el.h !== undefined ? el.h : 80;
+      return {
+        x: rawW < 0 ? rawX + rawW : rawX,
+        y: rawH < 0 ? rawY + rawH : rawY,
+        w: Math.abs(rawW),
+        h: Math.abs(rawH)
+      };
     }
 
     function drawSelectionBox(ctx, el, isPrimary) {
@@ -2699,12 +2733,58 @@
     // ═══════════════════════════════════════════════════════════
     // 8. DUAL ERASER (Partial Stroke Split + Whole Element)
     // ═══════════════════════════════════════════════════════════
+    function distPointToSeg_(px, py, ax, ay, bx, by) {
+      const vx = bx - ax, vy = by - ay;
+      const l2 = vx * vx + vy * vy;
+      if (l2 < 1e-6) return Math.hypot(px - ax, py - ay);
+      const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2));
+      return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+    }
+
+    function isPointNearShapeEdge_(el, px, py, r) {
+      const tol = r + (el.size || 3) * 0.5;
+      if (el.type === 'line' || el.type === 'arrow') {
+        return distPointToSeg_(px, py, el.x1, el.y1, el.x2, el.y2) <= tol;
+      }
+      if (el.type === 'rect') {
+        const b = getBox(el);
+        const x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+        return (
+          distPointToSeg_(px, py, x1, y1, x2, y1) <= tol ||
+          distPointToSeg_(px, py, x2, y1, x2, y2) <= tol ||
+          distPointToSeg_(px, py, x2, y2, x1, y2) <= tol ||
+          distPointToSeg_(px, py, x1, y2, x1, y1) <= tol
+        );
+      }
+      if (el.type === 'triangle' && el.verts && el.verts.length === 3) {
+        const [v0, v1, v2] = el.verts;
+        return (
+          distPointToSeg_(px, py, v0.x, v0.y, v1.x, v1.y) <= tol ||
+          distPointToSeg_(px, py, v1.x, v1.y, v2.x, v2.y) <= tol ||
+          distPointToSeg_(px, py, v2.x, v2.y, v0.x, v0.y) <= tol
+        );
+      }
+      if (el.type === 'circle') {
+        const b = getBox(el);
+        const rx = Math.max(1, b.w * 0.5), ry = Math.max(1, b.h * 0.5);
+        const cx = b.x + rx, cy = b.y + ry;
+        const normD = Math.hypot((px - cx) / rx, (py - cy) / ry);
+        const approxEdgeDist = Math.abs(normD - 1) * ((rx + ry) * 0.5);
+        return approxEdgeDist <= tol;
+      }
+      return false;
+    }
+
     let erasedDuringGesture = false;
     function eraseAt(coords, activeDiam) {
       const r = ((activeDiam || eraserSize) * 0.5) / zoom;
       const els = curElements();
+      const SHAPE_TYPES = ['rect', 'circle', 'triangle', 'line', 'arrow'];
+      const PROTECTED_TYPES = ['mindmap', 'table', 'pdf', 'image'];
       let changed = false;
 
+      // Pass 1: أولوية قصوى لمسح الكتابة بالقلم/التظليل/النصوص/الطوابع فوق الأشكال
+      // حتى لا تُمسح الأشكال الهندسية (المثلث/المستطيل/الخط) أثناء مسح الكتابة التي فوقها أو داخلها
       if (eraserMode === 'partial') {
         const nextEls = [];
         for (const el of els) {
@@ -2713,7 +2793,6 @@
               const parent = els.find(p => p && p.id === el.attach.parentId);
               const worldEl = resolveAttachedStrokeWorld(el, parent);
               if (!worldEl) {
-                // ضربة تابعة لصفحة PDF أخرى - نحتفظ بها كما هي
                 nextEls.push(el);
                 continue;
               }
@@ -2758,8 +2837,7 @@
                 nextEls.push(el);
               }
             }
-          } else if (el.type === 'mindmap' || el.type === 'table' || el.type === 'pdf' || el.type === 'image') {
-            // حماية PDF والصور والجداول والخرائط الذهنية من الممحاة - تُحذف فقط من أيقونة الحذف الخاصة بها
+          } else if (PROTECTED_TYPES.includes(el.type) || SHAPE_TYPES.includes(el.type)) {
             nextEls.push(el);
           } else {
             const box = getBox(el);
@@ -2774,10 +2852,11 @@
           if (!erasedDuringGesture) { pushUndoSnapshot(); erasedDuringGesture = true; }
           curPage().elements = nextEls;
           renderStatic();
+          return;
         }
       } else {
-        const filtered = els.filter(el => {
-          if (el.type === 'mindmap' || el.type === 'table' || el.type === 'pdf' || el.type === 'image') return true;
+        const filteredInk = els.filter(el => {
+          if (PROTECTED_TYPES.includes(el.type) || SHAPE_TYPES.includes(el.type)) return true;
           if (el.type === 'pen' || el.type === 'highlighter') {
             if (el.attach && el.relPoints) {
               const parent = els.find(p => p && p.id === el.attach.parentId);
@@ -2790,10 +2869,22 @@
           const box = getBox(el);
           return !(coords.x >= box.x - r && coords.x <= box.x + box.w + r && coords.y >= box.y - r && coords.y <= box.y + box.h + r);
         });
-        if (filtered.length !== els.length) {
+        if (filteredInk.length !== els.length) {
           if (!erasedDuringGesture) { pushUndoSnapshot(); erasedDuringGesture = true; }
-          curPage().elements = filtered;
+          curPage().elements = filteredInk;
           renderStatic();
+          return;
+        }
+      }
+
+      // Pass 2: لم تلمس الممحاة أي كتابة/نص — الآن نتحقق من حواف الأشكال الهندسية فقط (وليس الفراغ الداخلي)
+      for (let i = els.length - 1; i >= 0; i--) {
+        const el = els[i];
+        if (SHAPE_TYPES.includes(el.type) && isPointNearShapeEdge_(el, coords.x, coords.y, r)) {
+          if (!erasedDuringGesture) { pushUndoSnapshot(); erasedDuringGesture = true; }
+          curPage().elements = els.filter((_, idx) => idx !== i);
+          renderStatic();
+          return;
         }
       }
     }
@@ -2809,7 +2900,9 @@
         return;
       }
       if (currentTool === 'pen' || currentTool === 'highlighter') {
-        const d = Math.max(6, Math.min(currentTool === 'highlighter' ? brushSize * 2.4 : brushSize * zoom + 2, 36));
+        const d = currentTool === 'highlighter'
+          ? Math.max(8, Math.min(brushSize * 3.2 * zoom, 52))
+          : Math.max(6, Math.min(brushSize * zoom + 2, 36));
         penCursor.style.width  = d + 'px';
         penCursor.style.height = d + 'px';
         penCursor.style.background = currentTool === 'highlighter' ? 'rgba(250, 204, 21, 0.5)' : brushColor;
@@ -3317,7 +3410,7 @@
             pts.push({ x: smoothX, y: smoothY, p: smoothP });
             if (smartShapesEnabled && currentTool === 'pen' && currentElement.penMode !== 'magic') {
               if (holdShapeTimer) clearTimeout(holdShapeTimer);
-              holdShapeTimer = setTimeout(() => trySnapHoldToShape(), 260);
+              holdShapeTimer = setTimeout(() => trySnapHoldToShape(), 520);
             }
           }
         }
@@ -4897,6 +4990,12 @@
             pushUndoSnapshot();
             tEl.fontSize = px;
             tEl.size = px / TEXT_SCALE;
+            if (Array.isArray(tEl.richLines)) {
+              tEl.richLines.forEach(ln => {
+                const runs = Array.isArray(ln) ? ln : (ln.runs || []);
+                runs.forEach(r => { r.size = px; });
+              });
+            }
             renderStatic(); renderActive();
           }, Math.abs(curFs - px) <= 3));
         });
@@ -6281,6 +6380,7 @@
 
     function switchPage(idx) {
       if (idx < 0 || idx >= pages.length) return;
+      if (richTextEditor._commitFn) richTextEditor._commitFn();
       currentPageIndex = idx;
       clearSelection();
       currentElement = null;
@@ -6887,6 +6987,23 @@
             ctx.fillRect(x, y, 1.5, 1.5);
           }
         }
+      } else if (bgState === 4) {
+        const gap = 74;
+        const startY = innerY + (((-ry) % gap) + gap) % gap;
+        for (let y = startY; y < innerY + innerH; y += gap) {
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(innerX, y); ctx.lineTo(innerX + innerW, y); ctx.stroke();
+
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(innerX, y - gap * 0.45); ctx.lineTo(innerX + innerW, y - gap * 0.45);
+          ctx.moveTo(innerX, y + gap * 0.22); ctx.lineTo(innerX + innerW, y + gap * 0.22);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
       }
       ctx.restore();
       ctx.restore();
@@ -7047,47 +7164,83 @@
       return { cleanName, grade: grade.trim(), group: group.trim() };
     }
 
-    function saveCurrentBoardToCloud() {
+    let isCloudSaving = false;
+
+    function buildCompactThumbnail_() {
+      try {
+        const tw = 360, th = 202;
+        const c = document.createElement('canvas');
+        c.width = tw;
+        c.height = th;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = curPage().bgState === 3 ? '#0f172a' : '#ffffff';
+        ctx.fillRect(0, 0, tw, th);
+        ctx.drawImage(staticCanvas, 0, 0, staticCanvas.width, staticCanvas.height, 0, 0, tw, th);
+        const url = c.toDataURL('image/jpeg', 0.55);
+        return url.length <= 42000 ? url : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    async function saveCurrentBoardToCloud(opts) {
+      const options = opts || {};
+      if (richTextEditor._commitFn) richTextEditor._commitFn();
+
       const code = storage.get('adminCode') || storage.get('employeeCode') || '';
       if (!code) {
-        askEmployeeCode(() => saveCurrentBoardToCloud());
-        return;
+        if (options.silent) return { ok: false, missingCode: true };
+        askEmployeeCode(() => saveCurrentBoardToCloud(options));
+        return { ok: false, missingCode: true };
       }
-      const lessonName = document.getElementById('lesson-name').value.trim() || 'سبورة بدون عنوان';
-      const grade = (document.getElementById('wb-grade-select').value || '').trim();
-      const group = (document.getElementById('wb-group-select').value || '').trim();
+      if (isCloudSaving) {
+        if (!options.silent) showToast('info', 'جاري حفظ السبورة بالفعل...');
+        return { ok: false, busy: true };
+      }
 
-      let storedName = lessonName;
-      if (grade && group) storedName = `${lessonName} || ${grade} || ${group}`;
-      else if (grade) storedName = `${lessonName} || ${grade}`;
-      else if (group) storedName = `${lessonName} || عام || ${group}`;
+      isCloudSaving = true;
+      try {
+        const lessonName = document.getElementById('lesson-name').value.trim() || 'سبورة بدون عنوان';
+        const grade = (document.getElementById('wb-grade-select').value || '').trim();
+        const group = (document.getElementById('wb-group-select').value || '').trim();
 
-      setBoardMetaCache(currentBoardId, { cleanName: lessonName, grade, group });
+        let storedName = lessonName;
+        if (grade && group) storedName = `${lessonName} || ${grade} || ${group}`;
+        else if (grade) storedName = `${lessonName} || ${grade}`;
+        else if (group) storedName = `${lessonName} || عام || ${group}`;
 
-      const pkg = {
-        id: currentBoardId,
-        name: storedName,
-        grade,
-        group,
-        thumbnail: staticCanvas.toDataURL('image/jpeg', 0.45),
-        data: JSON.stringify({
-          lessonName,
+        setBoardMetaCache(currentBoardId, { cleanName: lessonName, grade, group });
+
+        const pkg = {
+          id: currentBoardId,
+          name: storedName,
           grade,
           group,
-          lastPublishedLessonName: lastPublishedLessonName || '',
-          lastPublishedPdfUrl: lastPublishedPdfUrl || '',
-          pages: serializePages()
-        })
-      };
-      showToast('info', 'جاري الحفظ في السحابة...');
-      runGS('saveBoardToCloud', pkg).then(res => {
-        if (res && (res.success || (res.data && res.data.success))) {
+          thumbnail: buildCompactThumbnail_(),
+          data: JSON.stringify({
+            lessonName,
+            grade,
+            group,
+            lastPublishedLessonName: lastPublishedLessonName || '',
+            lastPublishedPdfUrl: lastPublishedPdfUrl || '',
+            pages: serializePages()
+          })
+        };
+        if (!options.silent) showToast('info', 'جاري حفظ السبورة...');
+        const res = await runGS('saveBoardToCloud', pkg);
+        const ok = !!(res && (res.success || (res.data && res.data.success)));
+        if (ok) {
           clearAutoSave();
-          showToast('success', (res && res.message) || 'تم حفظ السبورة بالسحابة بنجاح');
-        } else {
-          showToast('error', 'تعذر الاتصال بالسحابة الآن');
+          const msg = cleanSaveMessage(res && res.message, 'تم حفظ السبورة بنجاح');
+          if (!options.silent) showToast('success', msg);
+          return { ok: true, message: msg };
         }
-      });
+        const errMsg = cleanSaveMessage(res && res.message, 'تعذر حفظ السبورة الآن، حاول مرة أخرى');
+        if (!options.silent) showToast('error', errMsg);
+        return { ok: false, message: errMsg };
+      } finally {
+        isCloudSaving = false;
+      }
     }
 
     let savedBoardsCache = [];
@@ -7357,23 +7510,27 @@
       renderSavedBoardsExplorer();
     });
 
+    let isPublishingLibrary = false;
     function saveWhiteboardToLibrary() {
+      if (isPublishingLibrary) return;
+      if (richTextEditor._commitFn) richTextEditor._commitFn();
       const lessonName = document.getElementById('lesson-name').value.trim();
       const grade = document.getElementById('wb-grade-select').value;
       const group = document.getElementById('wb-group-select').value;
       if (!lessonName) { showToast('warning', 'أدخل عنوان الدرس أولًا'); document.getElementById('lesson-name').focus(); return; }
       if (!grade) { showToast('warning', 'اختر الصف الدراسي أولًا'); document.getElementById('wb-grade-select').focus(); return; }
 
+      isPublishingLibrary = true;
       document.getElementById('modal-saving').classList.remove('hidden');
       document.getElementById('saving-status-text').textContent = 'يتم تحويل صفحات السبورة لملف PDF...';
 
-      setTimeout(() => {
+      setTimeout(async () => {
         try {
           const pdf = generateMultiPagePdf();
           const uri = pdf.output('datauristring');
           const base64 = uri.includes(',') ? uri.split(',')[1] : uri;
           document.getElementById('saving-status-text').textContent = 'جاري الرفع لمكتبة الطلاب...';
-          runGS('saveWhiteboardPdfToLibrary', {
+          const res = await runGS('saveWhiteboardPdfToLibrary', {
             lessonName,
             grade,
             group,
@@ -7381,21 +7538,29 @@
             boardId: currentBoardId,
             previousLessonName: lastPublishedLessonName || '',
             previousFileUrl: lastPublishedPdfUrl || ''
-          }).then(res => {
-            document.getElementById('modal-saving').classList.add('hidden');
-            if (res && res.success) {
-              lastPublishedLessonName = lessonName;
-              if (res.fileUrl) lastPublishedPdfUrl = res.fileUrl;
-              clearAutoSave();
-              showToast('success', res.message || 'تم حفظ السبورة في مكتبة الطلاب بنجاح');
-              saveCurrentBoardToCloud();
-            } else {
-              showToast('error', (res && res.message) || 'تعذر الرفع للمكتبة الآن');
-            }
           });
+          if (res && res.success) {
+            lastPublishedLessonName = lessonName;
+            if (res.fileUrl) lastPublishedPdfUrl = res.fileUrl;
+            document.getElementById('saving-status-text').textContent = 'جاري تحديث النسخة في السبورات المحفوظة...';
+            const cloudRes = await saveCurrentBoardToCloud({ silent: true, fromPublish: true });
+            clearAutoSave();
+            if (cloudRes && cloudRes.ok) {
+              showToast('success', 'تم حفظ السبورة ونشرها وتحديث النسخة المحفوظة بنجاح');
+            } else if (cloudRes && cloudRes.missingCode) {
+              showToast('success', cleanSaveMessage(res.message, 'تم نشر السبورة لمكتبة الطلاب بنجاح'));
+              askEmployeeCode(() => saveCurrentBoardToCloud());
+            } else {
+              showToast('warning', 'تم نشر السبورة للطلاب، لكن تعذر تحديث النسخة المحفوظة — اضغط حفظ المسودة مرة أخرى');
+            }
+          } else {
+            showToast('error', cleanSaveMessage(res && res.message, 'تعذر الرفع للمكتبة الآن'));
+          }
         } catch (err) {
-          document.getElementById('modal-saving').classList.add('hidden');
           showToast('error', 'خطأ أثناء تجهيز PDF: ' + err.message);
+        } finally {
+          isPublishingLibrary = false;
+          document.getElementById('modal-saving').classList.add('hidden');
         }
       }, 150);
     }
