@@ -1733,6 +1733,9 @@
                 <button type="button" class="rep-tab-btn" data-tab="renewals" onclick="switchReportTab('renewals')">
                     <i class="fa-solid fa-hand-holding-dollar"></i> مطالبات الدفع
                 </button>
+                <button type="button" class="rep-tab-btn" data-tab="archived_balances" onclick="switchReportTab('archived_balances')">
+                    <i class="fa-solid fa-box-archive"></i> أرصدة المؤرشفين
+                </button>
                 <button type="button" class="rep-tab-btn" data-tab="forecast" onclick="switchReportTab('forecast')">
                     <i class="fa-solid fa-chart-line"></i> التوقع المالي
                 </button>
@@ -6884,7 +6887,7 @@ function openModal(type, index, defaultKind) {
                 </div>
                 <div class="field-group" id="m-emp-salary-amount-wrap" style="${emp.salaryType === 'ساعات' ? 'display:none;' : ''}">
                     <label>الراتب الشهري (ج.م)</label>
-                    <input id="m-emp-salary-amount" type="number" class="field-input font-bold text-emerald-700" value="${emp.salaryAmount || ''}" placeholder="0">
+                    <input id="m-emp-salary-amount" type="number" class="field-input font-bold text-emerald-700" value="${emp.salaryAmount || ''}" placeholder="0" oninput="updateEmpHourlyPreview()">
                 </div>
                 <div class="field-group" id="m-emp-hourly-rate-wrap" style="${emp.salaryType === 'ساعات' ? '' : 'display:none;'}">
                     <label>سعر الساعة (ج.م)</label>
@@ -6918,8 +6921,54 @@ function openModal(type, index, defaultKind) {
                     </select>
                 </div>
             </div>
+            <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+                <div class="text-xs font-black text-indigo-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-clock"></i> إعدادات ساعات العمل والأوفر تايم (تُحسب من الراتب الأساسي)
+                </div>
+                <div class="grid-2">
+                    <div class="field-group">
+                        <label>ساعات العمل اليومية المتفق عليها</label>
+                        <input id="m-emp-daily-hours" type="number" min="0.25" step="0.25" class="field-input font-black text-indigo-700" value="${parseFloat(emp.dailyWorkHours) > 0 ? emp.dailyWorkHours : 2.5}" oninput="updateEmpHourlyPreview()">
+                    </div>
+                    <div class="field-group">
+                        <label>معامل ساعة الأوفر تايم</label>
+                        <select id="m-emp-ot-mult" class="field-input font-bold" onchange="updateEmpHourlyPreview()">
+                            <option value="1" ${(!emp.overtimeMultiplier || Number(emp.overtimeMultiplier) === 1) ? 'selected' : ''}>1x (نفس سعر الساعة من الأساسي)</option>
+                            <option value="1.25" ${Number(emp.overtimeMultiplier) === 1.25 ? 'selected' : ''}>1.25x (زيادة 25%)</option>
+                            <option value="1.5" ${Number(emp.overtimeMultiplier) === 1.5 ? 'selected' : ''}>1.5x (ساعة ونص)</option>
+                            <option value="2" ${Number(emp.overtimeMultiplier) === 2 ? 'selected' : ''}>2x (ضعف الساعة)</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="m-emp-hourly-preview" class="text-[11px] font-bold text-indigo-700 bg-white/90 rounded-xl px-3 py-2 border border-indigo-100"></div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <div class="text-xs font-black text-emerald-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-link"></i> الربط الاختياري بإدارة الأداء والمهام (منصة الإدارة)
+                    </div>
+                    <button type="button" onclick="fetchAdminPerfStaffForSelect()" class="text-[11px] font-black px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                        <i class="fa-solid fa-rotate"></i> جلب موظفي منصة الإدارة
+                    </button>
+                </div>
+                <div class="grid-2">
+                    <div class="field-group">
+                        <label>تفعيل الربط لهذا الموظف</label>
+                        <select id="m-emp-perf-linked" class="field-input font-bold">
+                            <option value="لا" ${emp.perfLinked !== 'نعم' ? 'selected' : ''}>لا (حساب يدوي فقط)</option>
+                            <option value="نعم" ${emp.perfLinked === 'نعم' ? 'selected' : ''}>نعم (سحب ساعات الأداء والزيادات)</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label>كود الموظف في منصة الإدارة</label>
+                        <input id="m-emp-admin-code" type="text" class="field-input font-mono font-bold" dir="ltr" value="${esc(emp.adminEmployeeCode || '')}" placeholder="أدخل الكود أو اضغط جلب">
+                        <select id="m-emp-admin-select" class="field-input text-xs font-bold mt-1.5 hidden" onchange="onPickAdminPerfStaff(this)"></select>
+                    </div>
+                </div>
+            </div>
             <div class="field-group"><label>ملاحظات</label><textarea id="m-emp-notes" class="field-input" rows="2">${esc(emp.notes || '')}</textarea></div>
         </div>`;
+        setTimeout(() => { if (typeof updateEmpHourlyPreview === 'function') updateEmpHourlyPreview(); }, 0);
     } else if (type === 'employee_salary') {
         const sal = (index >= 0 && window._salariesCache[index]) || {};
         const today = new Date();
@@ -6959,8 +7008,8 @@ function openModal(type, index, defaultKind) {
                 </div>
                 <div class="field-group"><label>أساس الحسبة</label>
                     <select id="m-sal-basis" class="field-input font-bold text-xs" onchange="recalcEmployeeSalaryModal(true)">
-                        <option value="workdays" selected>أيام عمل الموظف بالشهر</option>
-                        <option value="month">أيام الشهر كاملة (28-31)</option>
+                        <option value="month" selected>أيام الشهر الفعلية (28-31)</option>
+                        <option value="workdays">أيام عمل الموظف فقط</option>
                         <option value="30">30 يوم قياسي</option>
                     </select>
                 </div>
@@ -6978,6 +7027,19 @@ function openModal(type, index, defaultKind) {
                     <input type="number" step="any" id="m-sal-basic" class="field-input font-black text-indigo-700" value="${sal.basicSalary !== undefined && sal.basicSalary !== '' ? sal.basicSalary : ''}" oninput="recalcEmployeeSalaryModal(false)">
                 </div>
             </div>
+            <div class="grid-2 p-3 rounded-2xl bg-violet-50/70 border border-violet-200">
+                <div class="field-group">
+                    <label class="flex items-center justify-between">
+                        <span class="text-violet-800">ساعات الأوفر تايم (ساعة)</span>
+                        <button type="button" onclick="calcSalOvertimeFromHours()" class="text-[10px] text-violet-700 hover:underline font-black">احسب المبلغ</button>
+                    </label>
+                    <input type="number" step="0.01" min="0" id="m-sal-ot-hours" class="field-input font-bold text-violet-700" value="${sal.overtimeHours || 0}" oninput="calcSalOvertimeFromHours()">
+                </div>
+                <div class="field-group">
+                    <label class="text-violet-800">مبلغ الأوفر تايم (+ ج.م)</label>
+                    <input type="number" step="any" min="0" id="m-sal-ot-amount" class="field-input font-bold text-violet-700" value="${sal.overtimeAmount || 0}" oninput="recalcEmployeeSalaryModal(false)">
+                </div>
+            </div>
             <div class="grid-3">
                 <div class="field-group"><label>المكافآت (+)</label><input type="number" step="any" id="m-sal-bonuses" class="field-input font-bold text-emerald-700" value="${sal.bonuses || 0}" oninput="recalcEmployeeSalaryModal(false)"></div>
                 <div class="field-group"><label>السلفيات (-)</label><input type="number" step="any" id="m-sal-advances" class="field-input font-bold text-amber-700" value="${sal.advances || 0}" oninput="recalcEmployeeSalaryModal(false)"></div>
@@ -6993,46 +7055,75 @@ function openModal(type, index, defaultKind) {
                     <span class="text-xs font-black text-indigo-700">ج.م</span>
                 </div>
             </div>
-            <div class="field-group"><label>ملاحظات</label><input type="text" id="m-sal-notes" class="field-input" value="${esc(sal.notes || '')}"></div>
+            <div class="field-group"><label>ملاحظات</label><input type="text" id="m-sal-notes" class="field-input" value="${esc((sal.notes && String(sal.notes).trim()) ? sal.notes : 'لا يوجد')}"></div>
         </div>`;
         setTimeout(() => recalcEmployeeSalaryModal(false), 0);
     } else if (type === 'employee_tx') {
-        const preEmpId = (typeof index === 'string' && index) ? index : '';
-        const today = new Date().toISOString().split('T')[0];
+        const preObj = (index && typeof index === 'object') ? index : { empId: (typeof index === 'string' ? index : ''), txType: '' };
+        const preEmpId = preObj.empId || '';
+        const preTxType = preObj.txType || 'سلفة';
+        const today = preObj.date || new Date().toISOString().split('T')[0];
         const empOptions = (window._employeesCache || []).filter(e => e.active !== 'مؤرشف').map(e => `<option value="${esc(e.employeeId)}" data-name="${esc(e.name)}" ${preEmpId === e.employeeId ? 'selected' : ''}>${esc(e.name)} - ${esc(e.jobTitle || '')}</option>`).join('');
-        title.innerHTML = `<span class="text-pink-700"><i class="fa-solid fa-bolt"></i> تسجيل سلفة / مكافأة / جزاء</span>`;
+        title.innerHTML = `<span class="text-pink-700"><i class="fa-solid fa-bolt"></i> تسجيل أوفر تايم / سلفة / مكافأة / جزاء</span>`;
         body.innerHTML = `
         <div class="space-y-4">
             <div class="field-group">
                 <label>الموظف</label>
-                <select id="m-etx-emp" class="field-input font-bold">
+                <select id="m-etx-emp" class="field-input font-bold" onchange="onEmpTxTypeOrEmpChange()">
                     <option value="">اختر موظف...</option>
                     ${empOptions}
                 </select>
             </div>
             <div class="grid-2">
                 <div class="field-group"><label>نوع الحركة</label>
-                    <select id="m-etx-type" class="field-input font-bold">
-                        <option value="سلفة">سلفة (تُصرف الآن وتُخصم من الراتب)</option>
-                        <option value="مكافأة">مكافأة (+ تُضاف للراتب)</option>
-                        <option value="جزاء">جزاء / خصم (− يُخصم من الراتب)</option>
+                    <select id="m-etx-type" class="field-input font-bold" onchange="onEmpTxTypeOrEmpChange()">
+                        <option value="أوفر تايم" ${preTxType === 'أوفر تايم' ? 'selected' : ''}>أوفر تايم (ساعات / دقائق إضافية +)</option>
+                        <option value="سلفة" ${preTxType === 'سلفة' ? 'selected' : ''}>سلفة (تُصرف الآن وتُخصم من الراتب)</option>
+                        <option value="مكافأة" ${preTxType === 'مكافأة' ? 'selected' : ''}>مكافأة (+ تُضاف للراتب)</option>
+                        <option value="جزاء" ${preTxType === 'جزاء' ? 'selected' : ''}>جزاء / خصم (− يُخصم من الراتب)</option>
                     </select>
                 </div>
-                <div class="field-group"><label>المبلغ (ج.م)</label>
-                    <input type="number" step="any" min="1" id="m-etx-amount" class="field-input font-black text-lg text-center text-indigo-700" placeholder="0">
+                <div class="field-group"><label>المبلغ (ج.م) <span class="text-[10px] text-slate-400">(قابل للتعديل)</span></label>
+                    <input type="number" step="any" min="0.01" id="m-etx-amount" class="field-input font-black text-lg text-center text-indigo-700" placeholder="0">
                 </div>
             </div>
+            <div id="m-etx-ot-calc-box" class="p-3.5 rounded-2xl bg-violet-50 border-2 border-violet-200 space-y-2.5 ${preTxType === 'أوفر تايم' ? '' : 'hidden'}">
+                <div class="text-xs font-black text-violet-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-calculator"></i> حاسبة الأوفر تايم التلقائية (بناءً على الراتب الأساسي)
+                </div>
+                <div class="grid-3">
+                    <div class="field-group">
+                        <label>ساعات إضافية</label>
+                        <input type="number" min="0" step="1" id="m-etx-ot-hours" class="field-input font-black text-center text-violet-700" value="0" oninput="calcEmpTxOvertime()">
+                    </div>
+                    <div class="field-group">
+                        <label>دقائق إضافية</label>
+                        <input type="number" min="0" step="1" id="m-etx-ot-mins" class="field-input font-black text-center text-violet-700" value="30" oninput="calcEmpTxOvertime()">
+                    </div>
+                    <div class="field-group">
+                        <label>المعامل</label>
+                        <select id="m-etx-ot-mult" class="field-input font-bold text-xs" onchange="calcEmpTxOvertime()">
+                            <option value="1">1x عادي</option>
+                            <option value="1.25">1.25x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2">2x</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="m-etx-ot-hint" class="text-[11px] font-bold text-violet-700 bg-white/90 rounded-xl px-3 py-2 border border-violet-100"></div>
+            </div>
             <div class="field-group"><label>تاريخ الحركة</label>
-                <input type="date" id="m-etx-date" class="field-input font-bold" value="${today}">
+                <input type="date" id="m-etx-date" class="field-input font-bold" value="${today}" onchange="calcEmpTxOvertime()">
             </div>
             <div class="field-group"><label>السبب / التفاصيل (مهم للتوثيق)</label>
-                <input type="text" id="m-etx-reason" class="field-input" placeholder="مثال: مكافأة التزام هذا الأسبوع / سلفة طارئة / تأخير...">
+                <input type="text" id="m-etx-reason" class="field-input" placeholder="مثال: ساعات عمل إضافية / مكافأة / سلفة...">
             </div>
             <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
                 <i class="fa-solid fa-circle-info ml-1"></i>
-                تُسجل الحركة فوراً في ملف الموظف وتُخصم/تُضاف تلقائياً في سجل راتب الشهر ده (والسلفة تُسجل كمصروف فوري وتُخصم من محجوز الراتب).
+                تُسجل الحركة فوراً في ملف الموظف وتُضاف/تُخصم تلقائياً في سجل راتب الشهر ده (والسلفة تُسجل كمصروف فوري وتُخصم من محجوز الراتب).
             </div>
         </div>`;
+        setTimeout(() => { if (typeof onEmpTxTypeOrEmpChange === 'function') onEmpTxTypeOrEmpChange(); }, 0);
     } else if (type === 'employee_leave') {
         const preEmpId = (typeof index === 'string' && index) ? index : '';
         const today = new Date().toISOString().split('T')[0];
@@ -7587,6 +7678,10 @@ function saveModal() {
             fd.append('weeklyOff', gv('m-emp-weekly-off') || 'الجمعة');
             fd.append('leaveBalance', gv('m-emp-leave-balance') || '2');
             fd.append('hireDate', gv('m-emp-hire-date'));
+            fd.append('dailyWorkHours', gv('m-emp-daily-hours') || '2.5');
+            fd.append('overtimeMultiplier', gv('m-emp-ot-mult') || '1');
+            fd.append('perfLinked', gv('m-emp-perf-linked') || 'لا');
+            fd.append('adminEmployeeCode', gv('m-emp-admin-code') || '');
             fd.append('notes', gv('m-emp-notes'));
 
             closeModal();
@@ -7617,6 +7712,12 @@ function saveModal() {
             fd.append('employeeName', empName);
             fd.append('type', txType);
             fd.append('amount', amount);
+            if (txType === 'أوفر تايم') {
+                const otH = parseFloat(gv('m-etx-ot-hours')) || 0;
+                const otM = parseFloat(gv('m-etx-ot-mins')) || 0;
+                const totalH = Math.round((otH + (otM / 60)) * 100) / 100;
+                fd.append('hours', totalH);
+            }
             fd.append('date', date);
             fd.append('reason', reason);
 
@@ -7679,6 +7780,8 @@ function saveModal() {
             fd.append('year', gv('m-sal-year'));
             fd.append('workDays', gv('m-sal-workdays'));
             fd.append('basicSalary', gv('m-sal-basic'));
+            fd.append('overtimeHours', gv('m-sal-ot-hours') || '0');
+            fd.append('overtimeAmount', gv('m-sal-ot-amount') || '0');
             fd.append('bonuses', gv('m-sal-bonuses'));
             fd.append('deductions', gv('m-sal-deductions'));
             fd.append('advances', gv('m-sal-advances'));
@@ -11191,7 +11294,18 @@ function computeSingleObligationState(p, forDate) {
     const totalSpent = parseFloat(p.totalSpent) || 0;
     const capMonths = parseInt(p.accumulationCap) || 0;
     let rawActive = String(p.active || 'لا').trim();
-    const rowCycleMonth = String(p.cycleMonth || '').trim();
+    let rowCycleMonth = String(p.cycleMonth || '').replace(/^'+/, '').trim();
+    if (rowCycleMonth) {
+        const ymMatch = rowCycleMonth.match(/^(\d{4})[-\/](\d{1,2})(?:$|[-\/T\s])/);
+        if (ymMatch) {
+            rowCycleMonth = ymMatch[1] + '-' + String(ymMatch[2]).padStart(2, '0');
+        } else {
+            const parsedCycle = parseAnyDate(rowCycleMonth);
+            if (parsedCycle) {
+                rowCycleMonth = parsedCycle.getFullYear() + '-' + String(parsedCycle.getMonth() + 1).padStart(2, '0');
+            }
+        }
+    }
 
     let spentThisMonth = parseFloat(p.spentThisMonth) || 0;
 
@@ -11215,6 +11329,7 @@ function computeSingleObligationState(p, forDate) {
     }
 
     let empStartDateRaw = '';
+    let salaryExtraAdditions = 0; // العمل الإضافي + المكافآت المستحقة لهذا الشهر
     if (isSalaryItem && empId) {
         const empObj = (window._employeesCache || []).find(function(e) { return String(e.employeeId) === empId; });
         if (empObj) {
@@ -11238,12 +11353,19 @@ function computeSingleObligationState(p, forDate) {
             const paidAmt = parseFloat(salRec.paidAmount) || 0;
             const advAmt = parseFloat(salRec.advances) || 0;
             const dedAmt = parseFloat(salRec.deductions) || 0;
+            const bonAmt = parseFloat(salRec.bonuses) || 0;
+            const otAmt = parseFloat(salRec.overtimeAmount) || 0;
+            salaryExtraAdditions = Math.max(0, bonAmt + otAmt);
             if (salRec.status === 'مدفوع' || (netSal > 0 && paidAmt >= netSal - 0.01)) {
                 rawActive = 'مدفوع_الشهر';
-                spentThisMonth = paidAmt > 0 ? paidAmt : netSal;
+                spentThisMonth = Math.max(amount + salaryExtraAdditions, paidAmt + advAmt + dedAmt);
             } else {
                 spentThisMonth = Math.max(spentThisMonth, paidAmt + advAmt + dedAmt);
             }
+        } else if (rawActive !== 'لا' && typeof getEmployeeMonthActivitySummary === 'function') {
+            const act = getEmployeeMonthActivitySummary(empId, month + 1, year);
+            salaryExtraAdditions = Math.max(0, (act.bonuses || 0) + (act.overtimeAmount || 0));
+            spentThisMonth = Math.max(spentThisMonth, (act.advances || 0) + (act.deductions || 0));
         }
     }
 
@@ -11274,11 +11396,12 @@ function computeSingleObligationState(p, forDate) {
         } else {
             daysCounted = dayOfMonth;
         }
-        accrued = amount * (daysCounted / daysInMonth);
+        const totalMonthlyTarget = amount + salaryExtraAdditions;
+        accrued = (amount * (daysCounted / daysInMonth)) + salaryExtraAdditions;
         if (!isActive) {
             isPaidThisMonth = false;
             reserved = 0;
-        } else if (spentThisMonth >= amount - 0.01 || rawActive === 'مدفوع_الشهر') {
+        } else if (spentThisMonth >= totalMonthlyTarget - 0.01 || rawActive === 'مدفوع_الشهر') {
             isPaidThisMonth = true;
             reserved = 0;
         } else {
@@ -13439,7 +13562,7 @@ function updateFinanceExtras() {
     // الالتزامات
     const obEl = document.getElementById('fin-wd-obligations');
     if (obEl) {
-        const items = (config.potentialExpenses || []).map(p => ({ p: p, st: computeSingleObligationState(p) })).filter(x => x.st.isActive);
+        const items = (config.potentialExpenses || []).map(p => ({ p: p, st: computeSingleObligationState(p) })).filter(x => x.st.isActive && !x.st.isPaidThisMonth && x.st.reserved > 0.01);
         if (items.length === 0) {
             obEl.innerHTML = '<div class="text-center py-6 text-slate-400 text-xs font-bold">لا توجد التزامات نشطة</div>';
         } else {
@@ -13472,6 +13595,7 @@ function switchReportTab(tabName) {
         'expenses': 'المصروفات',
         'potential': 'المصروفات المحتملة والبنود',
         'renewals': 'مطالبات الدفع',
+        'archived_balances': 'تقرير أرصدة ومديونيات الطلبة المؤرشفين والمنتهي اشتراكهم',
         'forecast': 'التوقع المالي الذكي',
         'custom': 'التقرير الشامل',
         'salary_slip': 'مفردات المرتبات'
@@ -13515,6 +13639,7 @@ function renderReportTab(tabName) {
                 case 'expenses':   container.innerHTML = buildExpensesTabHTML();   initExpensesTab();   break;
                 case 'potential':  container.innerHTML = buildPotentialTabHTML();  initPotentialTab();  break;
                 case 'renewals':   container.innerHTML = buildRenewalsTabHTML();   initRenewalsTab();   break;
+                case 'archived_balances': container.innerHTML = buildArchivedBalancesTabHTML(); initArchivedBalancesTab(); break;
                 case 'forecast':   container.innerHTML = buildForecastTabHTML();   initForecastTab();   break;
                 case 'custom':     container.innerHTML = buildCustomTabHTML();     initCustomTab();     break;
             }
@@ -14827,6 +14952,363 @@ function generateRenewalsReportNew() {
 }
 
 // ══════════════════════════════════════════════════
+//  📦 TAB: ARCHIVED BALANCES — أرصدة ومديونيات المؤرشفين والمنتهي اشتراكهم
+// ══════════════════════════════════════════════════
+function getArchivedStudentMeta_(st) {
+    const wallet = (config.wallets && config.wallets[st.key]) ? config.wallets[st.key] : {};
+    const adjustments = Array.isArray(wallet.adjustments) ? wallet.adjustments : [];
+    const payments = Array.isArray(wallet.payments) ? wallet.payments : [];
+    const refundsTotal = adjustments.reduce(function(sum, a) {
+        return sum + (a.type === 'استرداد' ? (parseFloat(a.amount) || 0) : 0);
+    }, 0);
+
+    const norm = function(v) {
+        return String(v || '').replace(/[أإآ]/g, 'ا').replace(/[ةه]/g, 'ه').replace(/[يى]/g, 'ى').replace(/\s+/g, ' ').trim().toLowerCase();
+    };
+    const stNorm = norm(st.name);
+    const stWa8 = String(st.wa || '').replace(/\D/g, '').slice(-8);
+    let isWithdrawnBooking = false;
+    (config.bookings || []).forEach(function(b) {
+        const bStatus = String(b.Status || b['الحالة'] || '').trim();
+        if (bStatus !== 'منسحب' && bStatus.indexOf('إنهاء') === -1) return;
+        const bName = norm(b.StudentName || b['اسم الطالب'] || '');
+        const bWa8 = String(b.WhatsApp || b['واتساب'] || b['الهاتف'] || '').replace(/\D/g, '').slice(-8);
+        if ((stNorm && bName === stNorm) && (!stWa8 || !bWa8 || stWa8 === bWa8)) {
+            isWithdrawnBooking = true;
+        }
+    });
+
+    const hasEndAdj = adjustments.some(function(a) {
+        return a.type === 'استرداد' || String(a.note || '').indexOf('إنهاء') !== -1;
+    });
+    const isTarget = !!(st.isArchived || isWithdrawnBooking);
+    const reasonLabel = (isWithdrawnBooking || hasEndAdj) ? 'إنهاء اشتراك' : 'أرشفة';
+
+    let lastDate = '';
+    let lastNote = '';
+    const sortedAdj = adjustments.slice().sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    if (sortedAdj.length > 0) {
+        lastDate = sortedAdj[0].date || '';
+        lastNote = (sortedAdj[0].type ? sortedAdj[0].type + ': ' : '') + (sortedAdj[0].note || '');
+    }
+    if (!lastDate) {
+        const attAll = (st.attendanceHistoryListAll || []).slice().sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+        if (attAll.length > 0) {
+            lastDate = attAll[0].date || '';
+            lastNote = 'آخر حصة (' + (attAll[0].status || 'حضور') + ')';
+        }
+    }
+    if (!lastDate && payments.length > 0) {
+        const sortedPay = payments.slice().sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+        lastDate = sortedPay[0].date || '';
+        lastNote = 'آخر دفعة (' + (parseFloat(sortedPay[0].amount) || 0).toFixed(0) + ' ج)';
+    }
+
+    const cashBal = Number(st.cashBalance || 0);
+    const creditAmt = cashBal > 0.01 ? cashBal : 0;
+    const debtAmt = cashBal < -0.01 ? Math.abs(cashBal) : 0;
+    const absAmt = Math.max(creditAmt, debtAmt);
+
+    return {
+        isTarget: isTarget,
+        reasonLabel: reasonLabel,
+        refundsTotal: refundsTotal,
+        lastDate: lastDate,
+        lastNote: lastNote || '—',
+        cashBal: cashBal,
+        creditAmt: creditAmt,
+        debtAmt: debtAmt,
+        absAmt: absAmt,
+        balanceType: creditAmt > 0 ? 'credit' : (debtAmt > 0 ? 'debt' : 'zero')
+    };
+}
+
+function buildArchivedBalancesTabHTML() {
+    let groupsOpts = '<option value="all">كل المجموعات</option>';
+    const seenGroups = new Set();
+    (window._lastAccountsData || []).forEach(function(s) {
+        if (s.groupName && s.groupName !== '—' && !seenGroups.has(s.groupName)) {
+            seenGroups.add(s.groupName);
+            groupsOpts += '<option value="' + esc(s.groupName) + '">' + esc(s.groupName) + '</option>';
+        }
+    });
+
+    return `
+    <div class="bg-white rounded-2xl border-2 border-slate-100 p-5 shadow-sm space-y-4 no-print">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+                <h3 class="font-black text-slate-800 text-base flex items-center gap-2">
+                    <i class="fa-solid fa-box-archive text-indigo-600"></i>
+                    تقرير الطلبة المؤرشفين والمنتهي اشتراكهم (لهم فلوس / عليهم فلوس)
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">يعرض تلقائياً جميع الطلبة المؤرشفين أو المنسحبين ذوي الأرصدة المتبقية أو المديونيات المستحقة في تقرير جاهز للطباعة والتصدير.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div class="field-group">
+                <label class="text-xs">نوع الرصيد</label>
+                <select id="rep-arch-type" class="field-input text-sm font-bold">
+                    <option value="nonzero" selected>لهم فلوس أو عليهم فلوس</option>
+                    <option value="credit">💰 لهم فلوس فقط (رصيد متبقي)</option>
+                    <option value="debt">🔴 عليهم فلوس فقط (مديونية)</option>
+                    <option value="all">📦 كل المؤرشفين (شامل المُصفّى 0 ج)</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label class="text-xs">الترتيب</label>
+                <select id="rep-arch-sort" class="field-input text-sm font-bold">
+                    <option value="abs_desc" selected>الأكبر مبلغاً (تنازلي)</option>
+                    <option value="name_asc">الاسم (أبجدي)</option>
+                    <option value="date_desc">الأحدث حركة</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label class="text-xs">المجموعة</label>
+                <select id="rep-arch-group" class="field-input text-sm font-bold">${groupsOpts}</select>
+            </div>
+            <div class="field-group">
+                <label class="text-xs">بحث بالاسم / الواتساب</label>
+                <input type="text" id="rep-arch-search" class="field-input text-sm font-bold" placeholder="اسم الطالب أو الرقم..." oninput="generateArchivedBalancesReport()">
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="printActiveReport()" class="btn-primary justify-center py-2.5 px-5" title="طباعة التقرير">
+                <i class="fa-solid fa-print"></i> طباعة التقرير (PDF / ورقي)
+            </button>
+            <button type="button" onclick="exportActiveReport()" class="btn-secondary justify-center py-2.5 px-4" title="تصدير Excel">
+                <i class="fa-solid fa-file-excel text-emerald-600"></i> تصدير Excel
+            </button>
+        </div>
+    </div>
+
+    <div id="rep-arch-preview" class="mt-4"></div>
+    `;
+}
+
+function initArchivedBalancesTab() {
+    ['rep-arch-type', 'rep-arch-sort', 'rep-arch-group'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', generateArchivedBalancesReport);
+    });
+    generateArchivedBalancesReport();
+}
+
+function generateArchivedBalancesReport() {
+    const preview = document.getElementById('rep-arch-preview');
+    if (!preview) return;
+
+    const typeFilt = (document.getElementById('rep-arch-type')?.value || 'nonzero');
+    const sortBy = (document.getElementById('rep-arch-sort')?.value || 'abs_desc');
+    const grpFilt = (document.getElementById('rep-arch-group')?.value || 'all');
+    const search = (document.getElementById('rep-arch-search')?.value || '').toLowerCase().trim();
+
+    let rows = (window._lastAccountsData || []).map(function(st) {
+        return { st: st, meta: getArchivedStudentMeta_(st) };
+    }).filter(function(item) {
+        return item.meta.isTarget;
+    });
+
+    if (grpFilt !== 'all') {
+        rows = rows.filter(function(item) { return item.st.groupName === grpFilt; });
+    }
+    if (search) {
+        rows = rows.filter(function(item) {
+            return (item.st.name || '').toLowerCase().indexOf(search) !== -1 ||
+                   (item.st.wa || '').toLowerCase().indexOf(search) !== -1;
+        });
+    }
+
+    if (typeFilt === 'nonzero') {
+        rows = rows.filter(function(item) { return item.meta.creditAmt > 0 || item.meta.debtAmt > 0; });
+    } else if (typeFilt === 'credit') {
+        rows = rows.filter(function(item) { return item.meta.creditAmt > 0; });
+    } else if (typeFilt === 'debt') {
+        rows = rows.filter(function(item) { return item.meta.debtAmt > 0; });
+    }
+
+    const sorter = function(a, b) {
+        if (sortBy === 'name_asc') return String(a.st.name || '').localeCompare(String(b.st.name || ''), 'ar');
+        if (sortBy === 'date_desc') return String(b.meta.lastDate || '').localeCompare(String(a.meta.lastDate || ''));
+        return b.meta.absAmt - a.meta.absAmt;
+    };
+
+    const creditRows = rows.filter(function(x) { return x.meta.creditAmt > 0; }).sort(sorter);
+    const debtRows   = rows.filter(function(x) { return x.meta.debtAmt > 0; }).sort(sorter);
+    const zeroRows   = rows.filter(function(x) { return x.meta.balanceType === 'zero'; }).sort(sorter);
+
+    if (rows.length === 0) {
+        preview.innerHTML = '<div class="text-center py-12 text-slate-400 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200"><i class="fa-solid fa-circle-check text-4xl mb-3 text-emerald-400"></i><p class="font-bold text-slate-600">لا يوجد طلبة مؤرشفون أو منتهي اشتراكهم مطابقون للفلتر المحدد</p></div>';
+        return;
+    }
+
+    const totalCredit = creditRows.reduce(function(s, x) { return s + x.meta.creditAmt; }, 0);
+    const totalDebt   = debtRows.reduce(function(s, x) { return s + x.meta.debtAmt; }, 0);
+    const netSettlement = totalDebt - totalCredit;
+    const netLabel = netSettlement > 0.01
+        ? 'صافي مستحق للمنصة'
+        : (netSettlement < -0.01 ? 'صافي مستحق للطلبة' : 'متوازن تماماً');
+    const netColor = netSettlement > 0.01
+        ? 'text-indigo-700 bg-indigo-50 border-indigo-200'
+        : (netSettlement < -0.01 ? 'text-amber-800 bg-amber-50 border-amber-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200');
+
+    const buildRowsHTML = function(list, mode) {
+        return list.map(function(item, idx) {
+            const s = item.st;
+            const m = item.meta;
+            const safeKey = String(s.key || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const paidVal = Number(s.totalPaidAmount || 0).toFixed(2);
+            const refundVal = Number(m.refundsTotal || 0).toFixed(2);
+            const costVal = Number(s.totalDeductedCash || 0).toFixed(2);
+            const amtVal = mode === 'credit'
+                ? '+' + m.creditAmt.toFixed(2) + ' ج'
+                : (mode === 'debt' ? '-' + m.debtAmt.toFixed(2) + ' ج' : '0.00 ج');
+            const amtCls = mode === 'credit'
+                ? 'text-amber-800 bg-amber-50/70 font-black'
+                : (mode === 'debt' ? 'text-rose-700 bg-rose-50/70 font-black' : 'text-slate-500 font-bold');
+            const reasonBadge = m.reasonLabel === 'إنهاء اشتراك'
+                ? '<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">إنهاء اشتراك</span>'
+                : '<span class="inline-block px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">أرشفة</span>';
+            const lastInfo = (m.lastDate ? '<div class="font-mono text-[10px] text-slate-500" dir="ltr">' + esc(m.lastDate) + '</div>' : '') +
+                             '<div class="text-[10px] text-slate-600">' + esc(m.lastNote) + '</div>';
+
+            return '<tr class="hover:bg-slate-50">' +
+                '<td class="p-2 border border-slate-200 text-center text-xs font-bold">' + (idx + 1) + '</td>' +
+                '<td class="p-2 border border-slate-200 text-xs">' +
+                    '<div class="font-bold text-slate-800 flex items-center justify-between gap-1">' +
+                        '<span>' + esc(s.name) + '</span>' +
+                        '<button type="button" onclick="openModal(\'student_statement\', \'' + safeKey + '\')" class="no-print text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold" title="فتح كشف الحساب">كشف حساب</button>' +
+                    '</div>' +
+                    '<div class="mt-0.5">' + reasonBadge + '</div>' +
+                '</td>' +
+                '<td class="p-2 border border-slate-200 text-xs text-center font-mono" dir="ltr">' + esc(s.wa || '—') + '</td>' +
+                '<td class="p-2 border border-slate-200 text-xs">' +
+                    '<div class="font-bold text-slate-700">' + esc(s.groupName || '—') + '</div>' +
+                    '<div class="text-[10px] text-slate-500">' + esc(s.pkg || '—') + '</div>' +
+                '</td>' +
+                '<td class="p-2 border border-slate-200 text-xs text-center text-emerald-700 font-bold" dir="ltr">' + paidVal + '</td>' +
+                '<td class="p-2 border border-slate-200 text-xs text-center text-slate-600" dir="ltr">' + refundVal + '</td>' +
+                '<td class="p-2 border border-slate-200 text-xs text-center text-slate-700" dir="ltr">' + costVal + '</td>' +
+                '<td class="p-2 border border-slate-200 text-xs text-center ' + amtCls + '" dir="ltr">' + amtVal + '</td>' +
+                '<td class="p-2 border border-slate-200 text-xs">' + lastInfo + '</td>' +
+            '</tr>';
+        }).join('');
+    };
+
+    const buildSectionTable = function(title, subtitle, dataTitle, list, mode, headerBg, amountHeader, totalAmount) {
+        if (list.length === 0) return '';
+        const sumPaid = list.reduce(function(s, x) { return s + (Number(x.st.totalPaidAmount) || 0); }, 0);
+        const sumRef  = list.reduce(function(s, x) { return s + (Number(x.meta.refundsTotal) || 0); }, 0);
+        const sumCost = list.reduce(function(s, x) { return s + (Number(x.st.totalDeductedCash) || 0); }, 0);
+        const totalAmtStr = mode === 'credit'
+            ? '+' + totalAmount.toFixed(2) + ' ج'
+            : (mode === 'debt' ? '-' + totalAmount.toFixed(2) + ' ج' : '0.00 ج');
+        const totalAmtCls = mode === 'credit' ? 'text-amber-800' : (mode === 'debt' ? 'text-rose-700' : 'text-slate-600');
+
+        return `
+        <div class="bg-white rounded-2xl border-2 border-slate-100 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 ${headerBg} flex justify-between items-center flex-wrap gap-2">
+                <div>
+                    <h4 class="font-black text-sm">${title}</h4>
+                    <p class="text-[11px] opacity-80 mt-0.5">${subtitle}</p>
+                </div>
+                <span class="px-3 py-1 rounded-lg bg-white/80 font-black text-xs border border-black/10">العدد: ${list.length} طالب — الإجمالي: ${totalAmtStr}</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs" data-title="${dataTitle}">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-800 font-black">
+                            <th class="p-2 border border-slate-200 text-center w-8">#</th>
+                            <th class="p-2 border border-slate-200 text-right">اسم الطالب والحالة</th>
+                            <th class="p-2 border border-slate-200 text-center">الواتساب</th>
+                            <th class="p-2 border border-slate-200 text-right">المجموعة / الباقة</th>
+                            <th class="p-2 border border-slate-200 text-center">المدفوع (ج)</th>
+                            <th class="p-2 border border-slate-200 text-center">المسترد (ج)</th>
+                            <th class="p-2 border border-slate-200 text-center">تكلفة الحضور (ج)</th>
+                            <th class="p-2 border border-slate-200 text-center">${amountHeader}</th>
+                            <th class="p-2 border border-slate-200 text-right">آخر حركة / ملاحظة</th>
+                        </tr>
+                    </thead>
+                    <tbody>${buildRowsHTML(list, mode)}</tbody>
+                    <tfoot>
+                        <tr class="bg-slate-100 font-black">
+                            <td colspan="4" class="p-2.5 border border-slate-200 text-left">إجمالي القسم (${list.length} طالب):</td>
+                            <td class="p-2.5 border border-slate-200 text-center text-emerald-700" dir="ltr">${sumPaid.toFixed(2)}</td>
+                            <td class="p-2.5 border border-slate-200 text-center text-slate-700" dir="ltr">${sumRef.toFixed(2)}</td>
+                            <td class="p-2.5 border border-slate-200 text-center text-slate-700" dir="ltr">${sumCost.toFixed(2)}</td>
+                            <td class="p-2.5 border border-slate-200 text-center ${totalAmtCls}" dir="ltr">${totalAmtStr}</td>
+                            <td class="p-2.5 border border-slate-200"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        `;
+    };
+
+    preview.innerHTML = `
+    <div class="space-y-5">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="bg-white rounded-2xl border-2 border-slate-200 p-4">
+                <div class="text-[11px] font-bold text-slate-500">إجمالي الطلبة بالتقرير</div>
+                <div class="text-2xl font-black text-slate-800 mt-1">${rows.length} <span class="text-xs font-bold text-slate-500">طالب</span></div>
+                <div class="text-[11px] text-slate-500 mt-1">${creditRows.length} لهم فلوس • ${debtRows.length} عليهم فلوس${zeroRows.length ? ' • ' + zeroRows.length + ' مُصفّى' : ''}</div>
+            </div>
+            <div class="bg-amber-50 rounded-2xl border-2 border-amber-200 p-4">
+                <div class="text-[11px] font-bold text-amber-800">💰 إجمالي الفلوس اللي ليهم</div>
+                <div class="text-2xl font-black text-amber-800 mt-1" dir="ltr">${totalCredit.toFixed(2)} ج</div>
+                <div class="text-[11px] text-amber-700 mt-1">أرصدة متبقية (أمانات معلّقة) لعدد ${creditRows.length} طالب</div>
+            </div>
+            <div class="bg-rose-50 rounded-2xl border-2 border-rose-200 p-4">
+                <div class="text-[11px] font-bold text-rose-700">🔴 إجمالي الفلوس اللي عليهم</div>
+                <div class="text-2xl font-black text-rose-700 mt-1" dir="ltr">${totalDebt.toFixed(2)} ج</div>
+                <div class="text-[11px] text-rose-600 mt-1">مديونيات غير محصلة على ${debtRows.length} طالب</div>
+            </div>
+            <div class="rounded-2xl border-2 p-4 ${netColor}">
+                <div class="text-[11px] font-bold">${netLabel}</div>
+                <div class="text-2xl font-black mt-1" dir="ltr">${Math.abs(netSettlement).toFixed(2)} ج</div>
+                <div class="text-[11px] opacity-80 mt-1">الفرق بين المديونيات والأرصدة المتبقية</div>
+            </div>
+        </div>
+
+        ${buildSectionTable(
+            '💰 أولاً: طلبة مؤرشفون / منتهي اشتراكهم — لهم فلوس (رصيد متبقي)',
+            'مبالغ مدفوعة لم تُستهلك ولم تُسترد بعد (معلّقة في أمانات الطلبة)',
+            'لهم فلوس',
+            creditRows,
+            'credit',
+            'bg-amber-50 text-amber-900',
+            'له فلوس (ج)',
+            totalCredit
+        )}
+
+        ${buildSectionTable(
+            '🔴 ثانياً: طلبة مؤرشفون / منتهي اشتراكهم — عليهم فلوس (مديونية)',
+            'مبالغ مستحقة عن حصص تم حضورها قبل الأرشفة أو إنهاء الاشتراك',
+            'عليهم فلوس',
+            debtRows,
+            'debt',
+            'bg-rose-50 text-rose-900',
+            'عليه فلوس (ج)',
+            totalDebt
+        )}
+
+        ${typeFilt === 'all' ? buildSectionTable(
+            '✅ ثالثاً: طلبة مؤرشفون / منتهي اشتراكهم — حسابهم مُصفّى (0 ج)',
+            'تمت تسوية حسابهم بالكامل بدون رصيد متبقٍ أو مديونية',
+            'حساب مصفى',
+            zeroRows,
+            'zero',
+            'bg-slate-50 text-slate-800',
+            'الرصيد (ج)',
+            0
+        ) : ''}
+    </div>
+    `;
+}
+
+// ══════════════════════════════════════════════════
 //  📊 TAB 8: FORECAST — التوقع المالي الذكي (3 طبقات + سيناريوهات)
 // ══════════════════════════════════════════════════
 function buildForecastTabHTML() {
@@ -15646,6 +16128,7 @@ function printActiveReport() {
         'expenses': 'تقرير المصروفات',
         'potential': 'تقرير المصروفات المحتملة والبنود',
         'renewals': 'مطالبات الدفع',
+        'archived_balances': 'تقرير أرصدة ومديونيات الطلبة المؤرشفين والمنتهي اشتراكهم',
         'forecast': 'التوقع المالي الذكي',
         'custom': 'التقرير الشامل'
     };
@@ -16058,7 +16541,7 @@ function calcEmployeeMonthWorkDays(year, month, weeklyOff, hireDateStr) {
 function getEmployeeMonthActivitySummary(empId, month, year) {
     const mStr = String(parseInt(month, 10));
     const yStr = String(parseInt(year, 10));
-    let advances = 0, bonuses = 0, deductions = 0, unpaidLeaveDays = 0, paidLeaveDays = 0;
+    let advances = 0, bonuses = 0, deductions = 0, overtimeHours = 0, overtimeAmount = 0, unpaidLeaveDays = 0, paidLeaveDays = 0;
 
     (window._empTxCache || []).forEach(function(t) {
         if (String(t.employeeId) === String(empId) && String(parseInt(t.month, 10)) === mStr && String(parseInt(t.year, 10)) === yStr) {
@@ -16066,6 +16549,10 @@ function getEmployeeMonthActivitySummary(empId, month, year) {
             if (t.type === 'سلفة') advances += amt;
             else if (t.type === 'مكافأة') bonuses += amt;
             else if (t.type === 'جزاء') deductions += amt;
+            else if (t.type === 'أوفر تايم') {
+                overtimeAmount += amt;
+                overtimeHours += parseFloat(t.hours) || 0;
+            }
         }
     });
 
@@ -16077,7 +16564,12 @@ function getEmployeeMonthActivitySummary(empId, month, year) {
         }
     });
 
-    return { advances, bonuses, deductions, unpaidLeaveDays, paidLeaveDays };
+    return {
+        advances, bonuses, deductions,
+        overtimeHours: Math.round(overtimeHours * 100) / 100,
+        overtimeAmount: Math.round(overtimeAmount * 100) / 100,
+        unpaidLeaveDays, paidLeaveDays
+    };
 }
 
 function renderEmployeesList() {
@@ -16489,37 +16981,476 @@ function renderPayrollList() {
 
     container.innerHTML = list.map(function(sal) {
         const idx = window._salariesCache.indexOf(sal);
+        const empObj = (window._employeesCache || []).find(function(e) { return String(e.employeeId) === String(sal.employeeId); }) || null;
         const remaining = Math.max(0, (sal.netSalary || 0) - (sal.paidAmount || 0));
         const isPaid = sal.status === 'مدفوع' || (sal.netSalary > 0 && remaining <= 0.01);
         const statusColor = isPaid ? 'bg-emerald-50 text-emerald-700' : (sal.paidAmount > 0 ? 'bg-sky-50 text-sky-700' : (remaining > 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'));
-        const daysBadge = (sal.workDays !== undefined && sal.workDays !== '') ? (' • <span class="text-indigo-600">' + sal.workDays + ' يوم/ساعة</span>') : '';
-        return '<div class="card-item flex-col items-stretch gap-2">' +
+        const daysBadge = (sal.workDays !== undefined && sal.workDays !== '') ? (' • <span class="text-indigo-600">' + sal.workDays + ' يوم</span>') : '';
+        const otHours = parseFloat(sal.overtimeHours) || 0;
+        const otAmt = parseFloat(sal.overtimeAmount) || 0;
+        const otHoursLabel = otHours > 0 ? (' (' + formatHoursMinutesAr(otHours * 60) + ')') : '';
+        const isPerfLinked = !!(empObj && empObj.perfLinked === 'نعم' && empObj.adminEmployeeCode);
+        const hourlyInfo = empObj ? calcEmployeeHourlyRate(empObj, parseInt(sal.year, 10), parseInt(sal.month, 10)) : null;
+        const rateBadge = (hourlyInfo && hourlyInfo.hourlyRate > 0)
+            ? (' • <span class="text-violet-600">سعر الساعة: ' + hourlyInfo.hourlyRate.toFixed(2) + ' ج</span>')
+            : '';
+        const safeEmpId = esc(sal.employeeId || '');
+        const mNum = parseInt(sal.month, 10) || (new Date().getMonth() + 1);
+        const yNum = parseInt(sal.year, 10) || new Date().getFullYear();
+
+        return '<div class="card-item flex-col items-stretch gap-2.5">' +
             '<div class="flex items-center justify-between flex-wrap gap-2">' +
                 '<div class="flex items-center gap-2">' +
                     '<div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-file-invoice-dollar"></i></div>' +
                     '<div>' +
-                        '<div class="font-black text-slate-800">' + esc(sal.employeeName) + '</div>' +
-                        '<div class="text-[11px] text-slate-500 font-bold">' + (monthNames[parseInt(sal.month)] || '') + ' ' + sal.year + daysBadge + '</div>' +
+                        '<div class="font-black text-slate-800 flex items-center gap-1.5 flex-wrap">' + esc(sal.employeeName) +
+                            (isPerfLinked ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold"><i class="fa-solid fa-link"></i> مربوط بالأداء</span>' : '') +
+                        '</div>' +
+                        '<div class="text-[11px] text-slate-500 font-bold">' + (monthNames[mNum] || '') + ' ' + yNum + daysBadge + rateBadge + '</div>' +
                     '</div>' +
                 '</div>' +
-                '<span class="px-2 py-1 rounded-lg text-xs font-black ' + statusColor + '">' + (sal.status || 'معلق') + '</span>' +
+                '<span class="px-2.5 py-1 rounded-lg text-xs font-black ' + statusColor + '">' + (sal.status || 'معلق') + '</span>' +
             '</div>' +
-            '<div class="grid grid-cols-3 md:grid-cols-6 gap-2 text-center text-[11px] font-bold py-2 border-t border-b border-slate-100">' +
+            '<div class="grid grid-cols-3 md:grid-cols-7 gap-2 text-center text-[11px] font-bold py-2.5 border-t border-b border-slate-100 bg-slate-50/50 rounded-xl px-2">' +
                 '<div><div class="text-slate-400 text-[9px]">الأساسي</div><div class="text-slate-700" dir="ltr">' + (sal.basicSalary || 0).toFixed(0) + '</div></div>' +
+                '<div><div class="text-violet-600 text-[9px]">أوفر تايم' + esc(otHoursLabel) + '</div><div class="text-violet-700 font-black" dir="ltr">+' + otAmt.toFixed(0) + '</div></div>' +
                 '<div><div class="text-emerald-500 text-[9px]">مكافآت</div><div class="text-emerald-700" dir="ltr">+' + (sal.bonuses || 0).toFixed(0) + '</div></div>' +
                 '<div><div class="text-amber-500 text-[9px]">السلفيات</div><div class="text-amber-700" dir="ltr">-' + (sal.advances || 0).toFixed(0) + '</div></div>' +
                 '<div><div class="text-rose-500 text-[9px]">الجزاءات</div><div class="text-rose-700" dir="ltr">-' + (sal.deductions || 0).toFixed(0) + '</div></div>' +
                 '<div><div class="text-indigo-500 text-[9px]">الصافي</div><div class="text-indigo-700 font-black" dir="ltr">' + (sal.netSalary || 0).toFixed(0) + '</div></div>' +
                 '<div><div class="text-slate-500 text-[9px]">المتبقي</div><div class="text-slate-800 font-black" dir="ltr">' + remaining.toFixed(0) + '</div></div>' +
             '</div>' +
-            '<div class="flex gap-1.5 justify-end flex-wrap">' +
-                '<button onclick="printEmployeeSalaryRecord(' + idx + ')" class="btn-secondary text-xs px-2 py-1"><i class="fa-solid fa-print"></i> طباعة</button>' +
-                '<button onclick="openModal(\'employee_salary\', ' + idx + ')" class="btn-edit text-xs px-2 py-1"><i class="fa-solid fa-pen"></i> تعديل</button>' +
-                (remaining > 0.01 ? '<button onclick="openModal(\'pay_employee_salary\', ' + idx + ')" class="btn-success text-xs px-2 py-1"><i class="fa-solid fa-money-bill-transfer"></i> صرف</button>' : '') +
-                '<button onclick="deleteEmployeeSalary(' + idx + ')" class="btn-danger text-xs px-2 py-1" title="حذف سجل الراتب"><i class="fa-solid fa-trash"></i></button>' +
+            '<div class="flex gap-1.5 justify-between items-center flex-wrap">' +
+                '<div class="flex gap-1.5 flex-wrap">' +
+                    '<button onclick="openQuickOvertimeModal(\'' + safeEmpId + '\', ' + mNum + ', ' + yNum + ')" class="text-xs px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 font-black"><i class="fa-solid fa-clock"></i> + أوفر تايم</button>' +
+                    '<button onclick="openModal(\'employee_tx\', \'' + safeEmpId + '\')" class="text-xs px-2.5 py-1 rounded-lg bg-pink-50 text-pink-700 border border-pink-200 hover:bg-pink-100 font-black"><i class="fa-solid fa-bolt"></i> + حركة</button>' +
+                    (isPerfLinked ? '<button onclick="openPerfSyncModal(\'' + safeEmpId + '\', ' + mNum + ', ' + yNum + ')" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-black"><i class="fa-solid fa-chart-line"></i> سحب ساعات الأداء</button>' : '') +
+                '</div>' +
+                '<div class="flex gap-1.5 flex-wrap">' +
+                    '<button onclick="printEmployeeSalaryRecord(' + idx + ')" class="btn-secondary text-xs px-2 py-1"><i class="fa-solid fa-print"></i> طباعة</button>' +
+                    '<button onclick="openModal(\'employee_salary\', ' + idx + ')" class="btn-edit text-xs px-2 py-1"><i class="fa-solid fa-pen"></i> تعديل</button>' +
+                    (remaining > 0.01 ? '<button onclick="openModal(\'pay_employee_salary\', ' + idx + ')" class="btn-success text-xs px-2 py-1"><i class="fa-solid fa-money-bill-transfer"></i> صرف</button>' : '') +
+                    '<button onclick="deleteEmployeeSalary(' + idx + ')" class="btn-danger text-xs px-2 py-1" title="حذف سجل الراتب"><i class="fa-solid fa-trash"></i></button>' +
+                '</div>' +
             '</div>' +
         '</div>';
     }).join('');
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  ⏱️ حاسبة سعر الساعة + الأوفر تايم + الربط بإدارة الأداء والمهام
+// ════════════════════════════════════════════════════════════════════
+function formatHoursMinutesAr(totalMins) {
+    const mins = Math.max(0, Math.round(Number(totalMins) || 0));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h > 0 && m > 0) return h + 'س ' + m + 'د';
+    if (h > 0) return h + 'س';
+    return m + 'د';
+}
+
+function calcEmployeeHourlyRate(emp, year, month) {
+    const now = new Date();
+    const y = parseInt(year, 10) || now.getFullYear();
+    const m = parseInt(month, 10) || (now.getMonth() + 1);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    if (!emp) return { daysInMonth, dailyHours: 2.5, dailyRate: 0, hourlyRate: 0, minuteRate: 0, multiplier: 1 };
+    const dailyHours = parseFloat(emp.dailyWorkHours) > 0 ? parseFloat(emp.dailyWorkHours) : 2.5;
+    const multiplier = parseFloat(emp.overtimeMultiplier) > 0 ? parseFloat(emp.overtimeMultiplier) : 1;
+    if (emp.salaryType === 'ساعات') {
+        const hr = parseFloat(emp.hourlyRate) || 0;
+        return { daysInMonth, dailyHours, dailyRate: hr * dailyHours, hourlyRate: hr, minuteRate: hr / 60, multiplier };
+    }
+    const basic = parseFloat(emp.salaryAmount) || 0;
+    const dailyRate = daysInMonth > 0 ? (basic / daysInMonth) : 0;
+    const hourlyRate = dailyHours > 0 ? (dailyRate / dailyHours) : 0;
+    return { daysInMonth, dailyHours, dailyRate, hourlyRate, minuteRate: hourlyRate / 60, multiplier };
+}
+
+function updateEmpHourlyPreview() {
+    const box = document.getElementById('m-emp-hourly-preview');
+    if (!box) return;
+    const salType = document.getElementById('m-emp-salary-type')?.value || 'شهري';
+    const basic = parseFloat(document.getElementById('m-emp-salary-amount')?.value) || 0;
+    const hRateDirect = parseFloat(document.getElementById('m-emp-hourly-rate')?.value) || 0;
+    const dailyH = parseFloat(document.getElementById('m-emp-daily-hours')?.value) || 2.5;
+    const mult = parseFloat(document.getElementById('m-emp-ot-mult')?.value) || 1;
+    const now = new Date();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    if (salType === 'ساعات') {
+        box.innerHTML = 'سعر الساعة: <b>' + hRateDirect.toFixed(2) + ' ج</b> • سعر ساعة الأوفر تايم (' + mult + 'x): <b>' + (hRateDirect * mult).toFixed(2) + ' ج</b>';
+        return;
+    }
+    if (basic <= 0 || dailyH <= 0) {
+        box.textContent = 'أدخل الراتب الشهري وساعات العمل اليومية لحساب سعر الساعة تلقائياً.';
+        return;
+    }
+    const dailyRate = basic / daysInMonth;
+    const hr = dailyRate / dailyH;
+    const otHr = hr * mult;
+    const otMin = otHr / 60;
+    box.innerHTML = 'الشهر الحالي (' + daysInMonth + ' يوم): اليومية <b>' + dailyRate.toFixed(2) + ' ج</b> • سعر الساعة <b>' + hr.toFixed(2) + ' ج</b> • الأوفر تايم (' + mult + 'x): <b>' + otHr.toFixed(2) + ' ج/ساعة</b> (' + otMin.toFixed(2) + ' ج/دقيقة)';
+}
+
+async function fetchAdminPerfStaffForSelect() {
+    const sel = document.getElementById('m-emp-admin-select');
+    const url = (config.booking && config.booking.scriptURL) || '';
+    if (!url) { showToast('رابط السيرفر غير مضبوط', 'error'); return; }
+    showToast('جاري جلب موظفي منصة الإدارة...', 'info');
+    try {
+        const fd = new FormData();
+        fd.append('action', 'getAdminPerfEmployees');
+        fd.append('adminKey', getAuthKey());
+        const r = await fetch(url, { method: 'POST', body: fd });
+        const d = await r.json();
+        if (!d || d.result !== 'success') {
+            showToast((d && d.error) || 'تعذر جلب موظفي منصة الإدارة', 'error');
+            return;
+        }
+        window._adminPerfStaffCache = d.employees || [];
+        if (sel) {
+            const curCode = document.getElementById('m-emp-admin-code')?.value || '';
+            sel.innerHTML = '<option value="">— اختر موظفاً من منصة الإدارة —</option>' +
+                window._adminPerfStaffCache.map(function(s) {
+                    const dhText = s.dailyWorkHours > 0 ? (' • ' + s.dailyWorkHours + ' س/يوم') : '';
+                    return '<option value="' + esc(s.code) + '" data-dh="' + (s.dailyWorkHours || 0) + '" ' + (String(s.code) === String(curCode) ? 'selected' : '') + '>' + esc(s.name) + ' (' + esc(s.code) + ' - ' + esc(s.role || 'موظف') + dhText + ')</option>';
+                }).join('');
+            sel.classList.remove('hidden');
+        }
+        showToast('تم جلب ' + (window._adminPerfStaffCache.length) + ' موظف من منصة الإدارة ✓', 'success');
+    } catch (err) {
+        showToast('خطأ في الاتصال بمنصة الإدارة', 'error');
+    }
+}
+
+function onPickAdminPerfStaff(sel) {
+    if (!sel || !sel.value) return;
+    const codeInp = document.getElementById('m-emp-admin-code');
+    if (codeInp) codeInp.value = sel.value;
+    const linkSel = document.getElementById('m-emp-perf-linked');
+    if (linkSel) linkSel.value = 'نعم';
+    const opt = sel.options[sel.selectedIndex];
+    const dh = opt ? parseFloat(opt.getAttribute('data-dh')) : 0;
+    const dhInp = document.getElementById('m-emp-daily-hours');
+    if (dh > 0 && dhInp) {
+        dhInp.value = dh;
+        updateEmpHourlyPreview();
+    }
+}
+
+function openQuickOvertimeModal(empId, month, year) {
+    const now = new Date();
+    const y = parseInt(year, 10) || now.getFullYear();
+    const m = parseInt(month, 10) || (now.getMonth() + 1);
+    const pad2 = function(n) { return (n < 10 ? '0' : '') + n; };
+    const isCurMonth = (y === now.getFullYear() && m === (now.getMonth() + 1));
+    const dayNum = isCurMonth ? now.getDate() : new Date(y, m, 0).getDate();
+    const dateStr = y + '-' + pad2(m) + '-' + pad2(dayNum);
+    openModal('employee_tx', { empId: empId, txType: 'أوفر تايم', date: dateStr });
+}
+
+function onEmpTxTypeOrEmpChange() {
+    const txType = document.getElementById('m-etx-type')?.value || 'سلفة';
+    const box = document.getElementById('m-etx-ot-calc-box');
+    if (!box) return;
+    if (txType === 'أوفر تايم') {
+        box.classList.remove('hidden');
+        const empId = document.getElementById('m-etx-emp')?.value || '';
+        const emp = (window._employeesCache || []).find(function(e) { return String(e.employeeId) === String(empId); });
+        const multSel = document.getElementById('m-etx-ot-mult');
+        if (emp && multSel && emp.overtimeMultiplier) {
+            multSel.value = String(emp.overtimeMultiplier);
+        }
+        calcEmpTxOvertime();
+    } else {
+        box.classList.add('hidden');
+    }
+}
+
+function calcEmpTxOvertime() {
+    const txType = document.getElementById('m-etx-type')?.value || '';
+    if (txType !== 'أوفر تايم') return;
+    const empId = document.getElementById('m-etx-emp')?.value || '';
+    const emp = (window._employeesCache || []).find(function(e) { return String(e.employeeId) === String(empId); });
+    const hint = document.getElementById('m-etx-ot-hint');
+    const amtInp = document.getElementById('m-etx-amount');
+    if (!emp) {
+        if (hint) hint.textContent = 'اختر الموظف أولاً لحساب قيمة الأوفر تايم من راتبه الأساسي.';
+        return;
+    }
+    const dStr = document.getElementById('m-etx-date')?.value || new Date().toISOString().split('T')[0];
+    const parts = dStr.split('-');
+    const y = parseInt(parts[0], 10) || new Date().getFullYear();
+    const m = parseInt(parts[1], 10) || (new Date().getMonth() + 1);
+    const info = calcEmployeeHourlyRate(emp, y, m);
+    const h = Math.max(0, parseFloat(document.getElementById('m-etx-ot-hours')?.value) || 0);
+    const mins = Math.max(0, parseFloat(document.getElementById('m-etx-ot-mins')?.value) || 0);
+    const mult = parseFloat(document.getElementById('m-etx-ot-mult')?.value) || 1;
+    const totalHours = h + (mins / 60);
+    const calcAmt = Math.round(totalHours * info.hourlyRate * mult * 100) / 100;
+    if (amtInp) amtInp.value = calcAmt > 0 ? calcAmt.toFixed(2) : '';
+    if (hint) {
+        hint.innerHTML = 'الشهر (' + info.daysInMonth + ' يوم × ' + info.dailyHours + ' س/يوم) • سعر الساعة: <b>' + info.hourlyRate.toFixed(2) + ' ج</b> × ' + mult + ' = <b>' + (info.hourlyRate * mult).toFixed(2) + ' ج/ساعة</b> • الإجمالي (' + formatHoursMinutesAr(h * 60 + mins) + '): <b>' + calcAmt.toFixed(2) + ' ج</b>';
+    }
+}
+
+function calcSalOvertimeFromHours() {
+    const meta = getSelectedSalaryEmployeeMeta();
+    const emp = meta ? (window._employeesCache || []).find(function(e) { return String(e.employeeId) === String(meta.employeeId); }) : null;
+    const otH = parseFloat(document.getElementById('m-sal-ot-hours')?.value) || 0;
+    const otAmtInp = document.getElementById('m-sal-ot-amount');
+    if (emp && otAmtInp) {
+        const m = parseInt(document.getElementById('m-sal-month')?.value, 10) || (new Date().getMonth() + 1);
+        const y = parseInt(document.getElementById('m-sal-year')?.value, 10) || new Date().getFullYear();
+        const info = calcEmployeeHourlyRate(emp, y, m);
+        const calc = Math.round(otH * info.hourlyRate * info.multiplier * 100) / 100;
+        otAmtInp.value = calc.toFixed(2);
+    }
+    recalcEmployeeSalaryModal(false);
+}
+
+// ── نافذة سحب ومراجعة ساعات الأداء من منصة الإدارة (معاينة كاملة قابلة للتعديل) ──
+window._perfSyncState = null;
+
+async function openPerfSyncModal(empId, month, year) {
+    const emp = (window._employeesCache || []).find(function(e) { return String(e.employeeId) === String(empId); });
+    if (!emp || !emp.adminEmployeeCode) {
+        showToast('اربط الموظف أولاً بكوده في منصة الإدارة من تعديل بيانات الموظف', 'warn');
+        return;
+    }
+    const url = (config.booking && config.booking.scriptURL) || '';
+    const monthNames = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+    let overlay = document.getElementById('perf-sync-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'perf-sync-overlay';
+        overlay.className = 'fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 hidden';
+        overlay.innerHTML =
+            '<div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border-2 border-emerald-200">' +
+                '<div class="px-5 py-4 bg-gradient-to-l from-emerald-700 to-teal-700 text-white flex items-center justify-between">' +
+                    '<div><div id="perf-sync-title" class="font-black text-base">سحب ومراجعة ساعات الأداء</div>' +
+                    '<div id="perf-sync-sub" class="text-xs text-emerald-100 font-bold mt-0.5"></div></div>' +
+                    '<button type="button" onclick="closePerfSyncModal()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>' +
+                '</div>' +
+                '<div id="perf-sync-body" class="p-4 overflow-y-auto space-y-4 flex-1"></div>' +
+                '<div id="perf-sync-footer" class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between flex-wrap gap-2"></div>' +
+            '</div>';
+        document.body.appendChild(overlay);
+    }
+
+    document.getElementById('perf-sync-title').textContent = 'سحب ساعات الأداء — ' + emp.name + ' (' + (monthNames[month] || month) + ' ' + year + ')';
+    document.getElementById('perf-sync-sub').textContent = 'كود منصة الإدارة: ' + emp.adminEmployeeCode + ' • الراتب الأساسي: ' + (parseFloat(emp.salaryAmount) || 0) + ' ج';
+    document.getElementById('perf-sync-body').innerHTML = '<div class="py-12 text-center text-emerald-700 font-black"><i class="fa-solid fa-spinner fa-spin text-3xl mb-3 block"></i>جاري سحب تفاصيل الساعات والأيام من إدارة الأداء...</div>';
+    document.getElementById('perf-sync-footer').innerHTML = '';
+    overlay.classList.remove('hidden');
+
+    try {
+        const fd = new FormData();
+        fd.append('action', 'getEmployeePerformanceReport');
+        fd.append('adminKey', getAuthKey());
+        fd.append('adminEmployeeCode', emp.adminEmployeeCode);
+        fd.append('month', month);
+        fd.append('year', year);
+        const r = await fetch(url, { method: 'POST', body: fd });
+        const d = await r.json();
+        if (!d || d.result !== 'success' || !d.report) {
+            document.getElementById('perf-sync-body').innerHTML = '<div class="p-6 text-center text-rose-600 font-bold"><i class="fa-solid fa-triangle-exclamation text-2xl mb-2 block"></i>' + esc((d && d.error) || 'تعذر سحب تقرير الأداء') + '</div>';
+            return;
+        }
+        const rep = d.report;
+        const dailyHours = parseFloat(emp.dailyWorkHours) > 0 ? parseFloat(emp.dailyWorkHours) : (parseFloat(rep.dailyWorkHours) > 0 ? parseFloat(rep.dailyWorkHours) : 2.5);
+        const daysList = (rep.days || []).slice().reverse().map(function(day) {
+            return {
+                date: day.date,
+                dayName: day.dayName || '',
+                isRest: !!day.isRest,
+                isHolidayOrPaused: !!day.isHolidayOrPaused,
+                manualAbsence: day.manualAbsence || '',
+                status: day.status || '',
+                wajibDone: Number(day.wajibDone) || 0,
+                tasmiyaDone: Number(day.tasmiyaDone) || 0,
+                examsDone: Number(day.examsDone) || 0,
+                csDone: Number(day.csDone) || 0,
+                actualMins: Number(day.totalMinutes) || 0,
+                waitMins: 0,
+                included: true
+            };
+        });
+        window._perfSyncState = {
+            emp: emp,
+            month: month,
+            year: year,
+            daysInMonth: d.daysInMonth || new Date(year, month, 0).getDate(),
+            dailyHours: dailyHours,
+            multiplier: parseFloat(emp.overtimeMultiplier) > 0 ? parseFloat(emp.overtimeMultiplier) : 1,
+            mode: 'daily', // الافتراضي حسب الاتفاق: يوم بيوم بدون خصم الأيام الأقل
+            days: daysList,
+            manualAmountOverride: null
+        };
+        renderPerfSyncModalContent();
+    } catch (err) {
+        document.getElementById('perf-sync-body').innerHTML = '<div class="p-6 text-center text-rose-600 font-bold">تعذر الاتصال بالسيرفر: ' + esc(err.message) + '</div>';
+    }
+}
+
+function closePerfSyncModal() {
+    const overlay = document.getElementById('perf-sync-overlay');
+    if (overlay) overlay.classList.add('hidden');
+}
+
+function renderPerfSyncModalContent() {
+    const st = window._perfSyncState;
+    if (!st) return;
+    const shiftMins = Math.round(st.dailyHours * 60 * 100) / 100;
+    const info = calcEmployeeHourlyRate(Object.assign({}, st.emp, { dailyWorkHours: st.dailyHours, overtimeMultiplier: st.multiplier }), st.year, st.month);
+
+    let totalActualMins = 0, totalWaitMins = 0, totalOvertimeMins = 0, activeWorkDays = 0;
+    st.days.forEach(function(day) {
+        const dayEffMins = day.actualMins + day.waitMins;
+        totalActualMins += day.actualMins;
+        totalWaitMins += day.waitMins;
+        if (!day.included) { day.calcOtMins = 0; return; }
+        if (day.manualAbsence === 'unpaid') { day.calcOtMins = 0; return; }
+        if (st.mode === 'daily') {
+            if (day.isHolidayOrPaused || day.isRest) {
+                day.calcOtMins = dayEffMins > 0 ? dayEffMins : 0;
+            } else {
+                day.calcOtMins = dayEffMins > shiftMins ? Math.round((dayEffMins - shiftMins) * 100) / 100 : 0;
+            }
+            totalOvertimeMins += day.calcOtMins;
+        } else {
+            if (!day.isRest && !day.isHolidayOrPaused && dayEffMins > 0) activeWorkDays++;
+            day.calcOtMins = 0;
+        }
+    });
+    if (st.mode === 'monthly') {
+        const targetMonthMins = activeWorkDays * shiftMins;
+        const includedEff = st.days.reduce(function(acc, d) { return acc + (d.included ? (d.actualMins + d.waitMins) : 0); }, 0);
+        totalOvertimeMins = includedEff > targetMonthMins ? Math.round((includedEff - targetMonthMins) * 100) / 100 : 0;
+    }
+
+    const calcOtAmount = Math.round((totalOvertimeMins / 60) * info.hourlyRate * st.multiplier * 100) / 100;
+    const finalAmt = (st.manualAmountOverride !== null && !isNaN(st.manualAmountOverride)) ? st.manualAmountOverride : calcOtAmount;
+
+    const bodyEl = document.getElementById('perf-sync-body');
+    const footerEl = document.getElementById('perf-sync-footer');
+
+    const rowsHtml = st.days.filter(function(day) { return day.actualMins > 0 || day.waitMins > 0 || day.calcOtMins > 0; }).map(function(day) {
+        const realIdx = st.days.indexOf(day);
+        const effMins = Math.round((day.actualMins + day.waitMins) * 100) / 100;
+        const tasksTxt = [
+            day.wajibDone ? (day.wajibDone + ' واجب') : '',
+            day.tasmiyaDone ? (day.tasmiyaDone + ' تسميع') : '',
+            day.examsDone ? (day.examsDone + ' اختبار') : '',
+            day.csDone ? (day.csDone + ' تذكرة') : ''
+        ].filter(Boolean).join(' • ') || '—';
+        const rowBg = day.calcOtMins > 0 ? 'bg-violet-50/70' : '';
+        return '<tr class="border-b border-slate-100 text-xs ' + rowBg + '">' +
+            '<td class="p-2 text-center"><input type="checkbox" ' + (day.included ? 'checked' : '') + ' onchange="togglePerfSyncDay(' + realIdx + ', this.checked)"></td>' +
+            '<td class="p-2 font-bold text-slate-700 whitespace-nowrap">' + esc(day.date) + ' <span class="text-[10px] text-slate-400">(' + esc(day.dayName) + ')</span>' + (day.isRest ? ' <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">إجازة</span>' : '') + '</td>' +
+            '<td class="p-2 text-[11px] text-slate-600">' + esc(tasksTxt) + '</td>' +
+            '<td class="p-2 text-center font-bold text-slate-700" dir="ltr">' + Math.round(day.actualMins) + ' د</td>' +
+            '<td class="p-2 text-center"><input type="number" min="0" step="5" value="' + day.waitMins + '" onchange="updatePerfSyncWait(' + realIdx + ', this.value)" class="w-16 text-center border border-slate-200 rounded-lg py-0.5 text-xs font-bold text-sky-700" title="دقائق انتظار إضافية"></td>' +
+            '<td class="p-2 text-center font-bold text-slate-800" dir="ltr">' + formatHoursMinutesAr(effMins) + '</td>' +
+            '<td class="p-2 text-center font-black ' + (day.calcOtMins > 0 ? 'text-violet-700' : 'text-slate-400') + '" dir="ltr">' + (day.calcOtMins > 0 ? ('+' + formatHoursMinutesAr(day.calcOtMins)) : '0') + '</td>' +
+        '</tr>';
+    }).join('');
+
+    bodyEl.innerHTML =
+        '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">' +
+            '<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><label class="text-[10px] font-bold text-slate-500 block mb-1">الساعات اليومية المتفق عليها</label><input type="number" step="0.25" min="0.25" value="' + st.dailyHours + '" onchange="updatePerfSyncControl(\'dailyHours\', this.value)" class="w-full font-black text-indigo-700 bg-white border border-slate-200 rounded-xl px-2 py-1 text-sm"></div>' +
+            '<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><label class="text-[10px] font-bold text-slate-500 block mb-1">معامل الأوفر تايم</label><select onchange="updatePerfSyncControl(\'multiplier\', this.value)" class="w-full font-black text-violet-700 bg-white border border-slate-200 rounded-xl px-2 py-1 text-sm"><option value="1" ' + (st.multiplier === 1 ? 'selected' : '') + '>1x عادي</option><option value="1.25" ' + (st.multiplier === 1.25 ? 'selected' : '') + '>1.25x</option><option value="1.5" ' + (st.multiplier === 1.5 ? 'selected' : '') + '>1.5x</option><option value="2" ' + (st.multiplier === 2 ? 'selected' : '') + '>2x</option></select></div>' +
+            '<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><label class="text-[10px] font-bold text-slate-500 block mb-1">طريقة حساب الزيادة</label><select onchange="updatePerfSyncControl(\'mode\', this.value)" class="w-full font-black text-emerald-700 bg-white border border-slate-200 rounded-xl px-2 py-1 text-xs"><option value="daily" ' + (st.mode === 'daily' ? 'selected' : '') + '>يوم بيوم (بدون خصم الأقل)</option><option value="monthly" ' + (st.mode === 'monthly' ? 'selected' : '') + '>بإجمالي الشهر كله</option></select></div>' +
+            '<div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-center"><div class="text-[10px] font-bold text-indigo-600">سعر الساعة (' + st.daysInMonth + ' يوم)</div><div class="text-base font-black text-indigo-800 mt-1" dir="ltr">' + info.hourlyRate.toFixed(2) + ' ج/س</div></div>' +
+        '</div>' +
+        '<div class="grid grid-cols-3 gap-2.5 text-center">' +
+            '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">إجمالي وقت المهام + الانتظار</div><div class="font-black text-slate-800 text-sm">' + formatHoursMinutesAr(totalActualMins + totalWaitMins) + '</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-violet-50 border border-violet-200"><div class="text-[10px] text-violet-600 font-bold">إجمالي وقت الأوفر تايم</div><div class="font-black text-violet-800 text-sm">' + formatHoursMinutesAr(totalOvertimeMins) + ' (' + (totalOvertimeMins / 60).toFixed(2) + ' س)</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] text-emerald-600 font-bold">قيمة الأوفر تايم المحسوبة</div><div class="font-black text-emerald-800 text-sm" dir="ltr">' + calcOtAmount.toFixed(2) + ' ج</div></div>' +
+        '</div>' +
+        '<div class="overflow-x-auto border border-slate-200 rounded-2xl">' +
+            '<table class="w-full text-right border-collapse">' +
+                '<thead class="bg-slate-100 text-[11px] font-black text-slate-600"><tr>' +
+                    '<th class="p-2 text-center">تضمين</th><th class="p-2">التاريخ</th><th class="p-2">المهام المنجزة</th><th class="p-2 text-center">دقائق المهام</th><th class="p-2 text-center">دقائق انتظار (+)</th><th class="p-2 text-center">الإجمالي</th><th class="p-2 text-center">أوفر تايم</th>' +
+                '</tr></thead>' +
+                '<tbody>' + (rowsHtml || '<tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">لا توجد أيام عمل مسجلة في هذا الشهر في إدارة الأداء</td></tr>') + '</tbody>' +
+            '</table>' +
+        '</div>';
+
+    footerEl.innerHTML =
+        '<div class="flex items-center gap-2 flex-wrap">' +
+            '<label class="text-xs font-black text-slate-700">المبلغ النهائي للاعتماد (ج.م):</label>' +
+            '<input type="number" step="0.5" min="0" id="perf-sync-final-amt" value="' + finalAmt.toFixed(2) + '" onchange="updatePerfSyncManualAmt(this.value)" class="w-28 text-center font-black text-base text-emerald-800 bg-white border-2 border-emerald-300 rounded-xl py-1 px-2">' +
+        '</div>' +
+        '<div class="flex gap-2">' +
+            '<button type="button" onclick="closePerfSyncModal()" class="btn-secondary text-xs">إغلاق</button>' +
+            '<button type="button" onclick="confirmPerfSyncOvertime(' + (Math.round((totalOvertimeMins / 60) * 100) / 100) + ')" class="btn-primary text-xs bg-emerald-600 hover:bg-emerald-700"><i class="fa-solid fa-check-double"></i> اعتماد وإضافة للراتب كـ أوفر تايم</button>' +
+        '</div>';
+}
+
+function updatePerfSyncControl(key, val) {
+    if (!window._perfSyncState) return;
+    if (key === 'dailyHours') window._perfSyncState.dailyHours = Math.max(0.25, parseFloat(val) || 2.5);
+    else if (key === 'multiplier') window._perfSyncState.multiplier = parseFloat(val) || 1;
+    else if (key === 'mode') window._perfSyncState.mode = val === 'monthly' ? 'monthly' : 'daily';
+    window._perfSyncState.manualAmountOverride = null;
+    renderPerfSyncModalContent();
+}
+
+function togglePerfSyncDay(idx, checked) {
+    if (!window._perfSyncState || !window._perfSyncState.days[idx]) return;
+    window._perfSyncState.days[idx].included = !!checked;
+    window._perfSyncState.manualAmountOverride = null;
+    renderPerfSyncModalContent();
+}
+
+function updatePerfSyncWait(idx, val) {
+    if (!window._perfSyncState || !window._perfSyncState.days[idx]) return;
+    window._perfSyncState.days[idx].waitMins = Math.max(0, parseFloat(val) || 0);
+    window._perfSyncState.manualAmountOverride = null;
+    renderPerfSyncModalContent();
+}
+
+function updatePerfSyncManualAmt(val) {
+    if (!window._perfSyncState) return;
+    const n = parseFloat(val);
+    window._perfSyncState.manualAmountOverride = isNaN(n) ? null : Math.max(0, n);
+}
+
+function confirmPerfSyncOvertime(totalHours) {
+    const st = window._perfSyncState;
+    if (!st) return;
+    const finalAmt = parseFloat(document.getElementById('perf-sync-final-amt')?.value) || 0;
+    if (finalAmt <= 0) {
+        showToast('لا توجد زيادة مستحقة للاعتماد (المبلغ 0 ج)', 'warn');
+        return;
+    }
+    const pad2 = function(n) { return (n < 10 ? '0' : '') + n; };
+    const dateStr = st.year + '-' + pad2(st.month) + '-' + pad2(st.daysInMonth);
+    const url = (config.booking && config.booking.scriptURL) || '';
+    const fd = new FormData();
+    fd.append('action', 'saveEmployeeTransaction');
+    fd.append('adminKey', getAuthKey());
+    fd.append('employeeId', st.emp.employeeId);
+    fd.append('employeeName', st.emp.name);
+    fd.append('type', 'أوفر تايم');
+    fd.append('amount', finalAmt.toFixed(2));
+    fd.append('hours', totalHours);
+    fd.append('date', dateStr);
+    fd.append('month', st.month);
+    fd.append('year', st.year);
+    fd.append('reason', 'أوفر تايم مسحوب من إدارة الأداء (' + formatHoursMinutesAr(totalHours * 60) + ' • ' + (st.mode === 'daily' ? 'يوم بيوم' : 'إجمالي الشهر') + ')');
+
+    closePerfSyncModal();
+    sendInBackground(url, fd, {
+        successMsg: 'تم اعتماد الأوفر تايم (' + finalAmt.toFixed(0) + ' ج) وإضافته لراتب ' + st.emp.name + ' ✓',
+        isFinancial: true,
+        onSuccess: () => {
+            renderEmployeesSection();
+            if (typeof loadAllSystemData === 'function') loadAllSystemData('hard');
+        }
+    });
 }
 
 function toggleEmpSalaryFields() {
@@ -16647,17 +17578,18 @@ function recalcEmployeeSalaryModal(recalcBasicFromWorkDays) {
     }
 
     const basic = parseFloat(basicInput.value) || 0;
+    const otAmount = parseFloat(document.getElementById('m-sal-ot-amount')?.value) || 0;
     const bonuses = parseFloat(bonusesInput?.value) || 0;
     const advances = parseFloat(advancesInput?.value) || 0;
     const deductions = parseFloat(deductionsInput?.value) || 0;
-    const net = basic + bonuses - advances - deductions;
+    const net = basic + otAmount + bonuses - advances - deductions;
 
     netInput.value = net.toFixed(2);
     netInput.className = 'w-32 text-center font-black text-lg bg-white border-2 rounded-xl py-1 px-2 outline-none ' +
         (net < 0 ? 'text-rose-700 border-rose-300' : 'text-indigo-800 border-indigo-300');
 
     if (hintEl) {
-        hintEl.textContent = basic.toFixed(0) + ' أساسي + ' + bonuses.toFixed(0) + ' مكافآت − ' + advances.toFixed(0) + ' سلف − ' + deductions.toFixed(0) + ' جزاءات';
+        hintEl.textContent = basic.toFixed(0) + ' أساسي + ' + otAmount.toFixed(0) + ' أوفر تايم + ' + bonuses.toFixed(0) + ' مكافآت − ' + advances.toFixed(0) + ' سلف − ' + deductions.toFixed(0) + ' جزاءات';
     }
 }
 
@@ -16714,9 +17646,9 @@ function generateMonthlySalariesForAll() {
                 const emp = toCreate[i];
                 const cal = calcEmployeeMonthWorkDays(targetYear, targetMonth, emp.weeklyOff || 'الجمعة', emp.createdAt || '');
                 const act = getEmployeeMonthActivitySummary(emp.employeeId, targetMonth, targetYear);
-                const effWorkDays = Math.max(0, cal.requiredWorkDays - act.unpaidLeaveDays);
+                const effDays = Math.max(0, cal.daysInMonth - act.unpaidLeaveDays);
                 const fullSal = parseFloat(emp.salaryAmount) || 0;
-                const effBasic = cal.fullMonthWorkDays > 0 ? ((fullSal / cal.fullMonthWorkDays) * effWorkDays) : fullSal;
+                const effBasic = cal.daysInMonth > 0 ? ((fullSal / cal.daysInMonth) * effDays) : fullSal;
 
                 const fd = new FormData();
                 fd.append('action', 'saveEmployeeSalary');
@@ -16726,12 +17658,14 @@ function generateMonthlySalariesForAll() {
                 fd.append('employeeName', emp.name);
                 fd.append('month', targetMonth);
                 fd.append('year', targetYear);
-                fd.append('workDays', effWorkDays);
+                fd.append('workDays', effDays);
                 fd.append('basicSalary', effBasic.toFixed(2));
+                fd.append('overtimeHours', act.overtimeHours || 0);
+                fd.append('overtimeAmount', act.overtimeAmount || 0);
                 fd.append('bonuses', act.bonuses || 0);
                 fd.append('deductions', act.deductions || 0);
                 fd.append('advances', act.advances || 0);
-                fd.append('notes', 'توليد تلقائي (' + effWorkDays + '/' + cal.requiredWorkDays + ' يوم عمل)');
+                fd.append('notes', 'لا يوجد');
                 try {
                     await fetch(url, { method: 'POST', body: fd });
                 } catch (err) {
@@ -16769,6 +17703,21 @@ function printEmployeeSalaryRecord(salIndex) {
     const teacherName = ((header.prefix || '') + ' ' + (header.name || '')).trim() || 'محمود الهليهي';
 
     const basic = parseFloat(sal.basicSalary) || 0;
+    const overtimeHours = parseFloat(sal.overtimeHours) || 0;
+    const overtimeAmount = parseFloat(sal.overtimeAmount) || 0;
+    const otTotalMins = Math.round(overtimeHours * 60);
+    const otH = Math.floor(otTotalMins / 60);
+    const otM = otTotalMins % 60;
+    const otDurParts = [];
+    if (otH === 1) otDurParts.push('ساعة واحدة');
+    else if (otH === 2) otDurParts.push('ساعتان');
+    else if (otH >= 3 && otH <= 10) otDurParts.push(otH + ' ساعات');
+    else if (otH > 10) otDurParts.push(otH + ' ساعة');
+    if (otM === 1) otDurParts.push('دقيقة واحدة');
+    else if (otM === 2) otDurParts.push('دقيقتان');
+    else if (otM >= 3 && otM <= 10) otDurParts.push(otM + ' دقائق');
+    else if (otM > 10) otDurParts.push(otM + ' دقيقة');
+    const otDurLabel = otDurParts.length ? (' (' + otDurParts.join(' و') + ')') : '';
     const bonuses = parseFloat(sal.bonuses) || 0;
     const deductions = parseFloat(sal.deductions) || 0;
     const advances = parseFloat(sal.advances) || 0;
@@ -16866,6 +17815,7 @@ function printEmployeeSalaryRecord(salIndex) {
         </thead>
         <tbody>
             <tr><td>الراتب الأساسي</td><td class="amount" dir="ltr">${basic.toFixed(2)}</td></tr>
+            <tr><td>ساعات العمل الإضافي${esc(otDurLabel)} (+)</td><td class="amount" dir="ltr" style="color:#7c3aed;">+${overtimeAmount.toFixed(2)}</td></tr>
             <tr><td>المكافآت (+)</td><td class="amount" dir="ltr" style="color:#16a34a;">+${bonuses.toFixed(2)}</td></tr>
             <tr><td>السلفيات (-)</td><td class="amount" dir="ltr" style="color:#d97706;">-${advances.toFixed(2)}</td></tr>
             <tr><td>الجزاءات (-)</td><td class="amount" dir="ltr" style="color:#dc2626;">-${deductions.toFixed(2)}</td></tr>
@@ -16875,7 +17825,7 @@ function printEmployeeSalaryRecord(salIndex) {
         </tbody>
     </table>
 
-    ${sal.notes ? '<div class="notes-box"><strong>ملاحظات:</strong> ' + esc(sal.notes) + '</div>' : ''}
+    <div class="notes-box"><strong>ملاحظات:</strong> ${esc((sal.notes && String(sal.notes).trim()) ? sal.notes : 'لا يوجد')}</div>
 
     <div class="footer">
         <div><strong>ملاحظة:</strong> هذا المستند صادر إلكترونياً من نظام الإدارة.</div>
@@ -16918,11 +17868,12 @@ function printPayrollReport() {
 
     const filterLabel = (monthFilt === 'all' ? 'كل الشهور' : monthNames[parseInt(monthFilt)]) + ' — ' + (yearFilt === 'all' ? 'كل السنوات' : yearFilt);
 
-    let totalBasic = 0, totalBonuses = 0, totalDeductions = 0, totalAdvances = 0, totalNet = 0, totalPaid = 0, totalRemaining = 0;
+    let totalBasic = 0, totalOvertime = 0, totalBonuses = 0, totalDeductions = 0, totalAdvances = 0, totalNet = 0, totalPaid = 0, totalRemaining = 0;
 
     const rowsHtml = list.map(function(sal, i) {
         const emp = (window._employeesCache || []).find(function(e) { return e.employeeId === sal.employeeId; }) || {};
         const basic = parseFloat(sal.basicSalary) || 0;
+        const overtimeAmount = parseFloat(sal.overtimeAmount) || 0;
         const bonuses = parseFloat(sal.bonuses) || 0;
         const deductions = parseFloat(sal.deductions) || 0;
         const advances = parseFloat(sal.advances) || 0;
@@ -16933,6 +17884,7 @@ function printPayrollReport() {
         const statusText = sal.status === 'مدفوع' ? 'مدفوع' : (paid > 0 ? 'جزئي' : 'معلق');
 
         totalBasic += basic;
+        totalOvertime += overtimeAmount;
         totalBonuses += bonuses;
         totalDeductions += deductions;
         totalAdvances += advances;
@@ -16945,9 +17897,10 @@ function printPayrollReport() {
             '<td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:700;">' + esc(sal.employeeName) + '<br><span style="font-size:9px;color:#64748b;font-weight:600;">' + esc(emp.jobTitle || '') + '</span></td>' +
             '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:10px;">' + monthNames[parseInt(sal.month)] + ' ' + sal.year + '</td>' +
             '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:11px;font-weight:700;" dir="ltr">' + basic.toFixed(2) + '</td>' +
+            '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:11px;font-weight:700;color:#7c3aed;" dir="ltr">+' + overtimeAmount.toFixed(2) + '</td>' +
             '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:11px;font-weight:700;color:#16a34a;" dir="ltr">+' + bonuses.toFixed(2) + '</td>' +
-            '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:11px;font-weight:700;color:#dc2626;" dir="ltr">-' + deductions.toFixed(2) + '</td>' +
             '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:11px;font-weight:700;color:#d97706;" dir="ltr">-' + advances.toFixed(2) + '</td>' +
+            '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:11px;font-weight:700;color:#dc2626;" dir="ltr">-' + deductions.toFixed(2) + '</td>' +
             '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:12px;font-weight:900;color:#4338ca;" dir="ltr">' + net.toFixed(2) + '</td>' +
             '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:11px;font-weight:700;color:#2563eb;" dir="ltr">' + paid.toFixed(2) + '</td>' +
             '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:11px;font-weight:700;color:#dc2626;" dir="ltr">' + remaining.toFixed(2) + '</td>' +
@@ -17001,6 +17954,7 @@ function printPayrollReport() {
                 <th style="width:130px;">الموظف</th>
                 <th style="width:90px;">الشهر</th>
                 <th>الأساسي</th>
+                <th>العمل الإضافي</th>
                 <th>مكافآت</th>
                 <th>السلفيات</th>
                 <th>الجزاءات</th>
@@ -17015,9 +17969,10 @@ function printPayrollReport() {
             <tr>
                 <td colspan="3">الإجماليات</td>
                 <td dir="ltr">${totalBasic.toFixed(2)}</td>
+                <td dir="ltr">+${totalOvertime.toFixed(2)}</td>
                 <td dir="ltr">+${totalBonuses.toFixed(2)}</td>
-                <td dir="ltr">-${totalDeductions.toFixed(2)}</td>
                 <td dir="ltr">-${totalAdvances.toFixed(2)}</td>
+                <td dir="ltr">-${totalDeductions.toFixed(2)}</td>
                 <td dir="ltr">${totalNet.toFixed(2)}</td>
                 <td dir="ltr">${totalPaid.toFixed(2)}</td>
                 <td dir="ltr">${totalRemaining.toFixed(2)}</td>
